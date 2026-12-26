@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import { masteryDescriptions } from '../knowledge_graph/mastery'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
@@ -35,7 +35,6 @@ const verdictTexts: Record<Verdict, string> = {
 const { state, runAction, cancelAction } = useServerAction()
 const progress = ref<QuizProgress>({ status: 'not_started' })
 
-onMounted(start)
 onBeforeUnmount(cancelAction)
 
 function start() {

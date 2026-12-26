@@ -28,11 +28,16 @@ export function buildSubjectTree(
   return { branches, subjects }
 }
 
-export function findDueSubjects(overview: KnowledgeOverview, now: Date): SubjectOverview[] {
+export function findDueSubjects(
+  overview: KnowledgeOverview,
+  subjectIdsWithDueCards: ReadonlySet<string>,
+  now: Date,
+): SubjectOverview[] {
   return overview.subjects.filter(
-    ({ progress }) =>
-      progress.status === 'explored' &&
-      progress.mastery !== null &&
-      new Date(progress.mastery.next_review_at) <= now,
+    ({ id, progress }) =>
+      subjectIdsWithDueCards.has(id) ||
+      (progress.status === 'explored' &&
+        progress.mastery !== null &&
+        new Date(progress.mastery.next_review_at) <= now),
   )
 }

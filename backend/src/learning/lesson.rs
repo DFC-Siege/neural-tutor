@@ -2,13 +2,9 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::{citation::ProposedCitation, inquiry::InquiryDepth};
-use crate::{knowledge_graph::connection::SubjectConnectionKind, vocabulary::word::NewWord};
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum LessonKind {
-    Explanation,
-    HumanLanguage,
-}
+use crate::{
+    knowledge_graph::connection::SubjectConnectionKind, practice::practice_card::NewPracticeCard,
+};
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -20,7 +16,7 @@ pub struct Lesson {
     pub subject_summary: String,
     pub category_path: Vec<String>,
     pub related_subjects: Vec<RelatedSubject>,
-    pub vocabulary: Vec<NewWord>,
+    pub practice_cards: Vec<NewPracticeCard>,
 }
 
 #[derive(Deserialize, JsonSchema)]

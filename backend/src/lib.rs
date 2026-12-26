@@ -8,7 +8,7 @@ pub mod learning;
 pub mod mcp;
 pub mod media;
 pub mod overview;
+pub mod practice;
 pub mod router;
 pub mod server;
 pub mod sources;
-pub mod vocabulary;

@@ -1,15 +1,15 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT\n            id AS \"id: WordId\",\n            subject_id AS \"subject_id: SubjectId\",\n            language_code,\n            term,\n            translation,\n            pronunciation,\n            example,\n            example_translation,\n            level AS \"level: MasteryLevel\",\n            next_review_at\n        FROM vocabulary\n        WHERE user_id = $1\n        ORDER BY next_review_at, created_at\n        ",
+  "query": "\n        SELECT\n            id AS \"id: PracticeCardId\",\n            subject_id AS \"subject_id: SubjectId\",\n            language_code,\n            front,\n            back,\n            pronunciation,\n            example,\n            example_translation,\n            level AS \"level: MasteryLevel\",\n            next_review_at\n        FROM practice_cards\n        WHERE user_id = $1\n        ORDER BY next_review_at, created_at\n        ",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "id: WordId",
+        "name": "id: PracticeCardId",
         "type_info": "Uuid",
         "origin": {
           "Table": {
-            "table": "vocabulary",
+            "table": "practice_cards",
             "name": "id"
           }
         }
@@ -20,7 +20,7 @@
         "type_info": "Uuid",
         "origin": {
           "Table": {
-            "table": "vocabulary",
+            "table": "practice_cards",
             "name": "subject_id"
           }
         }
@@ -31,30 +31,30 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "vocabulary",
+            "table": "practice_cards",
             "name": "language_code"
           }
         }
       },
       {
         "ordinal": 3,
-        "name": "term",
+        "name": "front",
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "vocabulary",
-            "name": "term"
+            "table": "practice_cards",
+            "name": "front"
           }
         }
       },
       {
         "ordinal": 4,
-        "name": "translation",
+        "name": "back",
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "vocabulary",
-            "name": "translation"
+            "table": "practice_cards",
+            "name": "back"
           }
         }
       },
@@ -64,7 +64,7 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "vocabulary",
+            "table": "practice_cards",
             "name": "pronunciation"
           }
         }
@@ -75,7 +75,7 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "vocabulary",
+            "table": "practice_cards",
             "name": "example"
           }
         }
@@ -86,7 +86,7 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "vocabulary",
+            "table": "practice_cards",
             "name": "example_translation"
           }
         }
@@ -110,7 +110,7 @@
         },
         "origin": {
           "Table": {
-            "table": "vocabulary",
+            "table": "practice_cards",
             "name": "level"
           }
         }
@@ -121,7 +121,7 @@
         "type_info": "Timestamptz",
         "origin": {
           "Table": {
-            "table": "vocabulary",
+            "table": "practice_cards",
             "name": "next_review_at"
           }
         }
@@ -135,7 +135,7 @@
     "nullable": [
       false,
       false,
-      false,
+      true,
       false,
       false,
       false,
@@ -145,5 +145,5 @@
       false
     ]
   },
-  "hash": "b826afe108130228d1ce4e798aefbf7fed5b1fb58a9fb441e413691102e5ee90"
+  "hash": "8b470f2445d5ae5bed327e90ba83a184e6cefe48eefd5a02046318777048ccbb"
 }

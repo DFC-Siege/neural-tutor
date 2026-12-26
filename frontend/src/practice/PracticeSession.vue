@@ -1,0 +1,83 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useServerAction } from '../server/server_action'
+import ActionFeedback from '../user_interface/ActionFeedback.vue'
+import { useKeyboardShortcuts } from '../user_interface/keyboard_shortcuts'
+import { dueCards, reviewCard, type Recall } from './practice_card'
+import SpeakButton from './SpeakButton.vue'
+
+const props = defineProps<{ subjectId: string }>()
+
+const { state, runAction } = useServerAction()
+const isAnswerVisible = ref(false)
+const dueSubjectCards = computed(() =>
+  dueCards.value.filter(({ subject_id }) => subject_id === props.subjectId),
+)
+const currentCard = computed(() => dueSubjectCards.value[0])
+
+watch(
+  () => currentCard.value?.id,
+  () => (isAnswerVisible.value = false),
+)
+useKeyboardShortcuts({
+  ' ': () => (isAnswerVisible.value = true),
+  '1': () => answer('forgotten'),
+  '2': () => answer('remembered'),
+})
+
+function answer(recall: Recall) {
+  const card = currentCard.value
+  if (card !== undefined && isAnswerVisible.value && state.value.status !== 'running') {
+    return runAction(() => reviewCard(card.id, recall))
+  }
+}
+</script>
+
+<template>
+  <div>
+    <ActionFeedback v-if="state.status === 'failed'" :state="state" running-message="" />
+    <article
+      v-if="currentCard"
+      class="grid justify-items-center gap-4 rounded-control border border-border bg-surface p-8 text-center"
+    >
+      <small class="text-muted">{{ dueSubjectCards.length }} to go</small>
+      <div class="flex items-center gap-2">
+        <span class="text-3xl font-bold wrap-anywhere" :lang="currentCard.language_code ?? undefined">
+          {{ currentCard.front }}
+        </span>
+        <SpeakButton
+          v-if="currentCard.language_code"
+          :text="currentCard.front"
+          :language-code="currentCard.language_code"
+        />
+      </div>
+      <template v-if="isAnswerVisible">
+        <p class="text-xl">{{ currentCard.back }}</p>
+        <p v-if="currentCard.pronunciation" class="text-muted">{{ currentCard.pronunciation }}</p>
+        <p v-if="currentCard.example">
+          <span :lang="currentCard.language_code ?? undefined">{{ currentCard.example }}</span
+          ><br />
+          <span class="text-muted">{{ currentCard.example_translation }}</span>
+        </p>
+        <div class="flex gap-2">
+          <button type="button" class="button" title="Shortcut: 1" @click="answer('forgotten')">
+            I forgot
+          </button>
+          <button type="button" class="primary-button" title="Shortcut: 2" @click="answer('remembered')">
+            I knew it
+          </button>
+        </div>
+      </template>
+      <button
+        v-else
+        type="button"
+        class="primary-button"
+        title="Shortcut: Space"
+        @click="isAnswerVisible = true"
+      >
+        Show the answer
+      </button>
+    </article>
+    <p v-else>You are done for now. Cards come back when it is time.</p>
+  </div>
+</template>

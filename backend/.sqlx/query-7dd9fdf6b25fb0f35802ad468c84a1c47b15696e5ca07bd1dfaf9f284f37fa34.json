@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE vocabulary SET level = $3, next_review_at = $4 WHERE user_id = $1 AND id = $2",
+  "query": "UPDATE practice_cards SET level = $3, next_review_at = $4 WHERE user_id = $1 AND id = $2",
   "describe": {
     "columns": [],
     "parameters": {
@@ -26,5 +26,5 @@
     },
     "nullable": []
   },
-  "hash": "29238753062930a95aabaa173646cadb7b04dbc88796a4a23da7f071c79ee5af"
+  "hash": "7dd9fdf6b25fb0f35802ad468c84a1c47b15696e5ca07bd1dfaf9f284f37fa34"
 }

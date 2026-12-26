@@ -50,7 +50,7 @@ test('searching keeps only matching subjects and their categories', () => {
   expect(tree.subjects).toHaveLength(1)
 })
 
-test('subjects are due once their review date has passed', () => {
-  const dueSubjects = findDueSubjects(overview, new Date('2026-02-01T00:00:00Z'))
-  expect(dueSubjects.map(({ title }) => title)).toEqual(['Heat'])
+test('subjects are due when their review date has passed or a card is due', () => {
+  const dueSubjects = findDueSubjects(overview, new Set(['Painting']), new Date('2026-02-01T00:00:00Z'))
+  expect(dueSubjects.map(({ title }) => title)).toEqual(['Heat', 'Painting'])
 })

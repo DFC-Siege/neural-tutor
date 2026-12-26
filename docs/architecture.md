@@ -8,7 +8,7 @@ A Rust backend with PostgreSQL, and a Vue frontend that shows the graph.
 | --- | --- |
 | `accounts` | Users, passwords, sessions, access tokens and whether registration is open |
 | `administration` | Administrators and managing users |
-| `annotations` | Notes and bookmarks |
+| `annotations` | Notes, and bookmarks on highlighted text |
 | `assessment` | Quizzes, mastery and when to review |
 | `knowledge_graph` | Subjects, their connections and nested categories |
 | `language_models` | The connections each user added, and the providers |
@@ -16,15 +16,15 @@ A Rust backend with PostgreSQL, and a Vue frontend that shows the graph.
 | `mcp` | Tools that let another assistant use the graph |
 | `media` | Diagrams, videos and images with a lesson |
 | `overview` | Everything the homepage shows at once |
+| `practice` | Cards from lessons and when to review them |
 | `server` | Configuration, encryption, errors and shared state |
 | `sources` | Wikipedia articles and web pages, split into passages |
-| `vocabulary` | Words from language lessons and their reviews |
 
 Dependencies point one way:
 
 ```
 router, mcp → administration, overview → assessment, media, annotations → learning
-→ sources, vocabulary → knowledge_graph, language_models → accounts → server
+→ sources, practice → knowledge_graph, language_models → accounts → server
 ```
 
 The frontend follows the same domains, with `user_interface` for shared components and `application` for routing and styling.
@@ -39,7 +39,7 @@ The frontend uses Tailwind. Change the defaults in `frontend/src/application/the
 2. A whole sentence is first turned into the name of its subject.
 3. The subject is looked up on Wikipedia, and the best passages are selected.
 4. The tutor receives the passages, the why chain so far, the known subjects and the known categories.
-5. It answers with a lesson: an explanation, how deep it goes, a summary, a category path and related subjects.
+5. It answers with a lesson: an explanation, how deep it goes, a summary, a category path, related subjects and cards to practice. The request decides how it teaches, so languages work like any other subject.
 6. Citations are kept only when their quote is literally in the source.
 7. The lesson is saved in one transaction. Related subjects appear in the graph as discovered.
 

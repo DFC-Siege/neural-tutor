@@ -3,7 +3,6 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { bookmarks, reloadBookmarks } from '../annotations/bookmarks/bookmark'
 import NoteList from '../annotations/NoteList.vue'
-import QuizPanel from '../assessment/QuizPanel.vue'
 import { masteryDescriptions } from '../knowledge_graph/mastery'
 import {
   describeCategoryPath,
@@ -12,20 +11,19 @@ import {
   knowledgeOverview,
   reloadKnowledgeOverview,
 } from '../knowledge_graph/knowledge_overview'
+import { reloadPracticeCards } from '../practice/practice_card'
 import { useServerAction } from '../server/server_action'
 import SourceList from '../sources/SourceList.vue'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
-import { reloadWords, words } from '../vocabulary/word'
-import WordList from '../vocabulary/WordList.vue'
 import LessonView from './LessonView.vue'
+import PracticePanel from './PracticePanel.vue'
 import { deleteSubject, loadSubject, type SubjectDetails } from './subject'
 
 const props = defineProps<{ subjectId: string }>()
 
 const viewLabels = {
   lesson: 'Lesson',
-  test: 'Test yourself',
-  words: 'Words',
+  practice: 'Practice',
   notes: 'Notes',
   sources: 'Sources',
 }
@@ -35,7 +33,7 @@ const route = useRoute()
 const router = useRouter()
 const { state, runAction } = useServerAction()
 const subject = ref<SubjectDetails>()
-const selectedView = ref<SubjectView>(route.query.view === 'test' ? 'test' : 'lesson')
+const selectedView = ref<SubjectView>(route.query.view === 'practice' ? 'practice' : 'lesson')
 
 const overviewOfSubject = computed(() =>
   knowledgeOverview.value?.subjects.find(({ id }) => id === props.subjectId),
@@ -53,20 +51,10 @@ const mastery = computed(() => {
 const relatedSubjects = computed(() =>
   knowledgeOverview.value ? findRelatedSubjects(knowledgeOverview.value, props.subjectId) : [],
 )
-const subjectWords = computed(() =>
-  words.value.filter(({ subject_id }) => subject_id === props.subjectId),
-)
 const visibleViews = computed(() =>
-  (Object.keys(viewLabels) as SubjectView[]).filter((view) => {
-    switch (view) {
-      case 'test':
-        return (subject.value?.inquiries.length ?? 0) > 0
-      case 'words':
-        return subjectWords.value.length > 0 || selectedView.value === 'words'
-      default:
-        return true
-    }
-  }),
+  (Object.keys(viewLabels) as SubjectView[]).filter(
+    (view) => view !== 'practice' || (subject.value?.inquiries.length ?? 0) > 0,
+  ),
 )
 
 onMounted(() => runAction(reload))
@@ -75,7 +63,7 @@ async function reload() {
   const [loadedSubject] = await Promise.all([
     loadSubject(props.subjectId),
     reloadKnowledgeOverview(),
-    reloadWords(),
+    reloadPracticeCards(),
     reloadBookmarks(),
   ])
   subject.value = loadedSubject
@@ -135,12 +123,11 @@ function confirmDeletion(title: string) {
       />
       <div v-show="selectedView !== 'lesson'" class="page">
         <KeepAlive>
-          <QuizPanel
-            v-if="selectedView === 'test'"
+          <PracticePanel
+            v-if="selectedView === 'practice'"
             :subject-id="subjectId"
-            @completed="runAction(reloadKnowledgeOverview)"
+            @tested="runAction(reloadKnowledgeOverview)"
           />
-          <WordList v-else-if="selectedView === 'words'" :words="subjectWords" />
           <NoteList v-else-if="selectedView === 'notes'" :subject-id="subjectId" />
           <SourceList v-else-if="selectedView === 'sources'" :subject-id="subjectId" />
         </KeepAlive>

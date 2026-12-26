@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT level AS \"level: MasteryLevel\"\n        FROM vocabulary\n        WHERE user_id = $1 AND id = $2\n        ",
+  "query": "\n        SELECT level AS \"level: MasteryLevel\"\n        FROM practice_cards\n        WHERE user_id = $1 AND id = $2\n        ",
   "describe": {
     "columns": [
       {
@@ -22,7 +22,7 @@
         },
         "origin": {
           "Table": {
-            "table": "vocabulary",
+            "table": "practice_cards",
             "name": "level"
           }
         }
@@ -38,5 +38,5 @@
       false
     ]
   },
-  "hash": "4733b573b396a31f306607aa493a0a402bd38fabb3c301c8c444f0f245ee79c8"
+  "hash": "d3818f0e2716b5963456c4bdf3aaf0ce1d279ac6edb245b008b98f3f51f2f1b2"
 }

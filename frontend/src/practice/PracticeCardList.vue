@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import { masteryDescriptions } from '../knowledge_graph/mastery'
+import { useServerAction } from '../server/server_action'
+import ActionFeedback from '../user_interface/ActionFeedback.vue'
+import { deleteCard, type PracticeCard } from './practice_card'
+import SpeakButton from './SpeakButton.vue'
+
+defineProps<{ cards: PracticeCard[] }>()
+
+const { state, runAction } = useServerAction()
+</script>
+
+<template>
+  <div class="grid gap-3">
+    <ActionFeedback :state="state" running-message="One moment…" />
+    <ul class="grid gap-4">
+      <li v-for="card in cards" :key="card.id" class="flex items-start gap-3">
+        <SpeakButton
+          v-if="card.language_code"
+          :text="card.front"
+          :language-code="card.language_code"
+        />
+        <div class="min-w-0 flex-1 wrap-anywhere">
+          <strong :lang="card.language_code ?? undefined">{{ card.front }}</strong> · {{ card.back }}
+          <p class="text-sm text-muted">
+            <span :lang="card.language_code ?? undefined">{{ card.example }}</span>
+            {{ card.example_translation }}
+          </p>
+        </div>
+        <small class="py-1 text-muted">{{ masteryDescriptions[card.level] }}</small>
+        <button type="button" class="icon-button" @click="runAction(() => deleteCard(card.id))">
+          Remove
+        </button>
+      </li>
+    </ul>
+  </div>
+</template>

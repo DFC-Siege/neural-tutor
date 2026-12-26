@@ -11,26 +11,26 @@ use crate::{
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[sqlx(transparent)]
-pub struct WordId(pub Uuid);
+pub struct PracticeCardId(pub Uuid);
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct NewWord {
+pub struct NewPracticeCard {
     pub language_code: String,
-    pub term: String,
-    pub translation: String,
+    pub front: String,
+    pub back: String,
     pub pronunciation: String,
     pub example: String,
     pub example_translation: String,
 }
 
 #[derive(Serialize)]
-pub struct Word {
-    pub id: WordId,
+pub struct PracticeCard {
+    pub id: PracticeCardId,
     pub subject_id: SubjectId,
-    pub language_code: String,
-    pub term: String,
-    pub translation: String,
+    pub language_code: Option<String>,
+    pub front: String,
+    pub back: String,
     pub pronunciation: String,
     pub example: String,
     pub example_translation: String,
@@ -46,34 +46,34 @@ pub enum Recall {
     Forgotten,
 }
 
-pub async fn insert_words(
+pub async fn insert_cards(
     database: &mut PgConnection,
     user_id: UserId,
     subject_id: SubjectId,
-    words: &[NewWord],
+    cards: &[NewPracticeCard],
 ) -> sqlx::Result<()> {
-    let complete_words = words
+    let complete_cards = cards
         .iter()
-        .filter(|word| !word.term.trim().is_empty() && !word.translation.trim().is_empty());
-    for word in complete_words {
+        .filter(|card| !card.front.trim().is_empty() && !card.back.trim().is_empty());
+    for card in complete_cards {
         sqlx::query!(
             r#"
-            INSERT INTO vocabulary (
+            INSERT INTO practice_cards (
                 id, user_id, subject_id, language_code,
-                term, translation, pronunciation, example, example_translation
+                front, back, pronunciation, example, example_translation
             )
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+            VALUES ($1, $2, $3, NULLIF($4, ''), $5, $6, $7, $8, $9)
             ON CONFLICT DO NOTHING
             "#,
             Uuid::now_v7(),
             user_id.0,
             subject_id.0,
-            word.language_code.trim(),
-            word.term.trim(),
-            word.translation.trim(),
-            word.pronunciation.trim(),
-            word.example.trim(),
-            word.example_translation.trim(),
+            card.language_code.trim(),
+            card.front.trim(),
+            card.back.trim(),
+            card.pronunciation.trim(),
+            card.example.trim(),
+            card.example_translation.trim(),
         )
         .execute(&mut *database)
         .await?;
@@ -81,22 +81,22 @@ pub async fn insert_words(
     Ok(())
 }
 
-pub async fn find_words(database: &PgPool, user_id: UserId) -> sqlx::Result<Vec<Word>> {
+pub async fn find_cards(database: &PgPool, user_id: UserId) -> sqlx::Result<Vec<PracticeCard>> {
     sqlx::query_as!(
-        Word,
+        PracticeCard,
         r#"
         SELECT
-            id AS "id: WordId",
+            id AS "id: PracticeCardId",
             subject_id AS "subject_id: SubjectId",
             language_code,
-            term,
-            translation,
+            front,
+            back,
             pronunciation,
             example,
             example_translation,
             level AS "level: MasteryLevel",
             next_review_at
-        FROM vocabulary
+        FROM practice_cards
         WHERE user_id = $1
         ORDER BY next_review_at, created_at
         "#,
@@ -106,48 +106,48 @@ pub async fn find_words(database: &PgPool, user_id: UserId) -> sqlx::Result<Vec<
     .await
 }
 
-pub async fn count_words_of_subject(
+pub async fn find_card_fronts(
     database: &PgPool,
     user_id: UserId,
     subject_id: SubjectId,
-) -> sqlx::Result<i64> {
+) -> sqlx::Result<Vec<String>> {
     sqlx::query_scalar!(
-        r#"SELECT count(*) AS "count!" FROM vocabulary WHERE user_id = $1 AND subject_id = $2"#,
+        "SELECT front FROM practice_cards WHERE user_id = $1 AND subject_id = $2 ORDER BY created_at",
         user_id.0,
         subject_id.0,
     )
-    .fetch_one(database)
+    .fetch_all(database)
     .await
 }
 
-pub async fn find_word_level(
+pub async fn find_card_level(
     database: &PgPool,
     user_id: UserId,
-    word_id: WordId,
+    card_id: PracticeCardId,
 ) -> sqlx::Result<Option<MasteryLevel>> {
     sqlx::query_scalar!(
         r#"
         SELECT level AS "level: MasteryLevel"
-        FROM vocabulary
+        FROM practice_cards
         WHERE user_id = $1 AND id = $2
         "#,
         user_id.0,
-        word_id.0,
+        card_id.0,
     )
     .fetch_optional(database)
     .await
 }
 
-pub async fn update_word_level(
+pub async fn update_card_level(
     database: &PgPool,
     user_id: UserId,
-    word_id: WordId,
+    card_id: PracticeCardId,
     level: MasteryLevel,
 ) -> sqlx::Result<()> {
     sqlx::query!(
-        "UPDATE vocabulary SET level = $3, next_review_at = $4 WHERE user_id = $1 AND id = $2",
+        "UPDATE practice_cards SET level = $3, next_review_at = $4 WHERE user_id = $1 AND id = $2",
         user_id.0,
-        word_id.0,
+        card_id.0,
         level as MasteryLevel,
         level.next_review_at(),
     )
@@ -156,11 +156,15 @@ pub async fn update_word_level(
     Ok(())
 }
 
-pub async fn delete_word(database: &PgPool, user_id: UserId, word_id: WordId) -> sqlx::Result<()> {
+pub async fn delete_card(
+    database: &PgPool,
+    user_id: UserId,
+    card_id: PracticeCardId,
+) -> sqlx::Result<()> {
     sqlx::query!(
-        "DELETE FROM vocabulary WHERE user_id = $1 AND id = $2",
+        "DELETE FROM practice_cards WHERE user_id = $1 AND id = $2",
         user_id.0,
-        word_id.0,
+        card_id.0,
     )
     .execute(database)
     .await?;

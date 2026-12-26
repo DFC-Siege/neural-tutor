@@ -6,8 +6,9 @@ use axum::{
 };
 use serde::Deserialize;
 
-use super::word::{
-    Recall, Word, WordId, delete_word, find_word_level, find_words, update_word_level,
+use super::practice_card::{
+    PracticeCard, PracticeCardId, Recall, delete_card, find_card_level, find_cards,
+    update_card_level,
 };
 use crate::{
     accounts::authenticated_user::AuthenticatedUser,
@@ -22,44 +23,44 @@ struct ReviewRequest {
     recall: Recall,
 }
 
-pub fn vocabulary_routes() -> Router<ApplicationState> {
+pub fn practice_routes() -> Router<ApplicationState> {
     Router::new()
-        .route("/vocabulary", get(show_words))
-        .route("/vocabulary/{word_id}", delete(remove_word))
-        .route("/vocabulary/{word_id}/reviews", post(review_word))
+        .route("/practice-cards", get(show_cards))
+        .route("/practice-cards/{card_id}", delete(remove_card))
+        .route("/practice-cards/{card_id}/reviews", post(review_card))
 }
 
-async fn show_words(
+async fn show_cards(
     State(state): State<ApplicationState>,
     authenticated_user: AuthenticatedUser,
-) -> ApplicationResult<Json<Vec<Word>>> {
-    let words = find_words(&state.database, authenticated_user.user_id).await?;
-    Ok(Json(words))
+) -> ApplicationResult<Json<Vec<PracticeCard>>> {
+    let cards = find_cards(&state.database, authenticated_user.user_id).await?;
+    Ok(Json(cards))
 }
 
-async fn review_word(
+async fn review_card(
     State(state): State<ApplicationState>,
     authenticated_user: AuthenticatedUser,
-    Path(word_id): Path<WordId>,
+    Path(card_id): Path<PracticeCardId>,
     Json(request): Json<ReviewRequest>,
 ) -> ApplicationResult<StatusCode> {
     let user_id = authenticated_user.user_id;
-    let level = find_word_level(&state.database, user_id, word_id)
+    let level = find_card_level(&state.database, user_id, card_id)
         .await?
         .ok_or(ApplicationError::NotFound)?;
     let level = match request.recall {
         Recall::Remembered => level.raised(),
         Recall::Forgotten => level.lowered(),
     };
-    update_word_level(&state.database, user_id, word_id, level).await?;
+    update_card_level(&state.database, user_id, card_id, level).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
-async fn remove_word(
+async fn remove_card(
     State(state): State<ApplicationState>,
     authenticated_user: AuthenticatedUser,
-    Path(word_id): Path<WordId>,
+    Path(card_id): Path<PracticeCardId>,
 ) -> ApplicationResult<StatusCode> {
-    delete_word(&state.database, authenticated_user.user_id, word_id).await?;
+    delete_card(&state.database, authenticated_user.user_id, card_id).await?;
     Ok(StatusCode::NO_CONTENT)
 }

@@ -51,10 +51,9 @@ async fn complete_chat(
     Json(request): Json<Value>,
 ) -> Json<Value> {
     let request_text = request.to_string();
-    if request_text.contains("teaches_human_language") {
+    if request_text.contains("A learner asks to learn something") {
         let interpretation = json!({
             "subject_title": "Entropy",
-            "teaches_human_language": request_text.contains("\"content\":\"Spanish"),
         });
         return answer_chat(&interpretation.to_string());
     }
@@ -94,6 +93,6 @@ pub fn entropy_lesson() -> Value {
                 "connection_kind": "related_to",
             },
         ],
-        "vocabulary": [],
+        "practice_cards": [],
     })
 }

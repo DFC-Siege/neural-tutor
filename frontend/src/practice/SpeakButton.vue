@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { speak } from './word'
+import { speak } from './practice_card'
 
 defineProps<{ text: string; languageCode: string }>()
 </script>

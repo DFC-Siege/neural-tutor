@@ -6,7 +6,6 @@ import HomePage from '../overview/HomePage.vue'
 import SubjectPage from '../learning/SubjectPage.vue'
 import { onUnauthorizedResponse } from '../server/request'
 import SettingsPage from '../settings/SettingsPage.vue'
-import PracticePage from '../vocabulary/PracticePage.vue'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -15,7 +14,6 @@ export const router = createRouter({
     { path: '/', name: 'home', component: HomePage },
     { path: '/subjects/:subjectId', name: 'subject', component: SubjectPage, props: true },
     { path: '/bookmarks', name: 'bookmarks', component: BookmarksPage },
-    { path: '/practice', name: 'practice', component: PracticePage },
     { path: '/settings', name: 'settings', component: SettingsPage },
     { path: '/:unknownPath(.*)', redirect: { name: 'home' } },
   ],

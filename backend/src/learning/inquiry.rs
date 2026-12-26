@@ -5,7 +5,6 @@ use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
-use super::lesson::LessonKind;
 use crate::{
     accounts::user::UserId,
     knowledge_graph::subject::{SubjectId, SubjectTitle},
@@ -13,6 +12,7 @@ use crate::{
 };
 
 const MAXIMUM_QUESTION_CHARACTERS: usize = 2_000;
+const INTRODUCTION_QUESTION: &str = "Where do I start?";
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema, sqlx::Type,
@@ -62,21 +62,9 @@ impl Question {
             ))
     }
 
-    fn introduction(lesson_kind: LessonKind) -> Self {
-        let question = match lesson_kind {
-            LessonKind::Explanation => "What is this, and why does it matter?",
-            LessonKind::HumanLanguage => "What are the first words and phrases to learn?",
-        };
-        Self(question.to_owned())
-    }
-
-    pub fn from_request(
-        request: &SubjectTitle,
-        subject_title: &SubjectTitle,
-        lesson_kind: LessonKind,
-    ) -> Self {
+    pub fn from_request(request: &SubjectTitle, subject_title: &SubjectTitle) -> Self {
         match subject_title.is_same_title_as(request) {
-            true => Self::introduction(lesson_kind),
+            true => Self(INTRODUCTION_QUESTION.to_owned()),
             false => Self(request.as_str().to_owned()),
         }
     }

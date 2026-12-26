@@ -6,7 +6,7 @@ mod language_models;
 mod learning;
 mod mcp;
 mod media;
+mod practice;
 mod privacy;
 mod sources;
 mod support;
-mod vocabulary;

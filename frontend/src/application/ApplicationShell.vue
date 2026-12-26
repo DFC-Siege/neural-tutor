@@ -5,7 +5,6 @@ import { accountState } from '../accounts/account'
 const isLoggedIn = computed(() => accountState.value.status === 'logged_in')
 const destinations = [
   { name: 'home', label: 'Subjects' },
-  { name: 'practice', label: 'Practice' },
   { name: 'bookmarks', label: 'Bookmarks' },
   { name: 'settings', label: 'Settings' },
 ]

@@ -8,9 +8,9 @@ import {
   reloadKnowledgeOverview,
 } from '../knowledge_graph/knowledge_overview'
 import NewSubjectForm from '../learning/NewSubjectForm.vue'
+import { dueCards, reloadPracticeCards } from '../practice/practice_card'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
-import { dueWords, reloadWords } from '../vocabulary/word'
 import {
   collapsedCategoryIds,
   setCollapsedCategories,
@@ -29,9 +29,12 @@ const tree = computed(() =>
     ? buildSubjectTree(knowledgeOverview.value, searchText.value)
     : { branches: [], subjects: [] },
 )
-const dueSubjects = computed(() =>
-  knowledgeOverview.value ? findDueSubjects(knowledgeOverview.value, new Date()) : [],
-)
+const dueSubjects = computed(() => {
+  const subjectIdsWithDueCards = new Set(dueCards.value.map(({ subject_id }) => subject_id))
+  return knowledgeOverview.value
+    ? findDueSubjects(knowledgeOverview.value, subjectIdsWithDueCards, new Date())
+    : []
+})
 const hasCollapsedCategory = computed(() =>
   knowledgeOverview.value?.categories.some(({ id }) => collapsedCategoryIds.value.has(id)),
 )
@@ -42,7 +45,7 @@ const graphMarks = computed(() => ({
 
 onMounted(() =>
   runAction(async () => {
-    await Promise.all([reloadKnowledgeOverview(), reloadBookmarks(), reloadWords()])
+    await Promise.all([reloadKnowledgeOverview(), reloadBookmarks(), reloadPracticeCards()])
   }),
 )
 
@@ -63,18 +66,15 @@ function collapseAllCategories() {
       <NewSubjectForm @introduced="openSubject" />
       <ActionFeedback :state="state" running-message="Loading your subjects…" />
 
-      <section v-if="dueSubjects.length > 0 || dueWords.length > 0" class="grid gap-1">
+      <section v-if="dueSubjects.length > 0" class="grid gap-1">
         <h2 class="section-title">Time to review</h2>
         <RouterLink
           v-for="subject in dueSubjects"
           :key="subject.id"
           class="text-link"
-          :to="{ name: 'subject', params: { subjectId: subject.id }, query: { view: 'test' } }"
+          :to="{ name: 'subject', params: { subjectId: subject.id }, query: { view: 'practice' } }"
         >
           {{ subject.title }}
-        </RouterLink>
-        <RouterLink v-if="dueWords.length > 0" class="text-link" :to="{ name: 'practice' }">
-          {{ dueWords.length }} {{ dueWords.length === 1 ? 'word' : 'words' }}
         </RouterLink>
       </section>
 

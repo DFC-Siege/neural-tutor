@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted } from 'vue'
+import { onActivated, onBeforeUnmount, onDeactivated, onMounted } from 'vue'
 
 export type KeyboardShortcuts = Record<string, () => void>
 
@@ -13,11 +13,16 @@ export function useKeyboardShortcuts(shortcuts: KeyboardShortcuts) {
     shortcut()
   }
 
-  onMounted(() => window.addEventListener('keydown', handleKeydown))
-  onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
+  const startListening = () => window.addEventListener('keydown', handleKeydown)
+  const stopListening = () => window.removeEventListener('keydown', handleKeydown)
+
+  onMounted(startListening)
+  onActivated(startListening)
+  onDeactivated(stopListening)
+  onBeforeUnmount(stopListening)
 }
 
 function usesKeyItself({ key, target }: KeyboardEvent): boolean {
-  const selector = key === ' ' ? 'input, textarea, select, button, a' : 'input, textarea, select'
+  const selector = key === ' ' ? 'input, textarea, select, button, a, summary' : 'input, textarea, select'
   return target instanceof HTMLElement && target.matches(selector)
 }

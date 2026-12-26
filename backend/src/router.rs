@@ -8,9 +8,9 @@ use tower_http::{
 
 use crate::{
     accounts, administration, annotations, assessment, knowledge_graph, language_models, learning,
-    mcp, media, overview,
+    mcp, media, overview, practice,
     server::{application_error::ApplicationError, application_state::ApplicationState},
-    sources, vocabulary,
+    sources,
 };
 
 pub fn build_router(state: ApplicationState) -> Router {
@@ -26,7 +26,7 @@ pub fn build_router(state: ApplicationState) -> Router {
         .merge(media::routes::media_routes())
         .merge(overview::routes::overview_routes())
         .merge(sources::routes::source_routes())
-        .merge(vocabulary::routes::vocabulary_routes())
+        .merge(practice::routes::practice_routes())
         .fallback(async || ApplicationError::NotFound);
 
     let frontend = serve_frontend(&state.configuration.frontend_directory);

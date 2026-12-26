@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "DELETE FROM vocabulary WHERE user_id = $1 AND id = $2",
+  "query": "DELETE FROM practice_cards WHERE user_id = $1 AND id = $2",
   "describe": {
     "columns": [],
     "parameters": {
@@ -11,5 +11,5 @@
     },
     "nullable": []
   },
-  "hash": "5070d99653518f4c0eaeb2c17a500dc6f7ace4cb1472c668c7454ac9026615d4"
+  "hash": "d4b8fa05e86187cb4ad98a207796b58716662e06e5dd6acb0d0920bc0bf2ccbd"
 }

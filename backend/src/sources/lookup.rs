@@ -23,7 +23,6 @@ pub async fn gather_passages(
     state: &ApplicationState,
     user_id: UserId,
     topic: LookupTopic<'_>,
-    automatic_sources: AutomaticSources,
 ) -> sqlx::Result<Vec<Passage>> {
     let LookupTopic {
         title,
@@ -38,7 +37,8 @@ pub async fn gather_passages(
             .collect(),
         None => Vec::new(),
     };
-    if source_ids.is_empty() && automatic_sources == AutomaticSources::Wikipedia {
+    if source_ids.is_empty() && state.configuration.automatic_sources == AutomaticSources::Wikipedia
+    {
         source_ids.extend(find_automatic_source(state, user_id, title).await?);
     }
     let query = format!("{} {question}", title.as_str());

@@ -1,10 +1,8 @@
-use sqlx::PgPool;
-
 use super::{
     inquiry::{Inquiry, InquiryId, Question, find_previous_inquiries},
-    lesson::{Lesson, LessonKind},
+    lesson::Lesson,
     prompt::{LessonContext, build_lesson_prompt},
-    requested_subject::{RequestedSubject, interpret_request},
+    requested_subject::name_requested_subject,
     saved_lesson::{AnsweredQuestion, SavedLesson, save_lesson},
     tutor_instructions::find_tutor_instructions,
 };
@@ -18,16 +16,15 @@ use crate::{
         },
     },
     language_models::language_model::LanguageModel,
+    practice::practice_card::find_card_fronts,
     server::{
         application_error::{ApplicationError, ApplicationResult},
         application_state::ApplicationState,
-        configuration::AutomaticSources,
     },
     sources::{
         lookup::{LookupTopic, gather_passages},
         passage::Passage,
     },
-    vocabulary::word::count_words_of_subject,
 };
 
 const MAXIMUM_KNOWN_SUBJECTS_IN_PROMPT: i64 = 500;
@@ -37,7 +34,6 @@ struct LessonRequest<'a> {
     subject: Option<&'a Subject>,
     question: &'a Question,
     previous_inquiries: &'a [Inquiry],
-    lesson_kind: LessonKind,
 }
 
 struct PreparedLesson {
@@ -53,11 +49,10 @@ pub async fn introduce_subject(
     let database = &state.database;
     let language_model = LanguageModel::of_user(state, user_id).await?;
     let requested_subject = find_subject_by_title(database, user_id, requested_title).await?;
-    let RequestedSubject { title, lesson_kind } =
-        interpret_request(&language_model, requested_title).await?;
     let (subject_title, subject) = match requested_subject {
         Some(subject) => (subject.title.clone(), Some(subject)),
         None => {
+            let title = name_requested_subject(&language_model, requested_title).await?;
             let subject = find_subject_by_title(database, user_id, &title).await?;
             (title, subject)
         }
@@ -65,9 +60,8 @@ pub async fn introduce_subject(
     let request = LessonRequest {
         subject_title: &subject_title,
         subject: subject.as_ref(),
-        question: &Question::from_request(requested_title, &subject_title, lesson_kind),
+        question: &Question::from_request(requested_title, &subject_title),
         previous_inquiries: &[],
-        lesson_kind,
     };
     let PreparedLesson { lesson, passages } =
         prepare_lesson(state, user_id, &language_model, request).await?;
@@ -76,7 +70,7 @@ pub async fn introduce_subject(
         Some(subject) => subject.title,
         None => SubjectTitle::parse(&lesson.subject_title).unwrap_or(subject_title),
     };
-    let question = Question::from_request(requested_title, &canonical_title, lesson_kind);
+    let question = Question::from_request(requested_title, &canonical_title);
     let answered_question = AnsweredQuestion {
         subject_title: &canonical_title,
         question: &question,
@@ -106,7 +100,6 @@ pub async fn ask_about_subject(
         subject: Some(&subject),
         question,
         previous_inquiries: &previous_inquiries,
-        lesson_kind: find_lesson_kind(database, user_id, subject_id).await?,
     };
     let PreparedLesson { lesson, passages } =
         prepare_lesson(state, user_id, &language_model, request).await?;
@@ -132,21 +125,20 @@ async fn prepare_lesson(
         subject,
         question,
         previous_inquiries,
-        lesson_kind,
     } = request;
     let known_subject_titles =
         find_recent_subject_titles(database, user_id, MAXIMUM_KNOWN_SUBJECTS_IN_PROMPT).await?;
     let known_category_paths = find_category_paths(database, user_id).await?;
-    let automatic_sources = match lesson_kind {
-        LessonKind::Explanation => state.configuration.automatic_sources,
-        LessonKind::HumanLanguage => AutomaticSources::Disabled,
+    let known_card_fronts = match subject {
+        Some(subject) => find_card_fronts(database, user_id, subject.id).await?,
+        None => Vec::new(),
     };
     let topic = LookupTopic {
         title: subject_title,
         subject,
         question: question.as_str(),
     };
-    let passages = gather_passages(state, user_id, topic, automatic_sources).await?;
+    let passages = gather_passages(state, user_id, topic).await?;
 
     let prompt = build_lesson_prompt(LessonContext {
         instructions: find_tutor_instructions(database, user_id)
@@ -157,22 +149,9 @@ async fn prepare_lesson(
         previous_inquiries,
         known_subject_titles: &known_subject_titles,
         known_category_paths: &known_category_paths,
+        known_card_fronts: &known_card_fronts,
         passages: &passages,
-        lesson_kind,
     });
     let lesson = language_model.request_answer(prompt).await?;
     Ok(PreparedLesson { lesson, passages })
-}
-
-async fn find_lesson_kind(
-    database: &PgPool,
-    user_id: UserId,
-    subject_id: SubjectId,
-) -> sqlx::Result<LessonKind> {
-    Ok(
-        match count_words_of_subject(database, user_id, subject_id).await? {
-            0 => LessonKind::Explanation,
-            _ => LessonKind::HumanLanguage,
-        },
-    )
 }
