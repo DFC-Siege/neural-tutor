@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM administrator_sessions WHERE administrator_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bcbe4d1f55b26a1697631e97cb6e61ca1b79c88fa0607834c896ffe16f564ba1"
+}

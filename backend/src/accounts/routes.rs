@@ -10,9 +10,8 @@ use serde::Serialize;
 use super::{
     authenticated_user::{AuthenticatedUser, SESSION_COOKIE_NAME},
     credentials::{Credentials, CredentialsRequest},
-    password::{
-        PasswordVerification, hash_password, simulate_password_verification, verify_password,
-    },
+    log_in::require_correct_password,
+    password::hash_password,
     registration::{RegistrationPolicy, find_registration_policy},
     session::{SessionToken, create_session, delete_session},
     session_cookie::create_session_cookie,
@@ -77,19 +76,15 @@ async fn log_in(
     Json(request): Json<CredentialsRequest>,
 ) -> ApplicationResult<(CookieJar, Json<User>)> {
     let credentials = Credentials::try_from(request)?;
-    let Some(user_with_password) =
-        find_user_with_password_by_email(&state.database, &credentials.email).await?
-    else {
-        simulate_password_verification(credentials.password).await?;
-        return Err(ApplicationError::IncorrectCredentials);
-    };
-    match verify_password(credentials.password, user_with_password.password_hash).await? {
-        PasswordVerification::Correct => {
-            let cookies = start_session(&state, cookies, &user_with_password.user).await?;
-            Ok((cookies, Json(user_with_password.user)))
-        }
-        PasswordVerification::Incorrect => Err(ApplicationError::IncorrectCredentials),
-    }
+    let (user, password_hash) =
+        find_user_with_password_by_email(&state.database, &credentials.email)
+            .await?
+            .map(|found| (found.user, found.password_hash))
+            .unzip();
+    require_correct_password(credentials.password, password_hash).await?;
+    let user = user.ok_or(ApplicationError::IncorrectCredentials)?;
+    let cookies = start_session(&state, cookies, &user).await?;
+    Ok((cookies, Json(user)))
 }
 
 async fn log_out(

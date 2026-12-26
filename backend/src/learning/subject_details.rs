@@ -1,0 +1,46 @@
+use serde::Serialize;
+use sqlx::PgPool;
+
+use super::{
+    citation::{Citation, find_citations_of_subject},
+    inquiry::{Inquiry, find_inquiries_of_subject},
+};
+use crate::{
+    accounts::user::UserId,
+    knowledge_graph::subject::{Subject, SubjectId, find_subject_by_id},
+    server::application_error::{ApplicationError, ApplicationResult},
+};
+
+#[derive(Serialize)]
+pub struct SubjectDetails {
+    #[serde(flatten)]
+    subject: Subject,
+    inquiries: Vec<InquiryDetails>,
+}
+
+#[derive(Serialize)]
+struct InquiryDetails {
+    #[serde(flatten)]
+    inquiry: Inquiry,
+    citations: Vec<Citation>,
+}
+
+pub async fn load_subject_details(
+    database: &PgPool,
+    user_id: UserId,
+    subject_id: SubjectId,
+) -> ApplicationResult<SubjectDetails> {
+    let subject = find_subject_by_id(database, user_id, subject_id)
+        .await?
+        .ok_or(ApplicationError::NotFound)?;
+    let inquiries = find_inquiries_of_subject(database, user_id, subject_id).await?;
+    let mut citations = find_citations_of_subject(database, user_id, subject_id).await?;
+    let inquiries = inquiries
+        .into_iter()
+        .map(|inquiry| InquiryDetails {
+            citations: citations.remove(&inquiry.id).unwrap_or_default(),
+            inquiry,
+        })
+        .collect();
+    Ok(SubjectDetails { subject, inquiries })
+}

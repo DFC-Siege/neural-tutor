@@ -1,7 +1,7 @@
 pub mod access_token;
-pub mod access_token_routes;
 pub mod authenticated_user;
 pub mod credentials;
+pub mod log_in;
 pub mod password;
 pub mod registration;
 pub mod routes;

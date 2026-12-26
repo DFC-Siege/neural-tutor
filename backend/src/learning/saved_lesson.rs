@@ -49,8 +49,9 @@ pub async fn save_lesson(
         lesson,
     } = answered_question;
     let citations = verify_citations(passages, &lesson.citations);
-    let explanation = remove_unverified_markers(&lesson.explanation, passages.len(), &citations);
+    let explanation = remove_unverified_markers(&lesson.explanation, &citations);
     let mut transaction = database.begin().await?;
+    lock_knowledge_graph(&mut transaction, user_id).await?;
 
     let subject = insert_or_update_subject(
         &mut transaction,
@@ -97,6 +98,16 @@ pub async fn save_lesson(
     })
 }
 
+async fn lock_knowledge_graph(database: &mut PgConnection, user_id: UserId) -> sqlx::Result<()> {
+    sqlx::query!(
+        "SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE",
+        user_id.0,
+    )
+    .fetch_optional(database)
+    .await?;
+    Ok(())
+}
+
 async fn save_category(
     database: &mut PgConnection,
     user_id: UserId,
@@ -121,7 +132,7 @@ async fn save_related_subject(
     subject_id: SubjectId,
     related_subject: &RelatedSubject,
 ) -> sqlx::Result<()> {
-    let Some(title) = SubjectTitle::parse(&related_subject.title) else {
+    let Ok(title) = SubjectTitle::parse(&related_subject.title) else {
         return Ok(());
     };
     let summary = &related_subject.summary;

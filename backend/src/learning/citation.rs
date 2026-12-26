@@ -54,17 +54,51 @@ pub fn verify_citations<'a>(
         .collect()
 }
 
-pub fn remove_unverified_markers(
-    explanation: &str,
-    passage_count: usize,
-    citations: &[VerifiedCitation],
-) -> String {
-    (1..=passage_count)
-        .filter(|number| citations.iter().all(|citation| citation.number != *number))
-        .fold(explanation.to_owned(), |text, number| {
-            text.replace(&format!(" [{number}]"), "")
-                .replace(&format!(".[{number}]"), ".")
+pub fn remove_unverified_markers(explanation: &str, citations: &[VerifiedCitation]) -> String {
+    let sections: Vec<String> = explanation
+        .split('`')
+        .enumerate()
+        .map(|(position, section)| {
+            let is_code = position % 2 == 1;
+            match is_code {
+                true => section.to_owned(),
+                false => remove_unverified_markers_from_prose(section, citations),
+            }
         })
+        .collect();
+    sections.join("`")
+}
+
+fn remove_unverified_markers_from_prose(prose: &str, citations: &[VerifiedCitation]) -> String {
+    let mut result = String::new();
+    let mut remaining = prose;
+    while let Some(start) = remaining.find('[') {
+        let after_bracket = &remaining[start + 1..];
+        match split_marker(after_bracket) {
+            Some((number, after_marker)) if is_unverified(number, citations) => {
+                result.push_str(remaining[..start].trim_end_matches(' '));
+                remaining = after_marker;
+            }
+            _ => {
+                result.push_str(&remaining[..=start]);
+                remaining = after_bracket;
+            }
+        }
+    }
+    result + remaining
+}
+
+fn split_marker(text: &str) -> Option<(usize, &str)> {
+    let (number, after_marker) = text.split_once(']')?;
+    let is_link = after_marker.starts_with('(');
+    match is_link {
+        true => None,
+        false => Some((number.parse().ok()?, after_marker)),
+    }
+}
+
+fn is_unverified(number: usize, citations: &[VerifiedCitation]) -> bool {
+    citations.iter().all(|citation| citation.number != number)
 }
 
 fn contains_quote(content: &str, quote: &str) -> bool {
@@ -185,8 +219,13 @@ mod tests {
     fn markers_without_a_verified_quote_are_removed() {
         let proposed_citations = [propose(1, "counts the possible")];
         let citations = verify_citations(&[example_passage()], &proposed_citations);
-        let explanation =
-            remove_unverified_markers("It counts [1]. It grows [2].[3]", 3, &citations);
-        assert_eq!(explanation, "It counts [1]. It grows.");
+        let explanation = remove_unverified_markers(
+            "It counts [1]. It grows [2][7].[3] See [4](https://example.com) and `list[2]`.",
+            &citations,
+        );
+        assert_eq!(
+            explanation,
+            "It counts [1]. It grows. See [4](https://example.com) and `list[2]`."
+        );
     }
 }

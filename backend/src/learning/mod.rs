@@ -5,5 +5,6 @@ pub mod lesson;
 pub mod prompt;
 pub mod routes;
 pub mod saved_lesson;
-pub mod tutor_instruction_routes;
+pub mod subject_details;
+pub mod subject_naming;
 pub mod tutor_instructions;

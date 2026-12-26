@@ -66,6 +66,10 @@ async fn administrators_can_reset_passwords_and_delete_users(database: PgPool) {
     assert_eq!(users[0]["email"], "user@example.com");
     let user_path = format!("/api/users/{}", users[0]["id"].as_str().unwrap());
 
+    let access_token = json!({ "name": "assistant" });
+    user.send(Method::POST, "/api/access-tokens", access_token)
+        .await;
+
     let password = json!({ "password": "another long password" });
     administrator
         .send(Method::PUT, &format!("{user_path}/password"), password)
@@ -80,6 +84,7 @@ async fn administrators_can_reset_passwords_and_delete_users(database: PgPool) {
         .send(Method::POST, "/api/session", new_credentials)
         .await;
     assert_eq!(response.status, StatusCode::OK);
+    assert_eq!(user.get("/api/access-tokens").await.body, json!([]));
 
     administrator
         .send(Method::DELETE, &user_path, json!(null))

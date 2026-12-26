@@ -1085,6 +1085,7 @@ dependencies = [
  "clap",
  "dom_smoothie",
  "dotenvy",
+ "encoding_rs",
  "hex",
  "http-body-util",
  "rand",

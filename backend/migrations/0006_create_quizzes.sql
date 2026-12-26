@@ -18,6 +18,9 @@ CREATE TABLE quizzes (
 
 CREATE INDEX quizzes_subject_id ON quizzes (subject_id);
 
+CREATE UNIQUE INDEX quizzes_one_in_progress ON quizzes (subject_id)
+WHERE state ->> 'status' = 'in_progress';
+
 CREATE TABLE subject_masteries (
     subject_id uuid PRIMARY KEY,
     user_id uuid NOT NULL,

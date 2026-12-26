@@ -6,10 +6,15 @@ use url::Url;
 use super::{LanguageModelError, LanguageModelPrompt, REQUEST_TIMEOUT};
 use crate::{
     language_models::connection::{ApiKey, ModelName},
-    server::{configuration::NetworkAccess, public_network::create_http_client},
+    server::{
+        configuration::NetworkAccess,
+        limited_body::{BodyError, read_limited_body},
+        public_network::create_http_client,
+    },
 };
 
 const MAXIMUM_REPORTED_ERROR_CHARACTERS: usize = 300;
+const MAXIMUM_ANSWER_BYTES: usize = 5_000_000;
 
 pub struct ChatCompletionEndpoint<'a> {
     pub base_url: &'a Url,
@@ -78,15 +83,17 @@ pub async fn request_answer<Answer: DeserializeOwned + JsonSchema>(
     let response = request.send().await?;
     let status = response.status();
     if !status.is_success() {
-        let response_body = response.text().await?;
-        let details: String = response_body
+        let response_body = read_limited_body(response, MAXIMUM_ANSWER_BYTES).await?;
+        let details: String = String::from_utf8_lossy(&response_body)
             .chars()
             .take(MAXIMUM_REPORTED_ERROR_CHARACTERS)
             .collect();
         return Err(LanguageModelError::Rejected(format!("{status} {details}")));
     }
 
-    let completion: ChatCompletion = response.json().await?;
+    let response_body = read_limited_body(response, MAXIMUM_ANSWER_BYTES).await?;
+    let completion: ChatCompletion = serde_json::from_slice(&response_body)
+        .map_err(|error| LanguageModelError::UnusableAnswer(error.to_string()))?;
     let content = completion
         .choices
         .into_iter()
@@ -97,12 +104,19 @@ pub async fn request_answer<Answer: DeserializeOwned + JsonSchema>(
         .map_err(|error| LanguageModelError::UnusableAnswer(error.to_string()))
 }
 
+impl From<BodyError> for LanguageModelError {
+    fn from(error: BodyError) -> Self {
+        match error {
+            BodyError::TooLarge => Self::UnusableAnswer(error.to_string()),
+            BodyError::Interrupted(error) => error.into(),
+        }
+    }
+}
+
 impl From<reqwest::Error> for LanguageModelError {
     fn from(error: reqwest::Error) -> Self {
         if error.is_timeout() {
             Self::TimedOut
-        } else if error.is_decode() {
-            Self::UnusableAnswer(error.to_string())
         } else {
             Self::Unreachable(error.to_string())
         }

@@ -53,6 +53,9 @@ pub async fn replace_password(
     sqlx::query!("DELETE FROM sessions WHERE user_id = $1", user_id.0)
         .execute(&mut *transaction)
         .await?;
+    sqlx::query!("DELETE FROM access_tokens WHERE user_id = $1", user_id.0)
+        .execute(&mut *transaction)
+        .await?;
     transaction.commit().await?;
     Ok(describe_change(result.rows_affected()))
 }

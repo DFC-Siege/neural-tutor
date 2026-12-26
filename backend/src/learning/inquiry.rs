@@ -8,6 +8,7 @@ use uuid::Uuid;
 use crate::{
     accounts::user::UserId,
     knowledge_graph::subject::{SubjectId, SubjectTitle},
+    server::application_error::{ApplicationError, ApplicationResult},
 };
 
 const MAXIMUM_QUESTION_CHARACTERS: usize = 2_000;
@@ -49,19 +50,26 @@ pub struct NewInquiry<'a> {
 }
 
 impl Question {
-    pub fn parse(question: &str) -> Option<Self> {
+    pub fn parse(question: &str) -> ApplicationResult<Self> {
         let question = question.trim();
         let has_valid_length =
             (1..=MAXIMUM_QUESTION_CHARACTERS).contains(&question.chars().count());
-        has_valid_length.then(|| Self(question.to_owned()))
+        has_valid_length
+            .then(|| Self(question.to_owned()))
+            .ok_or(ApplicationError::InvalidInput(
+                "Use a question of 1 to 2000 characters",
+            ))
     }
 
-    pub fn introduction() -> Self {
+    fn introduction() -> Self {
         Self("What is this, and why does it matter?".to_owned())
     }
 
-    pub fn from_subject_title(title: &SubjectTitle) -> Self {
-        Self(title.as_str().to_owned())
+    pub fn from_request(request: &SubjectTitle, subject_title: &SubjectTitle) -> Self {
+        match subject_title.is_same_title_as(request) {
+            true => Self::introduction(),
+            false => Self(request.as_str().to_owned()),
+        }
     }
 
     pub fn as_str(&self) -> &str {
@@ -139,7 +147,23 @@ pub async fn find_inquiry(
     .await
 }
 
-pub async fn find_inquiry_chain(
+pub async fn find_previous_inquiries(
+    database: &PgPool,
+    user_id: UserId,
+    subject_id: SubjectId,
+    parent_inquiry_id: Option<InquiryId>,
+) -> ApplicationResult<Vec<Inquiry>> {
+    let Some(inquiry_id) = parent_inquiry_id else {
+        return Ok(Vec::new());
+    };
+    let chain = find_inquiry_chain(database, user_id, subject_id, inquiry_id).await?;
+    match chain.is_empty() {
+        true => Err(ApplicationError::NotFound),
+        false => Ok(chain),
+    }
+}
+
+async fn find_inquiry_chain(
     database: &PgPool,
     user_id: UserId,
     subject_id: SubjectId,

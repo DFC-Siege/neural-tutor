@@ -1,7 +1,7 @@
 use anyhow::Context;
 use clap::Parser;
 use graph_learning::{
-    administration::command::create_administrator,
+    administration::command::{create_administrator, reset_administrator_password},
     router::{build_administration_router, build_router},
     server::{
         application_state::ApplicationState,
@@ -26,8 +26,14 @@ async fn main() -> anyhow::Result<()> {
         .await
         .context("could not migrate the database")?;
 
-    if let Some(Command::CreateAdministrator { email }) = configuration.command {
-        return create_administrator(&database, email).await;
+    match configuration.command {
+        Some(Command::CreateAdministrator { email }) => {
+            return create_administrator(&database, email).await;
+        }
+        Some(Command::ResetAdministratorPassword { email }) => {
+            return reset_administrator_password(&database, email).await;
+        }
+        None => {}
     }
 
     let listener = TcpListener::bind(configuration.listen_address).await?;

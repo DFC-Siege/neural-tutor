@@ -1,8 +1,9 @@
 use super::{
-    inquiry::{Inquiry, InquiryId, Question, find_inquiry_chain},
+    inquiry::{Inquiry, InquiryId, Question, find_previous_inquiries},
     lesson::Lesson,
     prompt::{LessonContext, build_lesson_prompt},
     saved_lesson::{AnsweredQuestion, SavedLesson, save_lesson},
+    subject_naming::name_subject,
     tutor_instructions::find_tutor_instructions,
 };
 use crate::{
@@ -42,25 +43,23 @@ pub async fn introduce_subject(
     requested_title: &SubjectTitle,
 ) -> ApplicationResult<SavedLesson> {
     let database = &state.database;
-    let subject = find_subject_by_title(database, user_id, requested_title).await?;
+    let language_model = LanguageModel::of_user(state, user_id).await?;
+    let subject_title = name_subject(&language_model, requested_title).await?;
+    let subject = find_subject_by_title(database, user_id, &subject_title).await?;
     let request = LessonRequest {
-        subject_title: requested_title,
+        subject_title: &subject_title,
         subject: subject.as_ref(),
-        question: &Question::introduction(),
+        question: &Question::from_request(requested_title, &subject_title),
         previous_inquiries: &[],
     };
-    let PreparedLesson { lesson, passages } = prepare_lesson(state, user_id, request).await?;
+    let PreparedLesson { lesson, passages } =
+        prepare_lesson(state, user_id, &language_model, request).await?;
 
     let canonical_title = match subject {
         Some(subject) => subject.title,
-        None => {
-            SubjectTitle::parse(&lesson.subject_title).unwrap_or_else(|| requested_title.clone())
-        }
+        None => SubjectTitle::parse(&lesson.subject_title).unwrap_or(subject_title),
     };
-    let question = match canonical_title.is_same_title_as(requested_title) {
-        true => Question::introduction(),
-        false => Question::from_subject_title(requested_title),
-    };
+    let question = Question::from_request(requested_title, &canonical_title);
     let answered_question = AnsweredQuestion {
         subject_title: &canonical_title,
         question: &question,
@@ -82,20 +81,17 @@ pub async fn ask_about_subject(
     let subject = find_subject_by_id(database, user_id, subject_id)
         .await?
         .ok_or(ApplicationError::NotFound)?;
-    let previous_inquiries = match parent_inquiry_id {
-        Some(inquiry_id) => find_inquiry_chain(database, user_id, subject_id, inquiry_id).await?,
-        None => Vec::new(),
-    };
-    if parent_inquiry_id.is_some() && previous_inquiries.is_empty() {
-        return Err(ApplicationError::NotFound);
-    }
+    let previous_inquiries =
+        find_previous_inquiries(database, user_id, subject_id, parent_inquiry_id).await?;
+    let language_model = LanguageModel::of_user(state, user_id).await?;
     let request = LessonRequest {
         subject_title: &subject.title,
         subject: Some(&subject),
         question,
         previous_inquiries: &previous_inquiries,
     };
-    let PreparedLesson { lesson, passages } = prepare_lesson(state, user_id, request).await?;
+    let PreparedLesson { lesson, passages } =
+        prepare_lesson(state, user_id, &language_model, request).await?;
     let answered_question = AnsweredQuestion {
         subject_title: &subject.title,
         question,
@@ -109,6 +105,7 @@ pub async fn ask_about_subject(
 async fn prepare_lesson(
     state: &ApplicationState,
     user_id: UserId,
+    language_model: &LanguageModel,
     request: LessonRequest<'_>,
 ) -> ApplicationResult<PreparedLesson> {
     let database = &state.database;
@@ -118,7 +115,6 @@ async fn prepare_lesson(
         question,
         previous_inquiries,
     } = request;
-    let language_model = LanguageModel::of_user(state, user_id).await?;
     let known_subject_titles =
         find_recent_subject_titles(database, user_id, MAXIMUM_KNOWN_SUBJECTS_IN_PROMPT).await?;
     let known_category_paths = find_category_paths(database, user_id).await?;

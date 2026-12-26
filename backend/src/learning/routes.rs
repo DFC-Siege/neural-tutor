@@ -5,23 +5,17 @@ use axum::{
     routing::{get, post},
 };
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 
 use super::{
-    citation::{Citation, find_citations_of_subject},
     exploration::{ask_about_subject, introduce_subject},
-    inquiry::{Inquiry, InquiryId, Question, find_inquiries_of_subject},
+    inquiry::{InquiryId, Question, find_inquiries_of_subject},
     saved_lesson::SavedLesson,
+    subject_details::{SubjectDetails, load_subject_details},
 };
 use crate::{
-    accounts::{authenticated_user::AuthenticatedUser, user::UserId},
-    knowledge_graph::subject::{
-        Subject, SubjectId, SubjectTitle, find_subject_by_id, find_subject_by_title,
-    },
-    server::{
-        application_error::{ApplicationError, ApplicationResult},
-        application_state::ApplicationState,
-    },
+    accounts::authenticated_user::AuthenticatedUser,
+    knowledge_graph::subject::{SubjectId, SubjectTitle, find_subject_by_title},
+    server::{application_error::ApplicationResult, application_state::ApplicationState},
 };
 
 #[derive(Deserialize)]
@@ -45,20 +39,6 @@ struct InquiryReference {
     inquiry_id: InquiryId,
 }
 
-#[derive(Serialize)]
-pub struct SubjectDetails {
-    #[serde(flatten)]
-    subject: Subject,
-    inquiries: Vec<InquiryDetails>,
-}
-
-#[derive(Serialize)]
-pub struct InquiryDetails {
-    #[serde(flatten)]
-    inquiry: Inquiry,
-    citations: Vec<Citation>,
-}
-
 pub fn learning_routes() -> Router<ApplicationState> {
     Router::new()
         .route("/subjects", post(introduce_new_subject))
@@ -79,35 +59,13 @@ async fn show_subject(
     Ok(Json(details))
 }
 
-pub async fn load_subject_details(
-    database: &PgPool,
-    user_id: UserId,
-    subject_id: SubjectId,
-) -> ApplicationResult<SubjectDetails> {
-    let subject = find_subject_by_id(database, user_id, subject_id)
-        .await?
-        .ok_or(ApplicationError::NotFound)?;
-    let inquiries = find_inquiries_of_subject(database, user_id, subject_id).await?;
-    let mut citations = find_citations_of_subject(database, user_id, subject_id).await?;
-    let inquiries = inquiries
-        .into_iter()
-        .map(|inquiry| InquiryDetails {
-            citations: citations.remove(&inquiry.id).unwrap_or_default(),
-            inquiry,
-        })
-        .collect();
-    Ok(SubjectDetails { subject, inquiries })
-}
-
 async fn introduce_new_subject(
     State(state): State<ApplicationState>,
     authenticated_user: AuthenticatedUser,
     Json(request): Json<IntroductionRequest>,
 ) -> ApplicationResult<Json<SubjectReference>> {
     let user_id = authenticated_user.user_id;
-    let title = SubjectTitle::parse(&request.title).ok_or(ApplicationError::InvalidInput(
-        "Use a subject title of 1 to 200 characters",
-    ))?;
+    let title = SubjectTitle::parse(&request.title)?;
 
     if let Some(subject) = find_subject_by_title(&state.database, user_id, &title).await? {
         let inquiries = find_inquiries_of_subject(&state.database, user_id, subject.id).await?;
@@ -128,9 +86,7 @@ async fn ask_question_about_subject(
     Path(subject_id): Path<SubjectId>,
     Json(request): Json<InquiryRequest>,
 ) -> ApplicationResult<(StatusCode, Json<InquiryReference>)> {
-    let question = Question::parse(&request.question).ok_or(ApplicationError::InvalidInput(
-        "Use a question of 1 to 2000 characters",
-    ))?;
+    let question = Question::parse(&request.question)?;
     let SavedLesson { inquiry_id, .. } = ask_about_subject(
         &state,
         authenticated_user.user_id,

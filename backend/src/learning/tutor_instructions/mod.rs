@@ -1,3 +1,5 @@
+pub mod routes;
+
 use serde::Serialize;
 use sqlx::PgPool;
 
@@ -39,12 +41,14 @@ should be understood first, explained_by when it holds the deeper reason, part_o
 the current subject, related_to otherwise. Each summary is one sentence that makes the learner \
 curious. Each category_path follows the same rules as that of the subject.
 
-vocabulary: Only when the subject is a human language or a part of one, three to eight useful words \
-or phrases from this lesson. Each has its language_code such as es-ES, the term in that language, \
-its translation, a readable pronunciation, and a short example sentence with its translation. Leave \
-it empty for every other subject.
+vocabulary: When the lesson teaches a human language, such as Spanish greetings or Japanese \
+grammar, always fill this with three to eight useful words or phrases from the explanation. Each has \
+its language_code such as es-ES, the term in that language, its translation, a readable \
+pronunciation, and a short example sentence with its translation. Leave it empty for every other \
+subject.
 
-When the subject is a human language, teach it practically: show natural example sentences in that \
+When the lesson teaches a human language, teach it practically instead of describing it like an \
+encyclopedia: show natural example sentences in that \
 language with translations, explain the pattern behind them, and end with one small exercise.
 
 Write in the language the learner uses, never in the language they are learning. That is the \

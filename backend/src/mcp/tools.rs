@@ -11,10 +11,10 @@ use crate::{
     accounts::user::UserId,
     knowledge_graph::subject::{SubjectId, SubjectTitle, find_subject_by_title},
     learning::{
-        inquiry::{InquiryId, Question, find_inquiry_chain},
+        inquiry::{InquiryId, Question, find_previous_inquiries},
         lesson::Lesson,
-        routes::load_subject_details,
         saved_lesson::{AnsweredQuestion, save_lesson},
+        subject_details::load_subject_details,
     },
     overview::knowledge_overview::load_knowledge_overview,
     server::{
@@ -23,8 +23,8 @@ use crate::{
     },
     sources::{
         passage::{PassageId, find_passages_by_ids, find_relevant_passages},
-        routes::{SourceRequest, add_source_to_subject},
         source::find_sources_of_subject,
+        source_creation::{SourceRequest, add_source_to_subject},
     },
 };
 
@@ -156,20 +156,14 @@ impl LearningTools {
         parameters: &LessonParameters,
     ) -> ApplicationResult<SavedLessonReference> {
         let database = &self.state.database;
-        let subject_title = SubjectTitle::parse(&parameters.subject_title).ok_or(
-            ApplicationError::InvalidInput("Use a subject title of 1 to 200 characters"),
-        )?;
-        let question = Question::parse(&parameters.question).ok_or(
-            ApplicationError::InvalidInput("Use a question of 1 to 2000 characters"),
-        )?;
-        if let Some(inquiry_id) = parameters.parent_inquiry_id {
+        let subject_title = SubjectTitle::parse(&parameters.subject_title)?;
+        let question = Question::parse(&parameters.question)?;
+        if parameters.parent_inquiry_id.is_some() {
             let subject = find_subject_by_title(database, user_id, &subject_title)
                 .await?
                 .ok_or(ApplicationError::NotFound)?;
-            let chain = find_inquiry_chain(database, user_id, subject.id, inquiry_id).await?;
-            if chain.is_empty() {
-                return Err(ApplicationError::NotFound);
-            }
+            let parent_inquiry_id = parameters.parent_inquiry_id;
+            find_previous_inquiries(database, user_id, subject.id, parent_inquiry_id).await?;
         }
         let passages = find_passages_by_ids(database, user_id, &parameters.passage_ids).await?;
         if passages.len() != parameters.passage_ids.len() {

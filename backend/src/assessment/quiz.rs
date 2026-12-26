@@ -71,8 +71,6 @@ pub async fn find_unfinished_quiz(
             questions AS "questions: Json<Vec<QuizQuestion>>"
         FROM quizzes
         WHERE user_id = $1 AND subject_id = $2 AND state ->> 'status' = 'in_progress'
-        ORDER BY created_at DESC
-        LIMIT 1
         "#,
         user_id.0,
         subject_id.0,
@@ -103,7 +101,7 @@ pub async fn find_quiz(
     .await
 }
 
-pub async fn insert_quiz(
+pub async fn insert_quiz_or_find_unfinished(
     database: &PgPool,
     user_id: UserId,
     subject_id: SubjectId,
@@ -118,6 +116,7 @@ pub async fn insert_quiz(
         r#"
         INSERT INTO quizzes (id, user_id, subject_id, questions, state)
         VALUES ($1, $2, $3, $4, $5)
+        ON CONFLICT DO NOTHING
         "#,
         quiz.id.0,
         user_id.0,
@@ -127,7 +126,8 @@ pub async fn insert_quiz(
     )
     .execute(database)
     .await?;
-    Ok(quiz)
+    let unfinished_quiz = find_unfinished_quiz(database, user_id, subject_id).await?;
+    Ok(unfinished_quiz.unwrap_or(quiz))
 }
 
 pub async fn complete_quiz(

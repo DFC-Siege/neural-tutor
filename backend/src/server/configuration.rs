@@ -43,6 +43,7 @@ pub struct Configuration {
 #[derive(Clone, Subcommand)]
 pub enum Command {
     CreateAdministrator { email: String },
+    ResetAdministratorPassword { email: String },
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]

@@ -7,15 +7,15 @@ use axum::{
 use serde::{Deserialize, Serialize};
 
 use super::{
-    access_token::{
-        AccessToken, AccessTokenId, AccessTokenSummary, create_access_token, delete_access_token,
-        find_access_tokens,
-    },
-    authenticated_user::AuthenticatedUser,
+    AccessToken, AccessTokenId, AccessTokenSummary, create_access_token, delete_access_token,
+    find_access_tokens,
 };
-use crate::server::{
-    application_error::{ApplicationError, ApplicationResult},
-    application_state::ApplicationState,
+use crate::{
+    accounts::authenticated_user::AuthenticatedUser,
+    server::{
+        application_error::{ApplicationError, ApplicationResult},
+        application_state::ApplicationState,
+    },
 };
 
 #[derive(Deserialize)]

@@ -1,7 +1,7 @@
 use axum::{Json, Router, extract::State, http::StatusCode, routing::get};
 use serde::{Deserialize, Serialize};
 
-use super::tutor_instructions::{
+use super::{
     TutorInstructions, find_tutor_instructions, reset_tutor_instructions, save_tutor_instructions,
 };
 use crate::{

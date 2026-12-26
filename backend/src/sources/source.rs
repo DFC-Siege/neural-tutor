@@ -141,5 +141,30 @@ pub async fn unlink_source_from_subject(
     )
     .execute(database)
     .await?;
+    delete_unused_source(database, user_id, source_id).await
+}
+
+async fn delete_unused_source(
+    database: &PgPool,
+    user_id: UserId,
+    source_id: SourceId,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        r#"
+        DELETE FROM sources
+        WHERE user_id = $1
+            AND id = $2
+            AND NOT EXISTS (SELECT FROM subject_sources WHERE source_id = $2)
+            AND NOT EXISTS (
+                SELECT FROM citations
+                JOIN source_passages ON source_passages.id = citations.passage_id
+                WHERE source_passages.source_id = $2
+            )
+        "#,
+        user_id.0,
+        source_id.0,
+    )
+    .execute(database)
+    .await?;
     Ok(())
 }

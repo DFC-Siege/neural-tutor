@@ -4,7 +4,10 @@ use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::category::CategoryId;
-use crate::accounts::user::UserId;
+use crate::{
+    accounts::user::UserId,
+    server::application_error::{ApplicationError, ApplicationResult},
+};
 
 const MAXIMUM_TITLE_CHARACTERS: usize = 200;
 
@@ -32,10 +35,14 @@ pub enum SubjectDeletion {
 }
 
 impl SubjectTitle {
-    pub fn parse(title: &str) -> Option<Self> {
+    pub fn parse(title: &str) -> ApplicationResult<Self> {
         let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
         let has_valid_length = (1..=MAXIMUM_TITLE_CHARACTERS).contains(&title.chars().count());
-        has_valid_length.then_some(Self(title))
+        has_valid_length
+            .then_some(Self(title))
+            .ok_or(ApplicationError::InvalidInput(
+                "Use a subject title of 1 to 200 characters",
+            ))
     }
 
     pub fn as_str(&self) -> &str {
@@ -227,7 +234,7 @@ mod tests {
 
     #[test]
     fn empty_and_oversized_titles_are_rejected() {
-        assert_eq!(SubjectTitle::parse("   "), None);
-        assert_eq!(SubjectTitle::parse(&"a".repeat(201)), None);
+        assert!(SubjectTitle::parse("   ").is_err());
+        assert!(SubjectTitle::parse(&"a".repeat(201)).is_err());
     }
 }

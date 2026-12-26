@@ -2,7 +2,7 @@ use rand::seq::SliceRandom;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use super::quiz::{Quiz, QuizQuestion, find_unfinished_quiz, insert_quiz};
+use super::quiz::{Quiz, QuizQuestion, find_unfinished_quiz, insert_quiz_or_find_unfinished};
 use crate::{
     accounts::user::UserId,
     knowledge_graph::subject::{SubjectId, find_subject_by_id},
@@ -79,7 +79,8 @@ pub async fn find_or_create_quiz(
     let prompt = LanguageModelPrompt {
         instructions: QUIZ_INSTRUCTIONS.to_owned(),
         message: format!(
-            "Subject: {}\n\nStudy material:\n{study_material}",
+            "Subject: {}\n\nStudy material:\n{study_material}\n\
+             Write the test in the same language as this study material.",
             subject.title.as_str()
         ),
     };
@@ -90,7 +91,7 @@ pub async fn find_or_create_quiz(
             "The language model did not write any usable questions".to_owned(),
         ));
     }
-    Ok(insert_quiz(database, user_id, subject_id, questions).await?)
+    Ok(insert_quiz_or_find_unfinished(database, user_id, subject_id, questions).await?)
 }
 
 fn create_questions(draft: QuizDraft) -> Vec<QuizQuestion> {

@@ -26,7 +26,8 @@ pub struct Passage {
 pub fn split_into_passages(content: &str) -> Vec<String> {
     let mut passages: Vec<String> = Vec::new();
     let mut current_passage = String::new();
-    for word in content.split_whitespace() {
+    let words = content.split_whitespace().flat_map(split_long_word);
+    for word in words {
         let would_overflow =
             current_passage.chars().count() + word.chars().count() >= MAXIMUM_PASSAGE_CHARACTERS;
         if would_overflow && !current_passage.is_empty() {
@@ -35,13 +36,21 @@ pub fn split_into_passages(content: &str) -> Vec<String> {
         if !current_passage.is_empty() {
             current_passage.push(' ');
         }
-        current_passage.push_str(word);
+        current_passage.push_str(&word);
     }
     if !current_passage.is_empty() {
         passages.push(current_passage);
     }
     passages.truncate(MAXIMUM_PASSAGES_PER_SOURCE);
     passages
+}
+
+fn split_long_word(word: &str) -> Vec<String> {
+    let characters: Vec<char> = word.chars().collect();
+    characters
+        .chunks(MAXIMUM_PASSAGE_CHARACTERS)
+        .map(String::from_iter)
+        .collect()
 }
 
 pub async fn insert_passages(

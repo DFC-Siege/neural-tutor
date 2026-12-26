@@ -1,7 +1,7 @@
 use axum::{extract::FromRequestParts, http::request::Parts};
 use axum_extra::extract::CookieJar;
 
-use super::administrator::{Administrator, find_administrator_by_session};
+use super::{administrator::Administrator, administrator_session::find_administrator_by_session};
 use crate::{
     accounts::session::SessionToken,
     server::{application_error::ApplicationError, application_state::ApplicationState},

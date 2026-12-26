@@ -1,19 +1,26 @@
 use std::time::Duration;
 
 use anyhow::Context;
+use axum::http::{HeaderMap, header::CONTENT_TYPE};
 use dom_smoothie::{Config, Readability, TextMode};
-use tokio::task::spawn_blocking;
+use encoding_rs::{Encoding, UTF_8};
+use tokio::{sync::Semaphore, task::spawn_blocking, time::timeout};
 use url::Url;
 
 use super::source::{NewSource, SourceOrigin};
 use crate::server::{
     application_error::{ApplicationError, ApplicationResult},
     configuration::NetworkAccess,
+    limited_body::{BodyError, read_limited_body},
     public_network::create_http_client,
 };
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
-const MAXIMUM_PAGE_BYTES: usize = 5_000_000;
+const MAXIMUM_PAGE_BYTES: usize = 2_000_000;
+const MAXIMUM_ADDRESS_CHARACTERS: usize = 2_000;
+const MAXIMUM_ELEMENTS: usize = 20_000;
+
+static PAGE_READERS: Semaphore = Semaphore::const_new(2);
 
 pub async fn read_webpage(url: Url) -> ApplicationResult<NewSource> {
     if !matches!(url.scheme(), "http" | "https") {
@@ -21,14 +28,24 @@ pub async fn read_webpage(url: Url) -> ApplicationResult<NewSource> {
             "Use an address that starts with http:// or https://",
         ));
     }
+    if url.as_str().len() > MAXIMUM_ADDRESS_CHARACTERS {
+        return Err(ApplicationError::InvalidInput("This address is too long"));
+    }
     let page = download_page(&url).await?;
-    let page_url = url.clone();
-    let source = spawn_blocking(move || extract_article(&page, page_url))
+    let permit = timeout(REQUEST_TIMEOUT, PAGE_READERS.acquire())
         .await
-        .context("the page reader stopped unexpectedly")?
-        .ok_or(ApplicationError::InvalidInput(
-            "No readable text was found on this page",
-        ))?;
+        .map_err(|_| ApplicationError::InvalidInput("Too many pages are being read, try later"))?
+        .context("the page readers are closed")?;
+    let page_url = url.clone();
+    let source = spawn_blocking(move || {
+        let _permit = permit;
+        extract_article(&page, page_url)
+    })
+    .await
+    .context("the page reader stopped unexpectedly")?
+    .ok_or(ApplicationError::InvalidInput(
+        "No readable text was found on this page",
+    ))?;
     Ok(source)
 }
 
@@ -36,7 +53,7 @@ async fn download_page(url: &Url) -> ApplicationResult<String> {
     let unreachable = |_| ApplicationError::InvalidInput("This page could not be opened");
     let client = create_http_client(url, NetworkAccess::PublicOnly, REQUEST_TIMEOUT)
         .map_err(|_| ApplicationError::InvalidInput("Only public pages can be added"))?;
-    let mut response = client
+    let response = client
         .get(url.clone())
         .header("User-Agent", "graph-learning")
         .send()
@@ -44,19 +61,37 @@ async fn download_page(url: &Url) -> ApplicationResult<String> {
         .and_then(|response| response.error_for_status())
         .map_err(unreachable)?;
 
-    let mut page = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(unreachable)? {
-        page.extend_from_slice(&chunk);
-        if page.len() > MAXIMUM_PAGE_BYTES {
-            return Err(ApplicationError::InvalidInput("This page is too large"));
-        }
+    let encoding = find_text_encoding(response.headers())?;
+    let page = read_limited_body(response, MAXIMUM_PAGE_BYTES)
+        .await
+        .map_err(|error| match error {
+            BodyError::TooLarge => ApplicationError::InvalidInput("This page is too large"),
+            BodyError::Interrupted(error) => unreachable(error),
+        })?;
+    Ok(encoding.decode(&page).0.into_owned())
+}
+
+fn find_text_encoding(headers: &HeaderMap) -> ApplicationResult<&'static Encoding> {
+    let content_type = headers
+        .get(CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or("text/html")
+        .to_lowercase();
+    if !content_type.starts_with("text/") && !content_type.contains("html") {
+        return Err(ApplicationError::InvalidInput(
+            "Only web pages with text can be added",
+        ));
     }
-    Ok(String::from_utf8_lossy(&page).into_owned())
+    let encoding = content_type
+        .split_once("charset=")
+        .and_then(|(_, label)| Encoding::for_label(label.trim_matches('"').as_bytes()));
+    Ok(encoding.unwrap_or(UTF_8))
 }
 
 fn extract_article(page: &str, url: Url) -> Option<NewSource> {
     let configuration = Config {
         text_mode: TextMode::Formatted,
+        max_elements_to_parse: MAXIMUM_ELEMENTS,
         ..Default::default()
     };
     let article = Readability::new(page, Some(url.as_str()), Some(configuration))
