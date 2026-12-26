@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
+use super::lesson::LessonKind;
 use crate::{
     accounts::user::UserId,
     knowledge_graph::subject::{SubjectId, SubjectTitle},
@@ -61,13 +62,21 @@ impl Question {
             ))
     }
 
-    fn introduction() -> Self {
-        Self("What is this, and why does it matter?".to_owned())
+    fn introduction(lesson_kind: LessonKind) -> Self {
+        let question = match lesson_kind {
+            LessonKind::Explanation => "What is this, and why does it matter?",
+            LessonKind::HumanLanguage => "What are the first words and phrases to learn?",
+        };
+        Self(question.to_owned())
     }
 
-    pub fn from_request(request: &SubjectTitle, subject_title: &SubjectTitle) -> Self {
+    pub fn from_request(
+        request: &SubjectTitle,
+        subject_title: &SubjectTitle,
+        lesson_kind: LessonKind,
+    ) -> Self {
         match subject_title.is_same_title_as(request) {
-            true => Self::introduction(),
+            true => Self::introduction(lesson_kind),
             false => Self(request.as_str().to_owned()),
         }
     }

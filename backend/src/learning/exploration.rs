@@ -60,7 +60,7 @@ pub async fn introduce_subject(
     let request = LessonRequest {
         subject_title: &subject_title,
         subject: subject.as_ref(),
-        question: &Question::from_request(requested_title, &subject_title),
+        question: &Question::from_request(requested_title, &subject_title, lesson_kind),
         previous_inquiries: &[],
         lesson_kind,
     };
@@ -71,7 +71,7 @@ pub async fn introduce_subject(
         Some(subject) => subject.title,
         None => SubjectTitle::parse(&lesson.subject_title).unwrap_or(subject_title),
     };
-    let question = Question::from_request(requested_title, &canonical_title);
+    let question = Question::from_request(requested_title, &canonical_title, lesson_kind);
     let answered_question = AnsweredQuestion {
         subject_title: &canonical_title,
         question: &question,
