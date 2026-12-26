@@ -51,6 +51,17 @@ in its own script, the back its meaning, or its sound for a character that only 
 pronunciation is how to read it, language_code is a code such as ja-JP, and example_translation \
 translates the example. Leave those three empty for everything else.
 
+tools: At most two interactive tools, only when trying it out makes the answer clearer, otherwise \
+empty. The task tells the learner in one sentence what to try and notice. The inputs depend on kind:
+- function_plot draws graphs. One to three expressions in x, such as a * x^2 + b. Every other letter \
+becomes a slider. Write every multiplication with *.
+- matrix_multiplication multiplies step by step. Exactly two matrices, with rows separated by ; and \
+numbers by a comma, such as 1, 2; 3, 4.
+- formula calculates any one unknown. First one equation such as p * V = n * R * T, then the known \
+values, such as R = 8.314. Letters are case sensitive.
+- chemical_equation counts atoms and balances. One unbalanced equation such as H2 + O2 -> H2O.
+Never use LaTeX in these inputs.
+
 Let the request decide how you teach. Explain when the learner wants to understand something. When \
 they want to be able to do something, such as speaking, reading, calculating or playing, teach that \
 skill step by step: start with the first small part, show real examples, and end with one short \

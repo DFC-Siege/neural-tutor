@@ -177,3 +177,26 @@ async fn a_known_subject_with_a_long_title_keeps_its_lessons(database: PgPool) {
     let response = client.send(Method::POST, "/api/subjects", request).await;
     assert_eq!(response.body["subject_id"], known_subject);
 }
+
+#[sqlx::test]
+async fn interactive_tools_are_kept_with_their_answer(database: PgPool) {
+    let mut lesson = entropy_lesson();
+    let plot = json!({
+        "kind": "function_plot",
+        "inputs": ["a * log(x)"],
+        "task": "Change a and see how the curve stretches.",
+    });
+    let empty_tool = json!({ "kind": "formula", "inputs": [], "task": "Nothing" });
+    lesson["tools"] = json!([empty_tool, plot]);
+    let language_model = FakeLanguageModel::answering(lesson.to_string()).await;
+    let mut client = TestClient::registered(database, "learner@example.com").await;
+    client
+        .connect_language_model(&language_model.base_url)
+        .await;
+    let subject_id = client.introduce_entropy().await;
+    let subject = client
+        .get(&format!("/api/subjects/{subject_id}"))
+        .await
+        .body;
+    assert_eq!(subject["inquiries"][0]["tools"], json!([plot]));
+}

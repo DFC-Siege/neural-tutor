@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO lesson_tools (id, user_id, inquiry_id, tool) VALUES ($1, $2, $3, $4)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6965a7e013dd1e7bdaa5bb3d0175f3840cc5a7fbdad099cc9381af6eefb1d1c7"
+}

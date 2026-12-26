@@ -6,6 +6,7 @@ use super::{
     citation::{insert_citations, remove_unverified_markers, verify_citations},
     inquiry::{InquiryId, NewInquiry, Question, insert_inquiry},
     lesson::{Lesson, RelatedSubject},
+    lesson_tool::insert_tools,
 };
 use crate::{
     accounts::user::UserId,
@@ -87,6 +88,7 @@ pub async fn save_lesson(
     };
     let inquiry_id = insert_inquiry(&mut transaction, user_id, new_inquiry).await?;
     insert_citations(&mut transaction, inquiry_id, &citations).await?;
+    insert_tools(&mut transaction, user_id, inquiry_id, &lesson.tools).await?;
 
     let cited_source_ids: HashSet<_> = passages
         .iter()

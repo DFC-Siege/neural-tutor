@@ -1,0 +1,116 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { attempt } from '../attempt'
+import { formatNumber } from '../number'
+import { calculateDeterminant, multiplyMatrices, parseMatrix, type Matrix } from './matrix'
+import MatrixTable from './MatrixTable.vue'
+
+const props = defineProps<{ inputs: string[] }>()
+
+const firstText = ref(splitRows(props.inputs[0]))
+const secondText = ref(splitRows(props.inputs[1]))
+const selectedCell = ref({ row: 0, column: 0 })
+
+const calculation = computed(() =>
+  attempt(() => {
+    const [first, second] = [parseMatrix(firstText.value), parseMatrix(secondText.value)]
+    return { first, second, product: multiplyMatrices(first, second) }
+  }),
+)
+const visibleCell = computed(() => {
+  const { row, column } = selectedCell.value
+  const isPresent =
+    calculation.value.status === 'succeeded' &&
+    calculation.value.value.product[row]?.[column] !== undefined
+  return isPresent ? selectedCell.value : { row: 0, column: 0 }
+})
+const steps = computed(() => {
+  if (calculation.value.status === 'failed') {
+    return ''
+  }
+  const { first, second, product } = calculation.value.value
+  const { row, column } = visibleCell.value
+  const terms = (first[row] ?? []).map(
+    (value, index) => `${formatFactor(value)} × ${formatFactor(second[index]?.[column] ?? 0)}`,
+  )
+  return `${terms.join(' + ')} = ${formatNumber(product[row]?.[column] ?? 0)}`
+})
+const determinants = computed(() => {
+  if (calculation.value.status === 'failed') {
+    return []
+  }
+  const { first, second } = calculation.value.value
+  return [describeDeterminant('first', first), describeDeterminant('second', second)].flat()
+})
+
+function splitRows(text = '') {
+  return text.split(/\s*;\s*/).join('\n')
+}
+
+function formatFactor(value: number) {
+  return value < 0 ? `(${formatNumber(value)})` : formatNumber(value)
+}
+
+function describeDeterminant(name: string, matrix: Matrix) {
+  const determinant = calculateDeterminant(matrix)
+  return determinant === undefined
+    ? []
+    : `Determinant of the ${name} matrix: ${formatNumber(determinant)}`
+}
+</script>
+
+<template>
+  <div class="grid gap-4">
+    <div class="grid grid-cols-2 gap-3">
+      <label class="field-label">
+        First matrix
+        <textarea v-model="firstText" rows="3" class="text-field"></textarea>
+      </label>
+      <label class="field-label">
+        Second matrix
+        <textarea v-model="secondText" rows="3" class="text-field"></textarea>
+      </label>
+    </div>
+    <p class="text-sm text-muted">One row per line, with commas between the numbers.</p>
+    <p v-if="calculation.status === 'failed'" class="text-sm text-error">
+      {{ calculation.message }}
+    </p>
+    <template v-else>
+      <div class="flex flex-wrap items-center gap-3">
+        <MatrixTable
+          :matrix="calculation.value.first"
+          :is-highlighted="(row) => row === visibleCell.row"
+        />
+        <span>×</span>
+        <MatrixTable
+          :matrix="calculation.value.second"
+          :is-highlighted="(_, column) => column === visibleCell.column"
+        />
+        <span>=</span>
+        <MatrixTable
+          :matrix="calculation.value.product"
+          :is-highlighted="
+            (row, column) => row === visibleCell.row && column === visibleCell.column
+          "
+        >
+          <template #default="{ row, column, text }">
+            <button
+              type="button"
+              class="w-full cursor-pointer px-2 py-1 hover:text-accent"
+              title="Show how this is calculated"
+              @click="selectedCell = { row, column }"
+            >
+              {{ text }}
+            </button>
+          </template>
+        </MatrixTable>
+      </div>
+      <p aria-live="polite">
+        Row {{ visibleCell.row + 1 }}, column {{ visibleCell.column + 1 }}: {{ steps }}
+      </p>
+      <p v-for="determinant in determinants" :key="determinant" class="text-sm text-muted">
+        {{ determinant }}
+      </p>
+    </template>
+  </div>
+</template>

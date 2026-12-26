@@ -4,6 +4,7 @@ use sqlx::PgPool;
 use super::{
     citation::{Citation, find_citations_of_subject},
     inquiry::{Inquiry, find_inquiries_of_subject},
+    lesson_tool::{LessonTool, find_tools_of_subject},
 };
 use crate::{
     accounts::user::UserId,
@@ -23,6 +24,7 @@ struct InquiryDetails {
     #[serde(flatten)]
     inquiry: Inquiry,
     citations: Vec<Citation>,
+    tools: Vec<LessonTool>,
 }
 
 pub async fn load_subject_details(
@@ -35,9 +37,11 @@ pub async fn load_subject_details(
         .ok_or(ApplicationError::NotFound)?;
     let inquiries = find_inquiries_of_subject(database, user_id, subject_id).await?;
     let mut citations = find_citations_of_subject(database, user_id, subject_id).await?;
+    let mut tools = find_tools_of_subject(database, user_id, subject_id).await?;
     let inquiries = inquiries
         .into_iter()
         .map(|inquiry| InquiryDetails {
+            tools: tools.remove(&inquiry.id).unwrap_or_default(),
             citations: citations.remove(&inquiry.id).unwrap_or_default(),
             inquiry,
         })

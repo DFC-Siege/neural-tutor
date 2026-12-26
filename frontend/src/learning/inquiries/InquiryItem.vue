@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import HighlightableText from '../../annotations/bookmarks/HighlightableText.vue'
 import CitationList from '../../sources/CitationList.vue'
+import LessonToolList from '../../tools/LessonToolList.vue'
 import { renderMarkdown } from '../../user_interface/markdown'
 import type { Inquiry, InquiryDepth } from './inquiry'
 
@@ -44,6 +45,7 @@ const indentation = computed(() => {
       </button>
     </h2>
     <HighlightableText :inquiry-id="inquiry.id" :html="explanation" />
+    <LessonToolList :tools="inquiry.tools" />
     <CitationList :citations="inquiry.citations" />
     <small class="text-muted">
       {{ depthDescriptions[inquiry.depth] }}

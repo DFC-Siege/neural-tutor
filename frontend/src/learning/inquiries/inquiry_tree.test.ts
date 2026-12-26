@@ -9,7 +9,7 @@ function createInquiry(id: string, parentInquiryId: string | null): Inquiry {
     question: 'Why?',
     explanation: 'Because.',
     depth: 'goes_deeper',
-    citations: [],
+    citations: [], tools: [],
   }
 }
 

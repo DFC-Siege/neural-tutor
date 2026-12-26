@@ -1,4 +1,5 @@
 import type { Citation } from '../../sources/source'
+import type { LessonTool } from '../../tools/lesson_tool'
 
 export const WHY_QUESTION = 'Why is that?'
 
@@ -16,4 +17,5 @@ export type Inquiry = {
   explanation: string
   depth: InquiryDepth
   citations: Citation[]
+  tools: LessonTool[]
 }

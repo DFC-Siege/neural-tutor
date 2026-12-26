@@ -16,6 +16,7 @@ import {
 import { reloadPracticeCards } from '../practice/practice_card'
 import { useServerAction } from '../server/server_action'
 import SourceList from '../sources/SourceList.vue'
+import ToolWorkbench from '../tools/ToolWorkbench.vue'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import LessonView from './LessonView.vue'
 import PracticePanel from './PracticePanel.vue'
@@ -26,6 +27,7 @@ const props = defineProps<{ subjectId: string }>()
 const viewLabels = {
   lesson: 'Lesson',
   practice: 'Practice',
+  tools: 'Tools',
   notes: 'Notes',
   sources: 'Sources',
 }
@@ -133,6 +135,10 @@ function confirmDeletion(title: string) {
             v-if="selectedView === 'practice'"
             :subject-id="subjectId"
             @tested="runAction(reloadKnowledgeOverview)"
+          />
+          <ToolWorkbench
+            v-else-if="selectedView === 'tools'"
+            :lesson-tools="subject.inquiries.flatMap(({ tools }) => tools)"
           />
           <NoteList v-else-if="selectedView === 'notes'" :subject-id="subjectId" />
           <SourceList v-else-if="selectedView === 'sources'" :subject-id="subjectId" />

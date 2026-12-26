@@ -10,6 +10,9 @@
   --color-on-accent: #ffffff;
   --color-error: #a83226;
   --color-highlight: #8a5c00;
+  --color-first-curve: light-dark(#257de0, #338ced);
+  --color-second-curve: light-dark(#f47230, #e76624);
+  --color-third-curve: light-dark(#00b894, #00a888);
 
   --radius-control: 0.375rem;
 
