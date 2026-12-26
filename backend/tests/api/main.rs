@@ -8,3 +8,4 @@ mod media;
 mod privacy;
 mod sources;
 mod support;
+mod vocabulary;

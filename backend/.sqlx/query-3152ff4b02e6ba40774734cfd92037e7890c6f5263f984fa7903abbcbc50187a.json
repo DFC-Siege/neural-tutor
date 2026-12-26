@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO tutor_instructions (user_id, instructions)\n        VALUES ($1, $2)\n        ON CONFLICT (user_id) DO UPDATE SET instructions = excluded.instructions\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3152ff4b02e6ba40774734cfd92037e7890c6f5263f984fa7903abbcbc50187a"
+}

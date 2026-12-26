@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT level AS \"level: MasteryLevel\"\n        FROM vocabulary\n        WHERE user_id = $1 AND id = $2\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "level: MasteryLevel",
+        "type_info": {
+          "Custom": {
+            "name": "mastery_level",
+            "kind": {
+              "Enum": [
+                "unfamiliar",
+                "learning",
+                "familiar",
+                "proficient",
+                "mastered"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "vocabulary",
+            "name": "level"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4733b573b396a31f306607aa493a0a402bd38fabb3c301c8c444f0f245ee79c8"
+}

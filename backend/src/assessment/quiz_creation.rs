@@ -25,6 +25,9 @@ option is right.
 open_questions: One question that asks the learner to explain a reason in their own words, with \
 the expected_answer in one or two sentences.
 
+When the study material teaches a human language, ask the learner to translate, complete or build \
+sentences instead of asking for reasons.
+
 Write in the language of the study material.";
 
 #[derive(Deserialize, JsonSchema)]

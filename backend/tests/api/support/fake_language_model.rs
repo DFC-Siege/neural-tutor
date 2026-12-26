@@ -82,5 +82,6 @@ pub fn entropy_lesson() -> Value {
                 "connection_kind": "related_to",
             },
         ],
+        "vocabulary": [],
     })
 }

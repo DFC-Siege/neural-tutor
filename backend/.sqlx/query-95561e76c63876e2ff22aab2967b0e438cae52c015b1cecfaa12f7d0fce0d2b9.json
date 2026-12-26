@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO language_model_selections (user_id, connection_id)\n        SELECT user_id, id FROM language_model_connections WHERE user_id = $1 AND id = $2\n        ON CONFLICT (user_id) DO UPDATE SET connection_id = excluded.connection_id\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "95561e76c63876e2ff22aab2967b0e438cae52c015b1cecfaa12f7d0fce0d2b9"
+}

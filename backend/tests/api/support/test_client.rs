@@ -47,7 +47,7 @@ impl TestClient {
         client
     }
 
-    pub async fn connect_language_model(&mut self, base_url: &str) {
+    pub async fn connect_language_model(&mut self, base_url: &str) -> String {
         let connection = json!({
             "provider": "open_ai_compatible",
             "base_url": base_url,
@@ -55,9 +55,10 @@ impl TestClient {
             "model_name": "test model",
         });
         let response = self
-            .send(Method::PUT, "/api/language-model-connection", connection)
+            .send(Method::POST, "/api/language-models", connection)
             .await;
-        assert_eq!(response.status, StatusCode::NO_CONTENT);
+        assert_eq!(response.status, StatusCode::CREATED);
+        response.body["id"].as_str().unwrap().to_owned()
     }
 
     pub async fn get(&mut self, path: &str) -> TestResponse {

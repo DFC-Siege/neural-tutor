@@ -18,6 +18,7 @@ use crate::{
         },
     },
     sources::{passage::Passage, source::link_source_to_subject},
+    vocabulary::word::insert_words,
 };
 
 const MAXIMUM_CATEGORY_LEVELS: usize = 6;
@@ -65,6 +66,7 @@ pub async fn save_lesson(
     for related_subject in &lesson.related_subjects {
         save_related_subject(&mut transaction, user_id, subject_id, related_subject).await?;
     }
+    insert_words(&mut transaction, user_id, subject_id, &lesson.vocabulary).await?;
     let new_inquiry = NewInquiry {
         subject_id,
         parent_inquiry_id,

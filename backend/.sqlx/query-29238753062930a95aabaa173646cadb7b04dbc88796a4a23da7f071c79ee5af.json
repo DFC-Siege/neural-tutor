@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE vocabulary SET level = $3, next_review_at = $4 WHERE user_id = $1 AND id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        {
+          "Custom": {
+            "name": "mastery_level",
+            "kind": {
+              "Enum": [
+                "unfamiliar",
+                "learning",
+                "familiar",
+                "proficient",
+                "mastered"
+              ]
+            }
+          }
+        },
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "29238753062930a95aabaa173646cadb7b04dbc88796a4a23da7f071c79ee5af"
+}

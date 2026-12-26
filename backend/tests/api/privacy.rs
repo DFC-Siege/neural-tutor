@@ -43,7 +43,7 @@ async fn visitors_cannot_use_the_api(database: PgPool) {
     let mut visitor = TestClient::new(database, "unrestricted");
     for path in [
         "/api/knowledge-overview",
-        "/api/language-model-connection",
+        "/api/language-models",
         "/api/account",
     ] {
         assert_eq!(visitor.get(path).await.status, StatusCode::UNAUTHORIZED);

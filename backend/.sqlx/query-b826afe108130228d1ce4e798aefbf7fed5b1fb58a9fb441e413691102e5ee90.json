@@ -1,0 +1,149 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            id AS \"id: WordId\",\n            subject_id AS \"subject_id: SubjectId\",\n            language_code,\n            term,\n            translation,\n            pronunciation,\n            example,\n            example_translation,\n            level AS \"level: MasteryLevel\",\n            next_review_at\n        FROM vocabulary\n        WHERE user_id = $1\n        ORDER BY next_review_at, created_at\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: WordId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "vocabulary",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "subject_id: SubjectId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "vocabulary",
+            "name": "subject_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "language_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "vocabulary",
+            "name": "language_code"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "term",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "vocabulary",
+            "name": "term"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "translation",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "vocabulary",
+            "name": "translation"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "pronunciation",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "vocabulary",
+            "name": "pronunciation"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "example",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "vocabulary",
+            "name": "example"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "example_translation",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "vocabulary",
+            "name": "example_translation"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "level: MasteryLevel",
+        "type_info": {
+          "Custom": {
+            "name": "mastery_level",
+            "kind": {
+              "Enum": [
+                "unfamiliar",
+                "learning",
+                "familiar",
+                "proficient",
+                "mastered"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "vocabulary",
+            "name": "level"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "next_review_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "vocabulary",
+            "name": "next_review_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "b826afe108130228d1ce4e798aefbf7fed5b1fb58a9fb441e413691102e5ee90"
+}

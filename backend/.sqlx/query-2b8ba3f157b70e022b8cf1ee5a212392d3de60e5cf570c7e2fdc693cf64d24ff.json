@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT id AS \"id: ConnectionId\", encrypted_connection\n        FROM language_model_connections\n        WHERE user_id = $1 AND id = $2\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: ConnectionId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "language_model_connections",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "encrypted_connection",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "language_model_connections",
+            "name": "encrypted_connection"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "2b8ba3f157b70e022b8cf1ee5a212392d3de60e5cf570c7e2fdc693cf64d24ff"
+}

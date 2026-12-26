@@ -2,24 +2,16 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 use sqlx::{PgConnection, PgPool};
-use time::{Duration, OffsetDateTime};
+use time::OffsetDateTime;
 
 use super::quiz::{Grade, Verdict};
-use crate::{accounts::user::UserId, knowledge_graph::subject::SubjectId};
+use crate::{
+    accounts::user::UserId,
+    knowledge_graph::{mastery_level::MasteryLevel, subject::SubjectId},
+};
 
 const PASSING_PERCENTAGE: usize = 75;
 const FAILING_PERCENTAGE: usize = 50;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, sqlx::Type)]
-#[serde(rename_all = "snake_case")]
-#[sqlx(type_name = "mastery_level", rename_all = "snake_case")]
-pub enum MasteryLevel {
-    Unfamiliar,
-    Learning,
-    Familiar,
-    Proficient,
-    Mastered,
-}
 
 #[derive(Serialize)]
 pub struct Mastery {
@@ -28,41 +20,11 @@ pub struct Mastery {
     pub next_review_at: OffsetDateTime,
 }
 
-impl MasteryLevel {
-    fn after_quiz(self, grades: &[Grade]) -> Self {
-        match calculate_score_percentage(grades) {
-            PASSING_PERCENTAGE.. => self.raised(),
-            FAILING_PERCENTAGE.. => self,
-            _ => self.lowered(),
-        }
-    }
-
-    fn raised(self) -> Self {
-        match self {
-            Self::Unfamiliar => Self::Learning,
-            Self::Learning => Self::Familiar,
-            Self::Familiar => Self::Proficient,
-            Self::Proficient | Self::Mastered => Self::Mastered,
-        }
-    }
-
-    fn lowered(self) -> Self {
-        match self {
-            Self::Unfamiliar | Self::Learning => Self::Unfamiliar,
-            Self::Familiar => Self::Learning,
-            Self::Proficient => Self::Familiar,
-            Self::Mastered => Self::Proficient,
-        }
-    }
-
-    fn review_interval(self) -> Duration {
-        match self {
-            Self::Unfamiliar => Duration::days(1),
-            Self::Learning => Duration::days(3),
-            Self::Familiar => Duration::days(7),
-            Self::Proficient => Duration::days(21),
-            Self::Mastered => Duration::days(60),
-        }
+fn choose_level_after_quiz(level: MasteryLevel, grades: &[Grade]) -> MasteryLevel {
+    match calculate_score_percentage(grades) {
+        PASSING_PERCENTAGE.. => level.raised(),
+        FAILING_PERCENTAGE.. => level,
+        _ => level.lowered(),
     }
 }
 
@@ -98,10 +60,10 @@ pub async fn update_mastery(
     .await?
     .unwrap_or(MasteryLevel::Unfamiliar);
 
-    let level = current_level.after_quiz(grades);
+    let level = choose_level_after_quiz(current_level, grades);
     let mastery = Mastery {
         level,
-        next_review_at: OffsetDateTime::now_utc() + level.review_interval(),
+        next_review_at: level.next_review_at(),
     };
     sqlx::query!(
         r#"
@@ -170,8 +132,14 @@ mod tests {
         let good = grade(&[Correct, Correct, Correct, Incorrect]);
         let mediocre = grade(&[Correct, PartlyCorrect, Incorrect]);
         let bad = grade(&[Correct, Incorrect, Incorrect]);
-        assert_eq!(level.after_quiz(&good), MasteryLevel::Proficient);
-        assert_eq!(level.after_quiz(&mediocre), MasteryLevel::Familiar);
-        assert_eq!(level.after_quiz(&bad), MasteryLevel::Learning);
+        assert_eq!(
+            choose_level_after_quiz(level, &good),
+            MasteryLevel::Proficient
+        );
+        assert_eq!(
+            choose_level_after_quiz(level, &mediocre),
+            MasteryLevel::Familiar
+        );
+        assert_eq!(choose_level_after_quiz(level, &bad), MasteryLevel::Learning);
     }
 }

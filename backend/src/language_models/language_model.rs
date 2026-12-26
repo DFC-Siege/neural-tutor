@@ -2,8 +2,9 @@ use schemars::JsonSchema;
 use serde::de::DeserializeOwned;
 
 use super::{
-    connection::{LanguageModelConnection, find_language_model_connection},
+    connection::LanguageModelConnection,
     providers::{LanguageModelPrompt, request_structured_answer},
+    saved_connection::find_selected_connection,
 };
 use crate::{
     accounts::user::UserId,
@@ -22,11 +23,11 @@ pub struct LanguageModel {
 impl LanguageModel {
     pub async fn of_user(state: &ApplicationState, user_id: UserId) -> ApplicationResult<Self> {
         let encryption_key = &state.configuration.encryption_key;
-        let connection = find_language_model_connection(&state.database, encryption_key, user_id)
+        let saved_connection = find_selected_connection(&state.database, encryption_key, user_id)
             .await?
             .ok_or(ApplicationError::LanguageModelNotConnected)?;
         Ok(Self {
-            connection,
+            connection: saved_connection.connection,
             network_access: state.configuration.language_model_network_access,
         })
     }

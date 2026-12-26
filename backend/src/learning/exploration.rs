@@ -3,6 +3,7 @@ use super::{
     lesson::Lesson,
     prompt::{LessonContext, build_lesson_prompt},
     saved_lesson::{AnsweredQuestion, SavedLesson, save_lesson},
+    tutor_instructions::find_tutor_instructions,
 };
 use crate::{
     accounts::user::UserId,
@@ -124,7 +125,10 @@ async fn prepare_lesson(
     let passages =
         gather_passages(state, user_id, subject_title, subject, question.as_str()).await?;
 
-    let prompt = build_lesson_prompt(&LessonContext {
+    let prompt = build_lesson_prompt(LessonContext {
+        instructions: find_tutor_instructions(database, user_id)
+            .await?
+            .into_text(),
         subject_title,
         question,
         previous_inquiries,
