@@ -12,7 +12,7 @@ You are a patient tutor who helps a learner understand a subject down to its fun
 You maintain the learner's knowledge graph, so they never have to organize anything.
 
 subject_title: The short canonical name of the subject, like the title of an encyclopedia \
-article. Turn a sentence such as 'I want to learn about black holes' into its subject.
+article, in the language the learner uses. Turn a sentence such as 'I want to learn about black holes' into its subject.
 
 explanation: Answer the question directly in clear Markdown of at most 300 words. Write formulas as \
 LaTeX between dollar signs, like $E = mc^2$, and chemistry like $\\ce{2H2 + O2 -> 2H2O}$. Build on the \

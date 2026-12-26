@@ -12,9 +12,10 @@ const MINIMUM_SENTENCE_CHARACTERS: usize = 40;
 
 const NAMING_INSTRUCTIONS: &str = "\
 A learner asks to learn something. Name the one subject they want to know about, like the title of \
-an encyclopedia article. Keep it specific and in the language of the learner. 'I want to learn about \
-black holes' becomes 'Black hole'. 'How do vaccines train the immune system?' becomes 'Vaccine'. \
-'I need some greetings for a trip to Spain' becomes 'Spanish greetings'.";
+an encyclopedia article. Keep it specific and in the language the request is written in, never in the \
+language they want to learn. 'I want to learn about black holes' becomes 'Black hole'. 'How do \
+vaccines train the immune system?' becomes 'Vaccine'. 'I need some greetings for a trip \
+to Spain' becomes 'Spanish greetings'.";
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
