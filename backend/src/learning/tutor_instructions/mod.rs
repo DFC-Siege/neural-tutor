@@ -43,8 +43,8 @@ curious. Each category_path follows the same rules as that of the subject.
 
 vocabulary: When the lesson teaches a human language, such as Spanish greetings or Japanese \
 grammar, always fill this with three to eight useful words or phrases from the explanation. Each has \
-its language_code such as es-ES, the term in that language, its translation, a readable \
-pronunciation, and a short example sentence with its translation. Leave it empty for every other \
+its language_code such as es-ES, the term in the script of that language, its translation, a \
+readable pronunciation in Latin letters, and a short example sentence with its translation. Leave it empty for every other \
 subject.
 
 When the lesson teaches a human language, teach it practically instead of describing it like an \

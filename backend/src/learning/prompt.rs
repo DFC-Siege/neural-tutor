@@ -7,12 +7,15 @@ use crate::{
     sources::passage::Passage,
 };
 
-const HUMAN_LANGUAGE_REMINDER: &str = "
-
-\
+const HUMAN_LANGUAGE_REMINDER: &str = "\n\n\
 This is a practical language lesson. Teach the words and phrases themselves: write them in the \
 language being learned with a translation, explain when to use each one, and end with one small \
-exercise. Fill vocabulary with three to eight of those words or phrases.";
+exercise. Fill vocabulary with three to eight of those words or phrases.
+
+Always write the language in its own script, such as 水 or みず and never only 'mizu'. Put the \
+reading in pronunciation: for Japanese the kana and Latin letters, like 'みず (mizu)'. When the \
+learner wants to learn to read, teach a few characters at a time: what each one looks like, how it \
+sounds, and a word that uses it. Put those characters and words in vocabulary.";
 
 pub struct LessonContext<'a> {
     pub instructions: String,
