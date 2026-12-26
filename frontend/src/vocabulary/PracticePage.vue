@@ -12,7 +12,10 @@ const isAnswerVisible = ref(false)
 const currentWord = computed(() => dueWords.value[0])
 
 onMounted(() => runAction(reloadWords))
-watch(currentWord, () => (isAnswerVisible.value = false))
+watch(
+  () => currentWord.value?.id,
+  () => (isAnswerVisible.value = false),
+)
 useKeyboardShortcuts({
   ' ': () => (isAnswerVisible.value = true),
   '1': () => answer('forgotten'),

@@ -82,7 +82,7 @@ function confirmDeletion(user: ManagedUser) {
           <input
             v-model="newPassword"
             type="password"
-            class="text-field flex-1"
+            class="text-field min-w-0 flex-1"
             placeholder="New password, at least 12 characters"
             aria-label="New password"
             autocomplete="new-password"

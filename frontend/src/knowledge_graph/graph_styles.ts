@@ -43,10 +43,6 @@ export function buildGraphStyles(): StylesheetJson {
       style: { 'underlay-color': accentColor, 'underlay-opacity': 0.3, 'underlay-padding': 9 },
     },
     {
-      selector: 'node.bookmarked',
-      style: { color: highlightColor, 'border-color': highlightColor, 'border-width': 4 },
-    },
-    {
       selector: 'node.category',
       style: {
         label: 'data(label)',
@@ -70,9 +66,20 @@ export function buildGraphStyles(): StylesheetJson {
         'text-valign': 'center',
         'text-margin-y': 0,
         color: textColor,
-        width: 'label',
-        height: 'label',
+        width: 130,
+        height: 20,
+        'text-wrap': 'ellipsis',
+        'text-max-width': '150px',
         'background-opacity': 0.2,
+      },
+    },
+    {
+      selector: 'node.bookmarked',
+      style: {
+        color: highlightColor,
+        'border-color': highlightColor,
+        'border-width': 4,
+        'border-opacity': 1,
       },
     },
     {

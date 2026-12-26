@@ -79,7 +79,7 @@ function showOverview() {
     name: 'fcose',
     animate: false,
     nodeDimensionsIncludeLabels: true,
-    idealEdgeLength: () => 100,
+    idealEdgeLength: 100,
     nodeSeparation: 120,
   } satisfies FcoseLayoutOptions
   graph.layout(layout as LayoutOptions).run()

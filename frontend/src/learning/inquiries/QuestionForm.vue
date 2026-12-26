@@ -23,7 +23,7 @@ defineExpose({ focus: () => input.value?.focus() })
 
 <template>
   <form class="grid gap-2" @submit.prevent="submit">
-    <div class="flex gap-2">
+    <div class="flex min-w-0 gap-2">
       <button
         type="button"
         class="button whitespace-nowrap"
@@ -36,7 +36,7 @@ defineExpose({ focus: () => input.value?.focus() })
       <input
         ref="input"
         v-model="question"
-        class="text-field flex-1"
+        class="text-field min-w-0 flex-1"
         aria-label="Your question"
         placeholder="Ask your own question"
         title="Shortcut: Q"
