@@ -44,7 +44,7 @@ const indentation = computed(() => {
         @click="$emit('select')"
       >
         <span aria-hidden="true" class="mr-2 text-sm text-muted">{{ isOpen ? '▾' : '▸' }}</span>
-        <InlineMarkdown :text="inquiry.question" />
+        <InlineMarkdown class="whitespace-pre-line" :text="inquiry.question" />
       </button>
     </h2>
     <template v-if="isOpen">

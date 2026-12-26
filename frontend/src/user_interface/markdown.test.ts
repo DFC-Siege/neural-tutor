@@ -5,6 +5,11 @@ test('markdown is rendered', () => {
   expect(renderMarkdown('**heat**')).toBe('<p><strong>heat</strong></p>\n')
 })
 
+test('line break tags break the line and nothing else', () => {
+  expect(renderMarkdown('| a |\n| - |\n| い<br>え<BR/>う |')).toContain('<td>い<br>\nえ<br>\nう</td>')
+  expect(renderInlineMarkdown('`<br>` <br onclick="a()">')).not.toContain('<br')
+})
+
 test('unsafe content is not rendered', () => {
   expect(renderMarkdown('<script>alert(1)</script>')).not.toContain('<script>')
   expect(renderMarkdown('[link](javascript:alert(1))')).not.toContain('<a')

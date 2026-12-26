@@ -7,6 +7,18 @@ const markdownRenderer = new MarkdownIt({ html: false, linkify: false })
   .disable('image')
   .use(formulaPlugin, { output: 'html', throwOnError: false, maxSize: 20 })
 
+markdownRenderer.inline.ruler.push('line_break_tag', (state, isSilent) => {
+  const tag = /^<br\s*\/?>/i.exec(state.src.slice(state.pos))?.[0]
+  if (tag === undefined) {
+    return false
+  }
+  if (!isSilent) {
+    state.push('hardbreak', 'br', 0)
+  }
+  state.pos += tag.length
+  return true
+})
+
 for (const ruleName of ['math_inline', 'math_block']) {
   const renderFormula = markdownRenderer.renderer.rules[ruleName]
   markdownRenderer.renderer.rules[ruleName] = (tokens, index, ...context) => {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue'
+import { ref, useTemplateRef, watch } from 'vue'
 import LanguageModelPicker from '../../language_models/LanguageModelPicker.vue'
 import type { ActionOutcome } from '../../server/server_action'
 import { WHY_QUESTION } from './inquiry'
@@ -12,6 +12,23 @@ const props = defineProps<{
 const question = ref('')
 const input = useTemplateRef('input')
 
+watch(question, fitHeightToText, { flush: 'post' })
+
+function fitHeightToText() {
+  if (input.value) {
+    input.value.style.height = 'auto'
+    const borderHeight = input.value.offsetHeight - input.value.clientHeight
+    input.value.style.height = `${input.value.scrollHeight + borderHeight}px`
+  }
+}
+
+function submitWithEnter(event: KeyboardEvent) {
+  if (!event.isComposing) {
+    event.preventDefault()
+    input.value?.form?.requestSubmit()
+  }
+}
+
 async function submit() {
   if ((await props.askQuestion(question.value)) === 'succeeded') {
     question.value = ''
@@ -23,7 +40,7 @@ defineExpose({ focus: () => input.value?.focus() })
 
 <template>
   <form class="grid gap-2" @submit.prevent="submit">
-    <div class="flex min-w-0 gap-2">
+    <div class="flex min-w-0 items-end gap-2">
       <button
         type="button"
         class="button whitespace-nowrap"
@@ -33,18 +50,20 @@ defineExpose({ focus: () => input.value?.focus() })
       >
         But why?
       </button>
-      <input
+      <textarea
         ref="input"
         v-model="question"
-        class="text-field min-w-0 flex-1"
+        class="text-field max-h-[40dvh] flex-1 resize-none"
+        rows="1"
         aria-label="Your question"
         placeholder="Ask your own question"
-        title="Shortcut: Q"
+        title="Shortcut: Q. Shift+Enter starts a new line"
         maxlength="2000"
         required
         :disabled="isDisabled"
         @keydown.esc="input?.blur()"
-      />
+        @keydown.enter.exact="submitWithEnter"
+      ></textarea>
       <button type="submit" class="primary-button" :disabled="isDisabled">Ask</button>
     </div>
     <LanguageModelPicker :is-disabled="isDisabled" />
