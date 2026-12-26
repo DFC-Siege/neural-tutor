@@ -10,7 +10,9 @@ The administration panel listens on `127.0.0.1:3001`, with its own accounts. Cre
 docker compose -f compose.production.yml exec application graph_learning create-administrator you@example.com
 ```
 
-There you can turn off registration, add or delete users, reset passwords and add administrators.
+Use `reset-administrator-password` the same way when someone forgets their password.
+
+In the panel you can turn off registration, add or delete users, reset passwords and add administrators.
 
 Keep port 3001 private. From another computer, use a tunnel and open http://localhost:3001:
 
@@ -26,6 +28,6 @@ Set these in `.env`:
 
 | Name | Values |
 | --- | --- |
-| `AUTOMATIC_SOURCES` | `wikipedia` (default) sends subject titles to Wikipedia to find sources, `disabled` sends nothing |
+| `AUTOMATIC_SOURCES` | `wikipedia` (default) sends the names of subjects to Wikipedia to find sources, `disabled` sends nothing |
 | `WIKIPEDIA_LANGUAGE` | `en` (default), `nl`, `de`… |
 | `LANGUAGE_MODEL_NETWORK_ACCESS` | `public-only` (default), or `unrestricted` to allow a model on your own network |
