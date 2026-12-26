@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            bookmarks.id AS \"id: BookmarkId\",\n            inquiries.id AS \"inquiry_id: InquiryId\",\n            inquiries.subject_id AS \"subject_id: SubjectId\",\n            bookmarks.start_position,\n            bookmarks.end_position,\n            bookmarks.quote\n        FROM bookmarks\n        JOIN inquiries ON inquiries.id = bookmarks.inquiry_id\n        WHERE bookmarks.user_id = $1\n        ORDER BY inquiries.created_at, bookmarks.start_position\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: BookmarkId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bookmarks",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "inquiry_id: InquiryId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inquiries",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "subject_id: SubjectId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inquiries",
+            "name": "subject_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "start_position",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "bookmarks",
+            "name": "start_position"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "end_position",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "bookmarks",
+            "name": "end_position"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "quote",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bookmarks",
+            "name": "quote"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "40599c238e110180860b32047c837008dc6c2a832174e9fb2825f1c2d9a9f7cf"
+}

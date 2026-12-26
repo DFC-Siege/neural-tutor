@@ -11,6 +11,7 @@ cytoscape.use(fcose)
 const fittingPadding = 50
 const maximumFittingZoom = 1.3
 const wheelSensitivity = 1.6
+const focusAnimation = { duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' } as const
 
 const props = defineProps<{ overview: KnowledgeOverview; marks: GraphMarks }>()
 const emit = defineEmits<{ selectSubject: [subjectId: string]; toggleCategory: [categoryId: string] }>()
@@ -60,7 +61,8 @@ function focusSubject(subjectId: string) {
   }
   graph.nodes('.selected').removeClass('selected')
   node.addClass('selected')
-  graph.animate({ center: { eles: node }, zoom: maximumFittingZoom }, { duration: 300 })
+  graph.stop(true)
+  graph.animate({ center: { eles: node }, zoom: maximumFittingZoom }, focusAnimation)
 }
 
 defineExpose({ focusSubject })

@@ -29,6 +29,7 @@
   --container-reading: 46rem;
   --container-sidebar: 22rem;
   --container-preset: 13rem;
+  --container-toolbar: 11rem;
 }
 
 @media (prefers-color-scheme: dark) {

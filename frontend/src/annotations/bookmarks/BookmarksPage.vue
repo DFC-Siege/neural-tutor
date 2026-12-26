@@ -3,11 +3,11 @@ import { computed, onMounted } from 'vue'
 import {
   knowledgeOverview,
   reloadKnowledgeOverview,
-} from '../knowledge_graph/knowledge_overview'
-import { useServerAction } from '../server/server_action'
-import ActionFeedback from '../user_interface/ActionFeedback.vue'
-import BookmarkButton from './BookmarkButton.vue'
-import { bookmarks, groupBookmarksByCategory, reloadBookmarks } from './bookmark'
+} from '../../knowledge_graph/knowledge_overview'
+import { useServerAction } from '../../server/server_action'
+import ActionFeedback from '../../user_interface/ActionFeedback.vue'
+import { bookmarks, deleteBookmark, groupBookmarksByCategory, reloadBookmarks } from './bookmark'
+import { describeMarkId } from './highlight_marks'
 
 const { state, runAction } = useServerAction()
 const bookmarkedCategories = computed(() =>
@@ -27,7 +27,7 @@ onMounted(() =>
       <h1 class="page-title">Bookmarks</h1>
       <ActionFeedback :state="state" running-message="Loading your bookmarks…" />
       <p v-if="state.status === 'idle' && bookmarks.length === 0" class="text-muted">
-        Press ☆ next to an answer to find it back here.
+        Select text in a lesson and highlight it to find it back here.
       </p>
       <section
         v-for="{ categoryPath, subjects } in bookmarkedCategories"
@@ -37,15 +37,30 @@ onMounted(() =>
         <h2 class="text-sm text-muted">{{ categoryPath }}</h2>
         <div v-for="{ subject, bookmarks: subjectBookmarks } in subjects" :key="subject.id">
           <h3 class="section-title">{{ subject.title }}</h3>
-          <ul>
-            <li v-for="{ inquiry_id, question } in subjectBookmarks" :key="inquiry_id" class="flex">
-              <BookmarkButton :inquiry-id="inquiry_id" />
+          <ul class="mt-2 grid gap-2">
+            <li
+              v-for="{ id, quote } in subjectBookmarks"
+              :key="id"
+              class="flex items-start justify-between gap-3 border-l-3 border-highlight pl-3"
+            >
               <RouterLink
-                class="text-link py-1"
-                :to="{ name: 'subject', params: { subjectId: subject.id }, hash: `#${inquiry_id}` }"
+                class="line-clamp-4 wrap-anywhere hover:text-accent"
+                title="Open in the lesson"
+                :to="{
+                  name: 'subject',
+                  params: { subjectId: subject.id },
+                  hash: `#${describeMarkId(id)}`,
+                }"
               >
-                {{ question }}
+                {{ quote }}
               </RouterLink>
+              <button
+                type="button"
+                class="icon-button text-sm"
+                @click="runAction(() => deleteBookmark(id))"
+              >
+                Remove
+              </button>
             </li>
           </ul>
         </div>

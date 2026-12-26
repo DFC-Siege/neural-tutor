@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
-import { bookmarkedSubjectIds, reloadBookmarks } from '../annotations/bookmark'
+import { bookmarkedSubjectIds, reloadBookmarks } from '../annotations/bookmarks/bookmark'
 import KnowledgeGraphCanvas from '../knowledge_graph/KnowledgeGraphCanvas.vue'
 import {
   knowledgeOverview,

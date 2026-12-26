@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { bookmarks, reloadBookmarks } from '../annotations/bookmark'
+import { bookmarks, reloadBookmarks } from '../annotations/bookmarks/bookmark'
 import NoteList from '../annotations/NoteList.vue'
 import QuizPanel from '../assessment/QuizPanel.vue'
 import { masteryDescriptions } from '../knowledge_graph/mastery'

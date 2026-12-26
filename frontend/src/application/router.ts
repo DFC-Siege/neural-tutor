@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { accountState, loadAccount, showLoginPage } from '../accounts/account'
 import AccountPage from '../accounts/AccountPage.vue'
-import BookmarksPage from '../annotations/BookmarksPage.vue'
+import BookmarksPage from '../annotations/bookmarks/BookmarksPage.vue'
 import HomePage from '../overview/HomePage.vue'
 import SubjectPage from '../learning/SubjectPage.vue'
 import { onUnauthorizedResponse } from '../server/request'

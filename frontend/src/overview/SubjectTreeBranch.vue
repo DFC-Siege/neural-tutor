@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { bookmarkedSubjectIds } from '../annotations/bookmark'
+import { bookmarkedSubjectIds } from '../annotations/bookmarks/bookmark'
 import { collapsedCategoryIds, toggleCategory } from './collapsed_categories'
 import type { SubjectTree } from './subject_tree'
 

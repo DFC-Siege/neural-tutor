@@ -5,7 +5,7 @@ use sqlx::PgPool;
 use crate::support::{fake_language_model::FakeLanguageModel, test_client::TestClient};
 
 #[sqlx::test]
-async fn notes_and_bookmarks_are_private(database: PgPool) {
+async fn notes_and_highlights_are_private(database: PgPool) {
     let language_model = FakeLanguageModel::teaching_entropy().await;
     let mut client = TestClient::registered(database.clone(), "learner@example.com").await;
     client
@@ -14,7 +14,7 @@ async fn notes_and_bookmarks_are_private(database: PgPool) {
     let subject_path = format!("/api/subjects/{}", client.introduce_entropy().await);
     let subject = client.get(&subject_path).await.body;
     let inquiry_id = subject["inquiries"][0]["id"].as_str().unwrap();
-    let bookmark_path = format!("/api/inquiries/{inquiry_id}/bookmark");
+    let bookmark_path = format!("/api/inquiries/{inquiry_id}/bookmarks");
     let notes_path = format!("{subject_path}/notes");
     let mut stranger = TestClient::registered(database, "stranger@example.com").await;
 
@@ -37,22 +37,35 @@ async fn notes_and_bookmarks_are_private(database: PgPool) {
     let notes = client.get(&notes_path).await.body;
     assert_eq!(notes[0]["content"], "Think of cards");
 
-    client.send(Method::PUT, &bookmark_path, json!(null)).await;
-    client.send(Method::PUT, &bookmark_path, json!(null)).await;
-    stranger
-        .send(Method::PUT, &bookmark_path, json!(null))
+    let highlight = |start: i32, end: i32| json!({ "start_position": start, "end_position": end, "quote": "possible arrangements" });
+    let response = stranger
+        .send(Method::POST, &bookmark_path, highlight(0, 10))
         .await;
-    stranger
-        .send(Method::DELETE, &bookmark_path, json!(null))
+    assert_eq!(response.status, StatusCode::NOT_FOUND);
+    let response = client
+        .send(Method::POST, &bookmark_path, highlight(10, 10))
         .await;
-    assert_eq!(stranger.get("/api/bookmarks").await.body, json!([]));
-    let bookmarks = client.get("/api/bookmarks").await.body;
-    assert_eq!(bookmarks.as_array().unwrap().len(), 1);
-    assert_eq!(bookmarks[0]["inquiry_id"], inquiry_id);
-    assert_eq!(bookmarks[0]["subject_id"], subject["id"]);
+    assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
+    for (start, end) in [(0, 10), (20, 30), (5, 15)] {
+        let response = client
+            .send(Method::POST, &bookmark_path, highlight(start, end))
+            .await;
+        assert_eq!(response.status, StatusCode::CREATED);
+    }
 
-    client
-        .send(Method::DELETE, &bookmark_path, json!(null))
-        .await;
+    let bookmarks = client.get("/api/bookmarks").await.body;
+    assert_eq!(bookmarks.as_array().unwrap().len(), 2);
+    assert_eq!(bookmarks[0]["start_position"], 5);
+    assert_eq!(bookmarks[1]["start_position"], 20);
+    assert_eq!(bookmarks[0]["subject_id"], subject["id"]);
+    for bookmark in bookmarks.as_array().unwrap() {
+        let path = format!("/api/bookmarks/{}", bookmark["id"].as_str().unwrap());
+        stranger.send(Method::DELETE, &path, json!(null)).await;
+        assert_eq!(client.get("/api/bookmarks").await.body, bookmarks);
+    }
+    for bookmark in bookmarks.as_array().unwrap() {
+        let path = format!("/api/bookmarks/{}", bookmark["id"].as_str().unwrap());
+        client.send(Method::DELETE, &path, json!(null)).await;
+    }
     assert_eq!(client.get("/api/bookmarks").await.body, json!([]));
 }

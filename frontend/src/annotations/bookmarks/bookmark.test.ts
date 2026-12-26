@@ -1,9 +1,13 @@
 import { expect, test } from 'vitest'
-import type { KnowledgeOverview, SubjectOverview } from '../knowledge_graph/knowledge_overview'
-import { groupBookmarksByCategory } from './bookmark'
+import type { KnowledgeOverview, SubjectOverview } from '../../knowledge_graph/knowledge_overview'
+import { groupBookmarksByCategory, type Bookmark } from './bookmark'
 
 function createSubject(id: string, categoryId: string | null): SubjectOverview {
   return { id, title: id, summary: '', category_id: categoryId, progress: { status: 'discovered' } }
+}
+
+function createBookmark(id: string, subjectId: string): Bookmark {
+  return { id, inquiry_id: id, subject_id: subjectId, start_position: 0, end_position: 5, quote: 'Quote' }
 }
 
 test('bookmarks are grouped by category and subject', () => {
@@ -16,9 +20,9 @@ test('bookmarks are grouped by category and subject', () => {
     ],
   }
   const bookmarks = [
-    { inquiry_id: '1', subject_id: 'art', question: 'What?' },
-    { inquiry_id: '2', subject_id: 'entropy', question: 'Why?' },
-    { inquiry_id: '3', subject_id: 'entropy', question: 'How?' },
+    createBookmark('1', 'art'),
+    createBookmark('2', 'entropy'),
+    createBookmark('3', 'entropy'),
   ]
 
   const groups = groupBookmarksByCategory(overview, bookmarks).map(({ categoryPath, subjects }) => [

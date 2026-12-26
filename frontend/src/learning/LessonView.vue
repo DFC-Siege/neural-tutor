@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
+import { bookmarks } from '../annotations/bookmarks/bookmark'
+import { describeMarkId } from '../annotations/bookmarks/highlight_marks'
 import type { RelatedSubject } from '../knowledge_graph/knowledge_overview'
 import { loadMedia, type MediaItem } from '../media/media'
 import MediaGallery from '../media/MediaGallery.vue'
@@ -32,9 +34,10 @@ const selectedInquiryId = ref(orderedInquiries.value.at(-1)?.inquiry.id ?? null)
 
 onMounted(async () => {
   await runMediaAction(reloadMedia)
-  const linkedInquiryId = route.hash.slice(1)
-  if (props.subject.inquiries.some(({ id }) => id === linkedInquiryId)) {
-    await showInquiry(linkedInquiryId)
+  const linkedBookmark = bookmarks.value.find(({ id }) => route.hash === `#${describeMarkId(id)}`)
+  if (linkedBookmark !== undefined) {
+    selectedInquiryId.value = linkedBookmark.inquiry_id
+    await scrollTo(describeMarkId(linkedBookmark.id), 'center')
   }
 })
 
@@ -97,8 +100,12 @@ function selectNeighbor(offset: number) {
 
 async function showInquiry(inquiryId: string) {
   selectedInquiryId.value = inquiryId
+  await scrollTo(inquiryId, 'start')
+}
+
+async function scrollTo(elementId: string, block: ScrollLogicalPosition) {
   await nextTick()
-  document.getElementById(inquiryId)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  document.getElementById(elementId)?.scrollIntoView({ block, behavior: 'smooth' })
 }
 </script>
 

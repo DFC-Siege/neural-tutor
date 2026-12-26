@@ -4,20 +4,19 @@ import {
   findCategoryPath,
   type KnowledgeOverview,
   type SubjectOverview,
-} from '../knowledge_graph/knowledge_overview'
-import { sendRequest } from '../server/request'
+} from '../../knowledge_graph/knowledge_overview'
+import { sendRequest } from '../../server/request'
+import type { TextRange } from './text_range'
 
-export type Bookmark = { inquiry_id: string; subject_id: string; question: string }
+export type Highlight = TextRange & { quote: string }
+
+export type Bookmark = Highlight & { id: string; inquiry_id: string; subject_id: string }
 
 export type BookmarkedSubject = { subject: SubjectOverview; bookmarks: Bookmark[] }
 
 export type BookmarkedCategory = { categoryPath: string; subjects: BookmarkedSubject[] }
 
 export const bookmarks = ref<Bookmark[]>([])
-
-export const bookmarkedInquiryIds = computed(
-  () => new Set(bookmarks.value.map(({ inquiry_id }) => inquiry_id)),
-)
 
 export const bookmarkedSubjectIds = computed(
   () => new Set(bookmarks.value.map(({ subject_id }) => subject_id)),
@@ -27,9 +26,13 @@ export async function reloadBookmarks() {
   bookmarks.value = await sendRequest<Bookmark[]>('GET', '/bookmarks')
 }
 
-export async function toggleBookmark(inquiryId: string) {
-  const method = bookmarkedInquiryIds.value.has(inquiryId) ? 'DELETE' : 'PUT'
-  await sendRequest<void>(method, `/inquiries/${inquiryId}/bookmark`)
+export async function addBookmark(inquiryId: string, highlight: Highlight) {
+  await sendRequest<void>('POST', `/inquiries/${inquiryId}/bookmarks`, highlight)
+  await reloadBookmarks()
+}
+
+export async function deleteBookmark(bookmarkId: string) {
+  await sendRequest<void>('DELETE', `/bookmarks/${bookmarkId}`)
   await reloadBookmarks()
 }
 
