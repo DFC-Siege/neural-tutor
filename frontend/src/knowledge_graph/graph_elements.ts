@@ -8,7 +8,7 @@ import {
 
 export type GraphMarks = {
   collapsedCategoryIds: ReadonlySet<string>
-  bookmarkedSubjectIds: ReadonlySet<string>
+  favoriteSubjectIds: ReadonlySet<string>
 }
 
 type PlacedSubject = { subject: SubjectOverview; visiblePath: Category[]; visibleNodeId: string }
@@ -49,7 +49,7 @@ function placeSubject(
 
 function buildCategoryElements(
   placedSubjects: PlacedSubject[],
-  { collapsedCategoryIds, bookmarkedSubjectIds }: GraphMarks,
+  { collapsedCategoryIds, favoriteSubjectIds }: GraphMarks,
 ): ElementDefinition[] {
   const visibleCategories = new Map(
     placedSubjects.flatMap(({ visiblePath }) =>
@@ -60,13 +60,13 @@ function buildCategoryElements(
     const hiddenSubjects = placedSubjects.filter(
       ({ visibleNodeId }) => visibleNodeId === category.id,
     )
-    const hasHiddenBookmark = hiddenSubjects.some(({ subject }) =>
-      bookmarkedSubjectIds.has(subject.id),
+    const hasHiddenFavorite = hiddenSubjects.some(({ subject }) =>
+      favoriteSubjectIds.has(subject.id),
     )
     const isCollapsed = collapsedCategoryIds.has(category.id)
     return {
       group: 'nodes',
-      classes: ['category', isCollapsed && 'collapsed', hasHiddenBookmark && 'bookmarked']
+      classes: ['category', isCollapsed && 'collapsed', hasHiddenFavorite && 'favorite']
         .filter(Boolean)
         .join(' '),
       data: {
@@ -82,15 +82,15 @@ function buildCategoryElements(
 
 function buildSubjectElement(
   subject: SubjectOverview,
-  { bookmarkedSubjectIds }: GraphMarks,
+  { favoriteSubjectIds }: GraphMarks,
 ): ElementDefinition {
-  const isBookmarked = bookmarkedSubjectIds.has(subject.id)
+  const isFavorite = favoriteSubjectIds.has(subject.id)
   return {
     group: 'nodes',
-    classes: `subject ${subject.progress.status} ${isBookmarked ? 'bookmarked' : ''}`,
+    classes: `subject ${subject.progress.status} ${isFavorite ? 'favorite' : ''}`,
     data: {
       id: subject.id,
-      label: isBookmarked ? `★ ${subject.title}` : subject.title,
+      label: isFavorite ? `★ ${subject.title}` : subject.title,
       ...(subject.category_id === null ? {} : { parent: subject.category_id }),
     },
   }

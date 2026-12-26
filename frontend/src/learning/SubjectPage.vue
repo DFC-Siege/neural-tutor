@@ -2,6 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { bookmarks, reloadBookmarks } from '../annotations/bookmarks/bookmark'
+import { reloadFavorites } from '../annotations/favorite'
+import FavoriteButton from '../annotations/FavoriteButton.vue'
 import NoteList from '../annotations/NoteList.vue'
 import { masteryDescriptions } from '../knowledge_graph/mastery'
 import {
@@ -65,6 +67,7 @@ async function reload() {
     reloadKnowledgeOverview(),
     reloadPracticeCards(),
     reloadBookmarks(),
+    reloadFavorites(),
   ])
   subject.value = loadedSubject
 }
@@ -91,7 +94,10 @@ function confirmDeletion(title: string) {
       </p>
       <ActionFeedback :state="state" running-message="Opening…" />
       <template v-if="subject">
-        <h1 class="page-title">{{ subject.title }}</h1>
+        <div class="flex items-start justify-between gap-2">
+          <h1 class="page-title wrap-anywhere">{{ subject.title }}</h1>
+          <FavoriteButton :subject-id="subjectId" />
+        </div>
         <p v-if="mastery" class="text-sm text-muted">
           {{ masteryDescriptions[mastery.level] }} · review on
           {{ new Date(mastery.next_review_at).toLocaleDateString() }}

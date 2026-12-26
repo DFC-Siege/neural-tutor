@@ -69,3 +69,26 @@ async fn notes_and_highlights_are_private(database: PgPool) {
     }
     assert_eq!(client.get("/api/bookmarks").await.body, json!([]));
 }
+
+#[sqlx::test]
+async fn favorites_belong_to_the_owner_of_the_subject(database: PgPool) {
+    let language_model = FakeLanguageModel::teaching_entropy().await;
+    let mut client = TestClient::registered(database.clone(), "learner@example.com").await;
+    client
+        .connect_language_model(&language_model.base_url)
+        .await;
+    let subject_id = client.introduce_entropy().await;
+    let path = format!("/api/subjects/{subject_id}/favorite");
+    let mut stranger = TestClient::registered(database, "stranger@example.com").await;
+
+    stranger.send(Method::PUT, &path, json!(null)).await;
+    assert_eq!(client.get("/api/favorites").await.body, json!([]));
+    for _ in 0..2 {
+        client.send(Method::PUT, &path, json!(null)).await;
+    }
+    stranger.send(Method::DELETE, &path, json!(null)).await;
+    assert_eq!(client.get("/api/favorites").await.body, json!([subject_id]));
+    assert_eq!(stranger.get("/api/favorites").await.body, json!([]));
+    client.send(Method::DELETE, &path, json!(null)).await;
+    assert_eq!(client.get("/api/favorites").await.body, json!([]));
+}

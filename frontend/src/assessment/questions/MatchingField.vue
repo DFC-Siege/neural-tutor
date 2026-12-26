@@ -11,10 +11,11 @@ const unusedMatches = computed(() =>
 )
 
 function chooseMatch(match: string) {
-  chosenMatches.value = props.items.map((_, index) =>
+  const updatedMatches = props.items.map((_, index) =>
     index === activeIndex.value ? match : chosenMatches.value[index],
   )
-  const nextIndex = props.items.findIndex((_, index) => chosenMatches.value[index] === undefined)
+  const nextIndex = updatedMatches.indexOf(undefined)
+  chosenMatches.value = updatedMatches
   activeIndex.value = nextIndex === -1 ? activeIndex.value : nextIndex
 }
 

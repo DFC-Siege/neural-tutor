@@ -29,7 +29,7 @@ const overview: KnowledgeOverview = {
   ],
 }
 
-const noMarks = { collapsedCategoryIds: new Set<string>(), bookmarkedSubjectIds: new Set<string>() }
+const noMarks = { collapsedCategoryIds: new Set<string>(), favoriteSubjectIds: new Set<string>() }
 
 test('subjects are nested in their used categories', () => {
   const parents = buildGraphElements(overview, noMarks)
@@ -47,7 +47,7 @@ test('subjects are nested in their used categories', () => {
 test('a collapsed category stands in for everything inside it', () => {
   const elements = buildGraphElements(overview, {
     collapsedCategoryIds: new Set(['science']),
-    bookmarkedSubjectIds: new Set(['entropy']),
+    favoriteSubjectIds: new Set(['entropy']),
   })
 
   expect(elements.map(({ data }) => data.id)).toEqual([
@@ -56,7 +56,7 @@ test('a collapsed category stands in for everything inside it', () => {
     'science-probability',
   ])
   expect(elements[0]?.data.label).toBe('▸ Science (1)')
-  expect(elements[0]?.classes).toBe('category collapsed bookmarked')
+  expect(elements[0]?.classes).toBe('category collapsed favorite')
 })
 
 test('relations are described from the side of the selected subject', () => {

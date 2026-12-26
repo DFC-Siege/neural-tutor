@@ -71,7 +71,7 @@ export function buildGraphStyles(): StylesheetJson {
       },
     },
     {
-      selector: 'node.bookmarked',
+      selector: 'node.favorite',
       style: {
         color: highlightColor,
         'border-color': highlightColor,

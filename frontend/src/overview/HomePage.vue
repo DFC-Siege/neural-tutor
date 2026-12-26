@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
-import { bookmarkedSubjectIds, reloadBookmarks } from '../annotations/bookmarks/bookmark'
+import { favoriteSubjectIds, reloadFavorites } from '../annotations/favorite'
 import KnowledgeGraphCanvas from '../knowledge_graph/KnowledgeGraphCanvas.vue'
 import {
   knowledgeOverview,
@@ -40,12 +40,12 @@ const hasCollapsedCategory = computed(() =>
 )
 const graphMarks = computed(() => ({
   collapsedCategoryIds: collapsedCategoryIds.value,
-  bookmarkedSubjectIds: bookmarkedSubjectIds.value,
+  favoriteSubjectIds: favoriteSubjectIds.value,
 }))
 
 onMounted(() =>
   runAction(async () => {
-    await Promise.all([reloadKnowledgeOverview(), reloadBookmarks(), reloadPracticeCards()])
+    await Promise.all([reloadKnowledgeOverview(), reloadFavorites(), reloadPracticeCards()])
   }),
 )
 

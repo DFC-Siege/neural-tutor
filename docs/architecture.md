@@ -8,7 +8,7 @@ A Rust backend with PostgreSQL, and a Vue frontend that shows the graph.
 | --- | --- |
 | `accounts` | Users, passwords, sessions, access tokens and whether registration is open |
 | `administration` | Administrators and managing users |
-| `annotations` | Notes, and bookmarks on highlighted text |
+| `annotations` | Notes, favorite subjects, and bookmarks on highlighted text |
 | `assessment` | Quizzes, mastery and when to review |
 | `knowledge_graph` | Subjects, their connections and nested categories |
 | `language_models` | The connections each user added, and the providers |

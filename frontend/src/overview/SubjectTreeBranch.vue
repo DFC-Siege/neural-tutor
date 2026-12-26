@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { bookmarkedSubjectIds } from '../annotations/bookmarks/bookmark'
+import { favoriteSubjectIds } from '../annotations/favorite'
 import { collapsedCategoryIds, toggleCategory } from './collapsed_categories'
 import type { SubjectTree } from './subject_tree'
 
@@ -49,9 +49,9 @@ function isExpanded(categoryId: string) {
         ></span>
         <span class="wrap-anywhere">{{ subject.title }}</span>
         <span
-          v-if="bookmarkedSubjectIds.has(subject.id)"
+          v-if="favoriteSubjectIds.has(subject.id)"
           class="ml-auto text-highlight"
-          aria-label="Has bookmarks"
+          aria-label="Favorite"
           >★</span
         >
       </RouterLink>

@@ -11,6 +11,7 @@ use super::{
         Bookmark, BookmarkId, BookmarkInsertion, Highlight, HighlightRequest, delete_bookmark,
         find_bookmarks, replace_overlapping_bookmarks,
     },
+    favorite::{delete_favorite, find_favorites, insert_favorite},
     note::{
         Note, NoteChange, NoteContent, NoteId, delete_note, find_notes, insert_note, update_note,
     },
@@ -40,6 +41,11 @@ impl NoteRequest {
 
 pub fn annotation_routes() -> Router<ApplicationState> {
     Router::new()
+        .route("/favorites", get(show_favorites))
+        .route(
+            "/subjects/{subject_id}/favorite",
+            put(add_favorite).delete(remove_favorite),
+        )
         .route("/bookmarks", get(show_bookmarks))
         .route("/inquiries/{inquiry_id}/bookmarks", post(add_bookmark))
         .route("/bookmarks/{bookmark_id}", delete(remove_bookmark))
@@ -48,6 +54,32 @@ pub fn annotation_routes() -> Router<ApplicationState> {
             get(show_notes).post(add_note),
         )
         .route("/notes/{note_id}", put(change_note).delete(remove_note))
+}
+
+async fn show_favorites(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+) -> ApplicationResult<Json<Vec<SubjectId>>> {
+    let favorites = find_favorites(&state.database, authenticated_user.user_id).await?;
+    Ok(Json(favorites))
+}
+
+async fn add_favorite(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+    Path(subject_id): Path<SubjectId>,
+) -> ApplicationResult<StatusCode> {
+    insert_favorite(&state.database, authenticated_user.user_id, subject_id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn remove_favorite(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+    Path(subject_id): Path<SubjectId>,
+) -> ApplicationResult<StatusCode> {
+    delete_favorite(&state.database, authenticated_user.user_id, subject_id).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 async fn show_bookmarks(

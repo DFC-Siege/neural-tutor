@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import {
   describeCategoryPath,
   findCategoryPath,
@@ -17,10 +17,6 @@ export type BookmarkedSubject = { subject: SubjectOverview; bookmarks: Bookmark[
 export type BookmarkedCategory = { categoryPath: string; subjects: BookmarkedSubject[] }
 
 export const bookmarks = ref<Bookmark[]>([])
-
-export const bookmarkedSubjectIds = computed(
-  () => new Set(bookmarks.value.map(({ subject_id }) => subject_id)),
-)
 
 export async function reloadBookmarks() {
   bookmarks.value = await sendRequest<Bookmark[]>('GET', '/bookmarks')
