@@ -1,6 +1,12 @@
 pub mod accounts;
+pub mod annotations;
+pub mod assessment;
 pub mod knowledge_graph;
 pub mod language_models;
 pub mod learning;
+pub mod mcp;
+pub mod media;
+pub mod overview;
 pub mod router;
 pub mod server;
+pub mod sources;

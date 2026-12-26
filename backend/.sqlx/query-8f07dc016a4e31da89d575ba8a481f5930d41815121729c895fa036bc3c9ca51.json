@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO source_passages (id, source_id, position, content)\n        SELECT id, $2, position, content\n        FROM unnest($1::uuid[], $3::text[]) WITH ORDINALITY AS passage (id, content, position)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8f07dc016a4e31da89d575ba8a481f5930d41815121729c895fa036bc3c9ca51"
+}

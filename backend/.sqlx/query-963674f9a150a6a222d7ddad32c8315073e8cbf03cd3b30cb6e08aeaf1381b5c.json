@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO sources (id, user_id, title, origin)\n        VALUES ($1, $2, $3, $4)\n        ON CONFLICT DO NOTHING\n        RETURNING id AS \"id: SourceId\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: SourceId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "sources",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "963674f9a150a6a222d7ddad32c8315073e8cbf03cd3b30cb6e08aeaf1381b5c"
+}

@@ -30,6 +30,7 @@ impl TestClient {
             "graph_learning",
             "--database-url=unused",
             &format!("--encryption-key={encryption_key}"),
+            "--automatic-sources=disabled",
             &format!("--language-model-network-access={network_access}"),
         ]);
         Self {
@@ -63,15 +64,45 @@ impl TestClient {
         self.send(Method::GET, path, Value::Null).await
     }
 
+    pub async fn introduce_entropy(&mut self) -> String {
+        let response = self
+            .send(Method::POST, "/api/subjects", json!({ "title": "Entropy" }))
+            .await;
+        assert_eq!(response.status, StatusCode::OK, "{}", response.body);
+        response.body["subject_id"].as_str().unwrap().to_owned()
+    }
+
     pub async fn send(&mut self, method: Method, path: &str, body: Value) -> TestResponse {
-        let mut request = Request::builder()
+        let request = Request::builder()
             .method(method)
             .uri(path)
-            .header(header::CONTENT_TYPE, "application/json");
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(body.to_string()))
+            .unwrap();
+        self.send_request(request).await
+    }
+
+    pub async fn upload(&mut self, path: &str, data: &'static [u8]) -> TestResponse {
+        let request = Request::post(path).body(Body::from(data)).unwrap();
+        self.send_request(request).await
+    }
+
+    pub async fn call_mcp(&mut self, token: &str, message: Value) -> TestResponse {
+        let request = Request::post("/mcp")
+            .header(header::HOST, "localhost")
+            .header(header::CONTENT_TYPE, "application/json")
+            .header(header::ACCEPT, "application/json, text/event-stream")
+            .header(header::AUTHORIZATION, format!("Bearer {token}"))
+            .body(Body::from(message.to_string()))
+            .unwrap();
+        self.send_request(request).await
+    }
+
+    async fn send_request(&mut self, mut request: Request<Body>) -> TestResponse {
         if let Some(cookie) = &self.session_cookie {
-            request = request.header(header::COOKIE, cookie);
+            let cookie = cookie.parse().unwrap();
+            request.headers_mut().insert(header::COOKIE, cookie);
         }
-        let request = request.body(Body::from(body.to_string())).unwrap();
         let response = self.router.clone().oneshot(request).await.unwrap();
 
         if let Some(cookie) = response.headers().get(header::SET_COOKIE) {

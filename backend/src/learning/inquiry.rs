@@ -5,11 +5,16 @@ use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
-use crate::{accounts::user::UserId, knowledge_graph::subject::SubjectId};
+use crate::{
+    accounts::user::UserId,
+    knowledge_graph::subject::{SubjectId, SubjectTitle},
+};
 
 const MAXIMUM_QUESTION_CHARACTERS: usize = 2_000;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema, sqlx::Type,
+)]
 #[sqlx(transparent)]
 pub struct InquiryId(pub Uuid);
 
@@ -53,6 +58,10 @@ impl Question {
 
     pub fn introduction() -> Self {
         Self("What is this, and why does it matter?".to_owned())
+    }
+
+    pub fn from_subject_title(title: &SubjectTitle) -> Self {
+        Self(title.as_str().to_owned())
     }
 
     pub fn as_str(&self) -> &str {
@@ -103,6 +112,30 @@ pub async fn find_inquiries_of_subject(
         subject_id.0,
     )
     .fetch_all(database)
+    .await
+}
+
+pub async fn find_inquiry(
+    database: &PgPool,
+    user_id: UserId,
+    inquiry_id: InquiryId,
+) -> sqlx::Result<Option<Inquiry>> {
+    sqlx::query_as!(
+        Inquiry,
+        r#"
+        SELECT
+            id AS "id: InquiryId",
+            parent_inquiry_id AS "parent_inquiry_id: InquiryId",
+            question,
+            explanation,
+            depth AS "depth: InquiryDepth"
+        FROM inquiries
+        WHERE user_id = $1 AND id = $2
+        "#,
+        user_id.0,
+        inquiry_id.0,
+    )
+    .fetch_optional(database)
     .await
 }
 

@@ -1,3 +1,4 @@
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
@@ -7,7 +8,9 @@ use crate::accounts::user::UserId;
 
 const MAXIMUM_TITLE_CHARACTERS: usize = 200;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, sqlx::Type)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema, sqlx::Type,
+)]
 #[sqlx(transparent)]
 pub struct SubjectId(pub Uuid);
 
@@ -37,6 +40,10 @@ impl SubjectTitle {
 
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+
+    pub fn is_same_title_as(&self, other: &Self) -> bool {
+        self.0.to_lowercase() == other.0.to_lowercase()
     }
 }
 
@@ -124,13 +131,18 @@ pub async fn find_or_insert_subject(
     user_id: UserId,
     title: &SubjectTitle,
     summary: &str,
-) -> sqlx::Result<SubjectId> {
-    sqlx::query_scalar!(
+) -> sqlx::Result<Subject> {
+    sqlx::query_as!(
+        Subject,
         r#"
         INSERT INTO subjects (id, user_id, title, summary)
         VALUES ($1, $2, $3, $4)
         ON CONFLICT (user_id, lower(title)) DO UPDATE SET title = subjects.title
-        RETURNING id AS "id: SubjectId"
+        RETURNING
+            id AS "id: SubjectId",
+            title AS "title: SubjectTitle",
+            summary,
+            category_id AS "category_id: CategoryId"
         "#,
         Uuid::now_v7(),
         user_id.0,

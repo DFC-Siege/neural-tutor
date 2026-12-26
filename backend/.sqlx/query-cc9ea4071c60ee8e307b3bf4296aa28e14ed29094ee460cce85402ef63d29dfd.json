@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT id AS \"id: SourceId\"\n        FROM sources\n        WHERE user_id = $1 AND origin ->> 'url' = $2::jsonb ->> 'url'\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: SourceId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "sources",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "cc9ea4071c60ee8e307b3bf4296aa28e14ed29094ee460cce85402ef63d29dfd"
+}

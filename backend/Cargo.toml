@@ -12,17 +12,19 @@ axum = "0.8.9"
 axum-extra = { version = "0.12.7", features = ["cookie"] }
 chacha20poly1305 = "0.11.0"
 clap = { version = "4.6.10", features = ["derive", "env"] }
+dom_smoothie = "0.20.0"
 dotenvy = "0.15.7"
 hex = "0.4.3"
 rand = "0.10.5"
 reqwest = { version = "0.13.5", features = ["json"] }
-schemars = "1.2.3"
+rmcp = { version = "3.17.0", features = ["server", "macros", "transport-streamable-http-server"] }
+schemars = { version = "1.2.3", features = ["uuid1"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 sha2 = "0.11.3"
-sqlx = { version = "0.9.1", features = ["runtime-tokio", "postgres", "uuid", "time", "migrate", "macros"] }
+sqlx = { version = "0.9.1", features = ["runtime-tokio", "postgres", "uuid", "time", "migrate", "macros", "json"] }
 thiserror = "2.0.24"
-time = "0.3.55"
+time = { version = "0.3.55", features = ["serde-well-known"] }
 tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread", "net", "signal"] }
 tower-http = { version = "0.7.1", features = ["fs", "trace"] }
 tracing = "0.1.45"

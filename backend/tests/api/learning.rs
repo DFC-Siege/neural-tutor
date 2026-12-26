@@ -4,14 +4,6 @@ use sqlx::PgPool;
 
 use crate::support::{fake_language_model::FakeLanguageModel, test_client::TestClient};
 
-async fn introduce_entropy(client: &mut TestClient) -> String {
-    let response = client
-        .send(Method::POST, "/api/subjects", json!({ "title": "Entropy" }))
-        .await;
-    assert_eq!(response.status, StatusCode::OK, "{}", response.body);
-    response.body["subject_id"].as_str().unwrap().to_owned()
-}
-
 fn find_subject<'a>(overview: &'a Value, title: &str) -> &'a Value {
     overview["subjects"]
         .as_array()
@@ -28,13 +20,13 @@ async fn introducing_a_subject_builds_the_graph(database: PgPool) {
     client
         .connect_language_model(&language_model.base_url)
         .await;
-    introduce_entropy(&mut client).await;
+    client.introduce_entropy().await;
 
     let overview = client.get("/api/knowledge-overview").await.body;
     assert_eq!(overview["subjects"].as_array().unwrap().len(), 2);
     assert_eq!(
         find_subject(&overview, "Entropy")["progress"],
-        json!({ "status": "explored", "inquiry_count": 1 })
+        json!({ "status": "explored", "inquiry_count": 1, "mastery": null })
     );
     assert_eq!(
         find_subject(&overview, "Probability")["progress"],
@@ -63,7 +55,7 @@ async fn introducing_a_known_subject_does_not_ask_again(database: PgPool) {
         .connect_language_model(&language_model.base_url)
         .await;
 
-    let subject_id = introduce_entropy(&mut client).await;
+    let subject_id = client.introduce_entropy().await;
     let response = client
         .send(
             Method::POST,
@@ -83,7 +75,7 @@ async fn asking_why_continues_the_chain(database: PgPool) {
         .connect_language_model(&language_model.base_url)
         .await;
 
-    let subject_id = introduce_entropy(&mut client).await;
+    let subject_id = client.introduce_entropy().await;
     let subject_path = format!("/api/subjects/{subject_id}");
     let first_inquiry_id = client.get(&subject_path).await.body["inquiries"][0]["id"].clone();
 
@@ -111,7 +103,7 @@ async fn deleting_a_subject_removes_it_from_the_graph(database: PgPool) {
         .connect_language_model(&language_model.base_url)
         .await;
 
-    let subject_path = format!("/api/subjects/{}", introduce_entropy(&mut client).await);
+    let subject_path = format!("/api/subjects/{}", client.introduce_entropy().await);
     let response = client
         .send(Method::DELETE, &subject_path, json!(null))
         .await;
@@ -119,5 +111,47 @@ async fn deleting_a_subject_removes_it_from_the_graph(database: PgPool) {
     assert_eq!(
         client.get(&subject_path).await.status,
         StatusCode::NOT_FOUND
+    );
+}
+
+#[sqlx::test]
+async fn related_subjects_are_categorized_immediately(database: PgPool) {
+    let language_model = FakeLanguageModel::teaching_entropy().await;
+    let mut client = TestClient::registered(database, "learner@example.com").await;
+    client
+        .connect_language_model(&language_model.base_url)
+        .await;
+    client.introduce_entropy().await;
+
+    let overview = client.get("/api/knowledge-overview").await.body;
+    let mathematics = overview["categories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|category| category["name"] == "Mathematics")
+        .unwrap();
+    let probability = find_subject(&overview, "Probability");
+    assert_eq!(probability["category_id"], mathematics["id"]);
+}
+
+#[sqlx::test]
+async fn a_sentence_becomes_a_question_about_its_subject(database: PgPool) {
+    let language_model = FakeLanguageModel::teaching_entropy().await;
+    let mut client = TestClient::registered(database, "learner@example.com").await;
+    client
+        .connect_language_model(&language_model.base_url)
+        .await;
+    let request = json!({ "title": "I want to learn about entropy" });
+    let response = client.send(Method::POST, "/api/subjects", request).await;
+
+    let subject_path = format!(
+        "/api/subjects/{}",
+        response.body["subject_id"].as_str().unwrap()
+    );
+    let subject = client.get(&subject_path).await.body;
+    assert_eq!(subject["title"], "Entropy");
+    assert_eq!(
+        subject["inquiries"][0]["question"],
+        "I want to learn about entropy"
     );
 }

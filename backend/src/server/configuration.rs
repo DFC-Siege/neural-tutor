@@ -21,8 +21,14 @@ pub struct Configuration {
     #[arg(long, env, value_enum, default_value_t = SessionCookieSecurity::HttpsOnly)]
     pub session_cookie_security: SessionCookieSecurity,
 
-    #[arg(long, env, value_enum, default_value_t = LanguageModelNetworkAccess::PublicOnly)]
-    pub language_model_network_access: LanguageModelNetworkAccess,
+    #[arg(long, env, value_enum, default_value_t = NetworkAccess::PublicOnly)]
+    pub language_model_network_access: NetworkAccess,
+
+    #[arg(long, env, value_enum, default_value_t = AutomaticSources::Wikipedia)]
+    pub automatic_sources: AutomaticSources,
+
+    #[arg(long, env, default_value = "en")]
+    pub wikipedia_language: String,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -32,7 +38,13 @@ pub enum SessionCookieSecurity {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub enum LanguageModelNetworkAccess {
+pub enum NetworkAccess {
     PublicOnly,
     Unrestricted,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum AutomaticSources {
+    Wikipedia,
+    Disabled,
 }

@@ -5,14 +5,16 @@ use axum::{
     routing::{get, post},
 };
 use serde::{Deserialize, Serialize};
+use sqlx::PgPool;
 
 use super::{
-    exploration::{SavedLesson, ask_about_subject, introduce_subject},
+    citation::{Citation, find_citations_of_subject},
+    exploration::{ask_about_subject, introduce_subject},
     inquiry::{Inquiry, InquiryId, Question, find_inquiries_of_subject},
-    overview::{KnowledgeOverview, load_knowledge_overview},
+    saved_lesson::SavedLesson,
 };
 use crate::{
-    accounts::authenticated_user::AuthenticatedUser,
+    accounts::{authenticated_user::AuthenticatedUser, user::UserId},
     knowledge_graph::subject::{
         Subject, SubjectId, SubjectTitle, find_subject_by_id, find_subject_by_title,
     },
@@ -44,15 +46,21 @@ struct InquiryReference {
 }
 
 #[derive(Serialize)]
-struct SubjectDetails {
+pub struct SubjectDetails {
     #[serde(flatten)]
     subject: Subject,
-    inquiries: Vec<Inquiry>,
+    inquiries: Vec<InquiryDetails>,
+}
+
+#[derive(Serialize)]
+pub struct InquiryDetails {
+    #[serde(flatten)]
+    inquiry: Inquiry,
+    citations: Vec<Citation>,
 }
 
 pub fn learning_routes() -> Router<ApplicationState> {
     Router::new()
-        .route("/knowledge-overview", get(show_knowledge_overview))
         .route("/subjects", post(introduce_new_subject))
         .route("/subjects/{subject_id}", get(show_subject))
         .route(
@@ -61,25 +69,34 @@ pub fn learning_routes() -> Router<ApplicationState> {
         )
 }
 
-async fn show_knowledge_overview(
-    State(state): State<ApplicationState>,
-    authenticated_user: AuthenticatedUser,
-) -> ApplicationResult<Json<KnowledgeOverview>> {
-    let overview = load_knowledge_overview(&state.database, authenticated_user.user_id).await?;
-    Ok(Json(overview))
-}
-
 async fn show_subject(
     State(state): State<ApplicationState>,
     authenticated_user: AuthenticatedUser,
     Path(subject_id): Path<SubjectId>,
 ) -> ApplicationResult<Json<SubjectDetails>> {
     let user_id = authenticated_user.user_id;
-    let subject = find_subject_by_id(&state.database, user_id, subject_id)
+    let details = load_subject_details(&state.database, user_id, subject_id).await?;
+    Ok(Json(details))
+}
+
+pub async fn load_subject_details(
+    database: &PgPool,
+    user_id: UserId,
+    subject_id: SubjectId,
+) -> ApplicationResult<SubjectDetails> {
+    let subject = find_subject_by_id(database, user_id, subject_id)
         .await?
         .ok_or(ApplicationError::NotFound)?;
-    let inquiries = find_inquiries_of_subject(&state.database, user_id, subject_id).await?;
-    Ok(Json(SubjectDetails { subject, inquiries }))
+    let inquiries = find_inquiries_of_subject(database, user_id, subject_id).await?;
+    let mut citations = find_citations_of_subject(database, user_id, subject_id).await?;
+    let inquiries = inquiries
+        .into_iter()
+        .map(|inquiry| InquiryDetails {
+            citations: citations.remove(&inquiry.id).unwrap_or_default(),
+            inquiry,
+        })
+        .collect();
+    Ok(SubjectDetails { subject, inquiries })
 }
 
 async fn introduce_new_subject(

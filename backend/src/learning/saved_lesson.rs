@@ -1,0 +1,140 @@
+use std::collections::HashSet;
+
+use sqlx::{PgConnection, PgPool};
+
+use super::{
+    citation::{insert_citations, remove_unverified_markers, verify_citations},
+    inquiry::{InquiryId, NewInquiry, Question, insert_inquiry},
+    lesson::{Lesson, RelatedSubject},
+};
+use crate::{
+    accounts::user::UserId,
+    knowledge_graph::{
+        category::find_or_insert_category_path,
+        connection::{SubjectConnection, insert_subject_connection},
+        subject::{
+            SubjectId, SubjectTitle, assign_category, find_or_insert_subject,
+            insert_or_update_subject,
+        },
+    },
+    sources::{passage::Passage, source::link_source_to_subject},
+};
+
+const MAXIMUM_CATEGORY_LEVELS: usize = 6;
+
+pub struct AnsweredQuestion<'a> {
+    pub subject_title: &'a SubjectTitle,
+    pub question: &'a Question,
+    pub parent_inquiry_id: Option<InquiryId>,
+    pub passages: &'a [Passage],
+    pub lesson: &'a Lesson,
+}
+
+pub struct SavedLesson {
+    pub subject_id: SubjectId,
+    pub inquiry_id: InquiryId,
+}
+
+pub async fn save_lesson(
+    database: &PgPool,
+    user_id: UserId,
+    answered_question: AnsweredQuestion<'_>,
+) -> sqlx::Result<SavedLesson> {
+    let AnsweredQuestion {
+        subject_title,
+        question,
+        parent_inquiry_id,
+        passages,
+        lesson,
+    } = answered_question;
+    let citations = verify_citations(passages, &lesson.citations);
+    let explanation = remove_unverified_markers(&lesson.explanation, passages.len(), &citations);
+    let mut transaction = database.begin().await?;
+
+    let subject = insert_or_update_subject(
+        &mut transaction,
+        user_id,
+        subject_title,
+        &lesson.subject_summary,
+    )
+    .await?;
+    let subject_id = subject.id;
+    if subject.category_id.is_none() || parent_inquiry_id.is_none() {
+        save_category(&mut transaction, user_id, subject_id, &lesson.category_path).await?;
+    }
+    for related_subject in &lesson.related_subjects {
+        save_related_subject(&mut transaction, user_id, subject_id, related_subject).await?;
+    }
+    let new_inquiry = NewInquiry {
+        subject_id,
+        parent_inquiry_id,
+        question,
+        explanation: &explanation,
+        depth: lesson.depth,
+    };
+    let inquiry_id = insert_inquiry(&mut transaction, user_id, new_inquiry).await?;
+    insert_citations(&mut transaction, inquiry_id, &citations).await?;
+
+    let cited_source_ids: HashSet<_> = passages
+        .iter()
+        .filter(|passage| {
+            citations
+                .iter()
+                .any(|citation| citation.passage_id == passage.id)
+        })
+        .map(|passage| passage.source_id)
+        .collect();
+    for source_id in cited_source_ids {
+        link_source_to_subject(&mut transaction, user_id, subject_id, source_id).await?;
+    }
+
+    transaction.commit().await?;
+    Ok(SavedLesson {
+        subject_id,
+        inquiry_id,
+    })
+}
+
+async fn save_category(
+    database: &mut PgConnection,
+    user_id: UserId,
+    subject_id: SubjectId,
+    category_path: &[String],
+) -> sqlx::Result<()> {
+    let category_path: Vec<String> = category_path
+        .iter()
+        .map(|name| name.trim().to_owned())
+        .filter(|name| !name.is_empty())
+        .take(MAXIMUM_CATEGORY_LEVELS)
+        .collect();
+    match find_or_insert_category_path(database, user_id, &category_path).await? {
+        Some(category_id) => assign_category(database, user_id, subject_id, category_id).await,
+        None => Ok(()),
+    }
+}
+
+async fn save_related_subject(
+    database: &mut PgConnection,
+    user_id: UserId,
+    subject_id: SubjectId,
+    related_subject: &RelatedSubject,
+) -> sqlx::Result<()> {
+    let Some(title) = SubjectTitle::parse(&related_subject.title) else {
+        return Ok(());
+    };
+    let summary = &related_subject.summary;
+    let known_subject = find_or_insert_subject(&mut *database, user_id, &title, summary).await?;
+    if known_subject.id == subject_id {
+        return Ok(());
+    }
+    if known_subject.category_id.is_none() {
+        let category_path = &related_subject.category_path;
+        save_category(&mut *database, user_id, known_subject.id, category_path).await?;
+    }
+    let connection = SubjectConnection {
+        from_subject_id: subject_id,
+        to_subject_id: known_subject.id,
+        kind: related_subject.connection_kind,
+    };
+    insert_subject_connection(database, user_id, &connection).await
+}

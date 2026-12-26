@@ -1,0 +1,149 @@
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use sqlx::{PgConnection, PgPool};
+use uuid::Uuid;
+
+use super::source::SourceId;
+use crate::accounts::user::UserId;
+
+const MAXIMUM_PASSAGE_CHARACTERS: usize = 800;
+const MAXIMUM_PASSAGES_PER_SOURCE: usize = 500;
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema, sqlx::Type,
+)]
+#[sqlx(transparent)]
+pub struct PassageId(pub Uuid);
+
+#[derive(Clone, Serialize)]
+pub struct Passage {
+    pub id: PassageId,
+    pub source_id: SourceId,
+    pub source_title: String,
+    pub content: String,
+}
+
+pub fn split_into_passages(content: &str) -> Vec<String> {
+    let mut passages: Vec<String> = Vec::new();
+    let mut current_passage = String::new();
+    for word in content.split_whitespace() {
+        let would_overflow =
+            current_passage.chars().count() + word.chars().count() >= MAXIMUM_PASSAGE_CHARACTERS;
+        if would_overflow && !current_passage.is_empty() {
+            passages.push(std::mem::take(&mut current_passage));
+        }
+        if !current_passage.is_empty() {
+            current_passage.push(' ');
+        }
+        current_passage.push_str(word);
+    }
+    if !current_passage.is_empty() {
+        passages.push(current_passage);
+    }
+    passages.truncate(MAXIMUM_PASSAGES_PER_SOURCE);
+    passages
+}
+
+pub async fn insert_passages(
+    database: &mut PgConnection,
+    source_id: SourceId,
+    passages: &[String],
+) -> sqlx::Result<()> {
+    let ids: Vec<Uuid> = passages.iter().map(|_| Uuid::now_v7()).collect();
+    sqlx::query!(
+        r#"
+        INSERT INTO source_passages (id, source_id, position, content)
+        SELECT id, $2, position, content
+        FROM unnest($1::uuid[], $3::text[]) WITH ORDINALITY AS passage (id, content, position)
+        "#,
+        &ids,
+        source_id.0,
+        passages,
+    )
+    .execute(database)
+    .await?;
+    Ok(())
+}
+
+pub async fn find_relevant_passages(
+    database: &PgPool,
+    user_id: UserId,
+    source_ids: &[SourceId],
+    query: &str,
+    maximum_count: i64,
+) -> sqlx::Result<Vec<Passage>> {
+    let source_ids: Vec<Uuid> = source_ids.iter().map(|id| id.0).collect();
+    sqlx::query_as!(
+        Passage,
+        r#"
+        SELECT
+            source_passages.id AS "id: PassageId",
+            sources.id AS "source_id: SourceId",
+            sources.title AS source_title,
+            source_passages.content
+        FROM source_passages
+        JOIN sources ON sources.id = source_passages.source_id
+        CROSS JOIN (
+            SELECT replace(plainto_tsquery('english', $3)::text, '&', '|')::tsquery AS any_word
+        ) AS search
+        WHERE sources.user_id = $1 AND sources.id = ANY($2)
+        ORDER BY ts_rank(source_passages.search_vector, any_word) DESC, source_passages.position
+        LIMIT $4
+        "#,
+        user_id.0,
+        &source_ids,
+        query,
+        maximum_count,
+    )
+    .fetch_all(database)
+    .await
+}
+
+pub async fn find_passages_by_ids(
+    database: &PgPool,
+    user_id: UserId,
+    passage_ids: &[PassageId],
+) -> sqlx::Result<Vec<Passage>> {
+    let passage_ids: Vec<Uuid> = passage_ids.iter().map(|id| id.0).collect();
+    sqlx::query_as!(
+        Passage,
+        r#"
+        SELECT
+            source_passages.id AS "id: PassageId",
+            sources.id AS "source_id: SourceId",
+            sources.title AS source_title,
+            source_passages.content
+        FROM source_passages
+        JOIN sources ON sources.id = source_passages.source_id
+        WHERE sources.user_id = $1 AND source_passages.id = ANY($2)
+        ORDER BY array_position($2, source_passages.id)
+        "#,
+        user_id.0,
+        &passage_ids,
+    )
+    .fetch_all(database)
+    .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn long_content_is_split_without_losing_words() {
+        let content = "entropy grows ".repeat(200);
+        let passages = split_into_passages(&content);
+        assert!(passages.len() > 1);
+        assert!(
+            passages
+                .iter()
+                .all(|passage| passage.chars().count() <= MAXIMUM_PASSAGE_CHARACTERS)
+        );
+        assert_eq!(passages.join(" "), content.trim());
+    }
+
+    #[test]
+    fn empty_content_has_no_passages() {
+        assert!(split_into_passages(" \n ").is_empty());
+    }
+}

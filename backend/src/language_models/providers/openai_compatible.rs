@@ -3,10 +3,10 @@ use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::json;
 use url::Url;
 
-use super::{LanguageModelError, LanguageModelPrompt, public_network::create_http_client};
+use super::{LanguageModelError, LanguageModelPrompt, REQUEST_TIMEOUT};
 use crate::{
     language_models::connection::{ApiKey, ModelName},
-    server::configuration::LanguageModelNetworkAccess,
+    server::{configuration::NetworkAccess, public_network::create_http_client},
 };
 
 const MAXIMUM_REPORTED_ERROR_CHARACTERS: usize = 300;
@@ -40,7 +40,7 @@ struct ChatCompletionMessage {
 
 pub async fn request_answer<Answer: DeserializeOwned + JsonSchema>(
     endpoint: ChatCompletionEndpoint<'_>,
-    network_access: LanguageModelNetworkAccess,
+    network_access: NetworkAccess,
     prompt: LanguageModelPrompt,
 ) -> Result<Answer, LanguageModelError> {
     let schema = schema_for!(Answer);
@@ -65,7 +65,7 @@ pub async fn request_answer<Answer: DeserializeOwned + JsonSchema>(
         body["reasoning_effort"] = json!("none");
     }
 
-    let client = create_http_client(endpoint.base_url, network_access)?;
+    let client = create_http_client(endpoint.base_url, network_access, REQUEST_TIMEOUT)?;
     let url = format!(
         "{}/chat/completions",
         endpoint.base_url.as_str().trim_end_matches('/')

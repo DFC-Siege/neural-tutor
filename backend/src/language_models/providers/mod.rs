@@ -1,6 +1,5 @@
 mod anthropic;
 mod openai_compatible;
-mod public_network;
 
 use std::time::Duration;
 
@@ -11,11 +10,12 @@ use thiserror::Error;
 use self::openai_compatible::{ChatCompletionEndpoint, Thinking};
 use super::connection::LanguageModelConnection;
 use crate::server::{
-    application_error::ApplicationError, configuration::LanguageModelNetworkAccess,
+    application_error::ApplicationError, configuration::NetworkAccess,
+    public_network::HttpClientError,
 };
 
 const MAXIMUM_ANSWER_TOKENS: i64 = 16_000;
-const REQUEST_TIMEOUT: Duration = Duration::from_secs(180);
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
 
 pub struct LanguageModelPrompt {
     pub instructions: String,
@@ -32,8 +32,8 @@ pub enum LanguageModelError {
     Rejected(String),
     #[error("The language model gave an unusable answer: {0}")]
     UnusableAnswer(String),
-    #[error("This server only allows language models on public addresses")]
-    PrivateAddressBlocked,
+    #[error(transparent)]
+    HttpClient(#[from] HttpClientError),
 }
 
 impl From<LanguageModelError> for ApplicationError {
@@ -44,7 +44,7 @@ impl From<LanguageModelError> for ApplicationError {
 
 pub async fn request_structured_answer<Answer: DeserializeOwned + JsonSchema>(
     connection: &LanguageModelConnection,
-    network_access: LanguageModelNetworkAccess,
+    network_access: NetworkAccess,
     prompt: LanguageModelPrompt,
 ) -> Result<Answer, LanguageModelError> {
     match connection {

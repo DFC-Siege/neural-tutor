@@ -1,0 +1,63 @@
+use axum::http::{Method, StatusCode};
+use serde_json::json;
+use sqlx::PgPool;
+
+use crate::support::{
+    fake_language_model::{FakeLanguageModel, entropy_lesson},
+    test_client::TestClient,
+};
+
+#[sqlx::test]
+async fn media_belongs_to_an_inquiry_of_the_user(database: PgPool) {
+    let diagram = json!({
+        "caption": "Why disorder grows",
+        "boxes": ["Many arrangements", "Disorder"],
+        "arrows": [
+            { "from_box": 0, "to_box": 1, "label": "causes" },
+            { "from_box": 0, "to_box": 9, "label": "nowhere" },
+        ],
+    });
+    let answers = [entropy_lesson(), diagram].map(|answer| answer.to_string());
+    let language_model = FakeLanguageModel::answering_in_turn(answers.to_vec()).await;
+    let mut client = TestClient::registered(database.clone(), "learner@example.com").await;
+    client
+        .connect_language_model(&language_model.base_url)
+        .await;
+    let subject_path = format!("/api/subjects/{}", client.introduce_entropy().await);
+    let subject = client.get(&subject_path).await.body;
+    let inquiry_path = format!(
+        "/api/inquiries/{}",
+        subject["inquiries"][0]["id"].as_str().unwrap()
+    );
+
+    let diagrams_path = format!("{inquiry_path}/diagrams");
+    let response = client.send(Method::POST, &diagrams_path, json!(null)).await;
+    assert_eq!(response.status, StatusCode::CREATED);
+    let videos_path = format!("{inquiry_path}/videos");
+    let video = json!({ "url": "https://youtu.be/dQw4w9WgXcQ", "caption": "" });
+    let response = client.send(Method::POST, &videos_path, video.clone()).await;
+    assert_eq!(response.status, StatusCode::CREATED);
+    let images_path = format!("{inquiry_path}/images?caption=Steam");
+    let not_an_image = client.send(Method::POST, &images_path, json!("text")).await;
+    assert_eq!(not_an_image.status, StatusCode::UNPROCESSABLE_ENTITY);
+    let image = client.upload(&images_path, b"\x89PNG example").await;
+    assert_eq!(image.status, StatusCode::CREATED);
+
+    let media_path = format!("{subject_path}/media");
+    let media = client.get(&media_path).await.body;
+    assert_eq!(media[0]["content"]["kind"], "diagram");
+    assert_eq!(media[0]["content"]["arrows"].as_array().unwrap().len(), 1);
+    assert_eq!(media[1]["content"]["video_id"], "dQw4w9WgXcQ");
+    assert_eq!(media[2]["content"]["format"], "png");
+
+    let image_path = format!("/api/media/{}/image", media[2]["id"].as_str().unwrap());
+    assert_eq!(client.get(&image_path).await.status, StatusCode::OK);
+    let mut stranger = TestClient::registered(database, "stranger@example.com").await;
+    assert_eq!(
+        stranger.get(&image_path).await.status,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(stranger.get(&media_path).await.body, json!([]));
+    let response = stranger.send(Method::POST, &videos_path, video).await;
+    assert_eq!(response.status, StatusCode::NOT_FOUND);
+}

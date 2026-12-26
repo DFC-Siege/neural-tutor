@@ -11,17 +11,17 @@ pub struct FakeLanguageModel {
 
 #[derive(Clone)]
 struct FakeLanguageModelState {
-    answer: String,
+    answers: Vec<String>,
     received_requests: Arc<Mutex<Vec<Value>>>,
 }
 
 impl FakeLanguageModel {
-    pub async fn answering(answer: String) -> Self {
+    pub async fn answering_in_turn(answers: Vec<String>) -> Self {
         let received_requests = Arc::new(Mutex::new(Vec::new()));
         let router = Router::new()
             .route("/v1/chat/completions", post(complete_chat))
             .with_state(FakeLanguageModelState {
-                answer,
+                answers,
                 received_requests: received_requests.clone(),
             });
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -33,26 +33,12 @@ impl FakeLanguageModel {
         }
     }
 
+    pub async fn answering(answer: String) -> Self {
+        Self::answering_in_turn(vec![answer]).await
+    }
+
     pub async fn teaching_entropy() -> Self {
-        let lesson = json!({
-            "explanation": "Entropy counts the possible arrangements.",
-            "depth": "goes_deeper",
-            "subject_summary": "Entropy measures how many arrangements look the same.",
-            "category_path": ["Science", "Physics", "Thermodynamics"],
-            "related_subjects": [
-                {
-                    "title": "Probability",
-                    "summary": "How likely things are.",
-                    "connection_kind": "explained_by",
-                },
-                {
-                    "title": "ENTROPY",
-                    "summary": "The subject itself.",
-                    "connection_kind": "related_to",
-                },
-            ],
-        });
-        Self::answering(lesson.to_string()).await
+        Self::answering(entropy_lesson().to_string()).await
     }
 
     pub fn received_requests(&self) -> Vec<Value> {
@@ -64,6 +50,37 @@ async fn complete_chat(
     State(state): State<FakeLanguageModelState>,
     Json(request): Json<Value>,
 ) -> Json<Value> {
-    state.received_requests.lock().unwrap().push(request);
-    Json(json!({ "choices": [{ "message": { "content": state.answer } }] }))
+    let mut received_requests = state.received_requests.lock().unwrap();
+    let answer = state
+        .answers
+        .get(received_requests.len())
+        .or(state.answers.last())
+        .unwrap();
+    received_requests.push(request);
+    Json(json!({ "choices": [{ "message": { "content": answer } }] }))
+}
+
+pub fn entropy_lesson() -> Value {
+    json!({
+        "subject_title": "Entropy",
+        "explanation": "Entropy counts the possible arrangements.",
+        "citations": [],
+        "depth": "goes_deeper",
+        "subject_summary": "Entropy measures how many arrangements look the same.",
+        "category_path": ["Science", "Physics", "Thermodynamics"],
+        "related_subjects": [
+            {
+                "title": "Probability",
+                "summary": "How likely things are.",
+                "category_path": ["Mathematics"],
+                "connection_kind": "explained_by",
+            },
+            {
+                "title": "ENTROPY",
+                "summary": "The subject itself.",
+                "category_path": ["Science"],
+                "connection_kind": "related_to",
+            },
+        ],
+    })
 }

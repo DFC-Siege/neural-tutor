@@ -1,5 +1,10 @@
 mod accounts;
+mod annotations;
+mod assessment;
 mod language_models;
 mod learning;
+mod mcp;
+mod media;
 mod privacy;
+mod sources;
 mod support;

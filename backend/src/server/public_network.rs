@@ -1,17 +1,28 @@
 use std::{
     io,
     net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr},
+    time::Duration,
 };
 
 use reqwest::{
     Client,
     dns::{Addrs, Name, Resolve, Resolving},
-    redirect::Policy,
+    redirect::{Action, Attempt, Policy},
 };
+use thiserror::Error;
 use url::{Host, Url};
 
-use super::{LanguageModelError, REQUEST_TIMEOUT};
-use crate::server::configuration::LanguageModelNetworkAccess;
+use super::configuration::NetworkAccess;
+
+const MAXIMUM_REDIRECTS: usize = 5;
+
+#[derive(Debug, Error)]
+pub enum HttpClientError {
+    #[error("This server only allows public addresses")]
+    PrivateAddressBlocked,
+    #[error(transparent)]
+    Unusable(#[from] reqwest::Error),
+}
 
 struct PublicAddressResolver;
 
@@ -31,33 +42,38 @@ impl Resolve for PublicAddressResolver {
 }
 
 pub fn create_http_client(
-    base_url: &Url,
-    network_access: LanguageModelNetworkAccess,
-) -> Result<Client, LanguageModelError> {
-    let builder = Client::builder()
-        .timeout(REQUEST_TIMEOUT)
-        .redirect(Policy::none());
+    url: &Url,
+    network_access: NetworkAccess,
+    timeout: Duration,
+) -> Result<Client, HttpClientError> {
+    let builder = Client::builder().timeout(timeout);
     let builder = match network_access {
-        LanguageModelNetworkAccess::Unrestricted => builder,
-        LanguageModelNetworkAccess::PublicOnly => {
-            reject_private_address_literal(base_url)?;
-            builder.no_proxy().dns_resolver(PublicAddressResolver)
+        NetworkAccess::Unrestricted => builder.redirect(Policy::none()),
+        NetworkAccess::PublicOnly if has_private_address(url) => {
+            return Err(HttpClientError::PrivateAddressBlocked);
         }
+        NetworkAccess::PublicOnly => builder
+            .no_proxy()
+            .dns_resolver(PublicAddressResolver)
+            .redirect(Policy::custom(follow_public_redirect)),
     };
     Ok(builder.build()?)
 }
 
-fn reject_private_address_literal(base_url: &Url) -> Result<(), LanguageModelError> {
-    let is_allowed = match base_url.host() {
-        Some(Host::Ipv4(address)) => is_public_address(address.into()),
-        Some(Host::Ipv6(address)) => is_public_address(address.into()),
-        Some(Host::Domain(_)) => true,
-        None => false,
-    };
-    if is_allowed {
-        Ok(())
+fn follow_public_redirect(attempt: Attempt) -> Action {
+    if attempt.previous().len() > MAXIMUM_REDIRECTS || has_private_address(attempt.url()) {
+        attempt.stop()
     } else {
-        Err(LanguageModelError::PrivateAddressBlocked)
+        attempt.follow()
+    }
+}
+
+fn has_private_address(url: &Url) -> bool {
+    match url.host() {
+        Some(Host::Ipv4(address)) => !is_public_address(address.into()),
+        Some(Host::Ipv6(address)) => !is_public_address(address.into()),
+        Some(Host::Domain(_)) => false,
+        None => true,
     }
 }
 
@@ -129,10 +145,11 @@ mod tests {
     #[test]
     fn private_address_literals_are_rejected_in_public_only_mode() {
         let base_url = Url::parse("http://[::1]:11434/v1").unwrap();
-        let result = create_http_client(&base_url, LanguageModelNetworkAccess::PublicOnly);
+        let result =
+            create_http_client(&base_url, NetworkAccess::PublicOnly, Duration::from_secs(1));
         assert!(matches!(
             result,
-            Err(LanguageModelError::PrivateAddressBlocked)
+            Err(HttpClientError::PrivateAddressBlocked)
         ));
     }
 }
