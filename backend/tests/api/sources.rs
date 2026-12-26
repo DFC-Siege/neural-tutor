@@ -75,3 +75,37 @@ async fn private_pages_and_foreign_subjects_are_rejected(database: PgPool) {
     let response = stranger.send(Method::POST, &sources_path, source).await;
     assert_eq!(response.status, StatusCode::NOT_FOUND);
 }
+
+#[sqlx::test]
+async fn found_private_pages_are_never_read(database: PgPool) {
+    let search_answer = json!({ "urls": ["http://127.0.0.1:3000/", "not an address"] });
+    let answers = [entropy_lesson(), search_answer].map(|answer| answer.to_string());
+    let language_model = FakeLanguageModel::answering_in_turn(answers.to_vec()).await;
+    let mut client = TestClient::registered(database.clone(), "learner@example.com").await;
+    client
+        .connect_language_model(&language_model.base_url)
+        .await;
+    let subject_path = format!("/api/subjects/{}", client.introduce_entropy().await);
+    let models = client.get("/api/language-models").await.body;
+    let model_path = format!(
+        "/api/language-models/{}/web-search",
+        models["selected_id"].as_str().unwrap()
+    );
+    let mut stranger = TestClient::registered(database, "stranger@example.com").await;
+    let response = stranger.send(Method::PUT, &model_path, json!(null)).await;
+    assert_eq!(response.status, StatusCode::NOT_FOUND);
+    client.send(Method::PUT, &model_path, json!(null)).await;
+
+    let search_path = format!("{subject_path}/source-searches");
+    let request = json!({ "purpose": "practice_test" });
+    let response = client.send(Method::POST, &search_path, request).await;
+    assert_eq!(response.body, json!({ "found_count": 0 }));
+    let requests = language_model.received_requests();
+    assert!(requests[1].to_string().contains("practice tests"));
+
+    client
+        .send(Method::DELETE, "/api/web-search", json!(null))
+        .await;
+    let models = client.get("/api/language-models").await.body;
+    assert_eq!(models["web_search_id"], json!(null));
+}

@@ -5,7 +5,9 @@ export type SourceOrigin =
   | { kind: 'webpage'; url: string }
   | { kind: 'text' }
 
-export type Source = { id: string; title: string; origin: SourceOrigin }
+export type SourcePurpose = 'explanation' | 'practice_test'
+
+export type Source = { id: string; title: string; origin: SourceOrigin; purpose: SourcePurpose }
 
 export type NewSource =
   | { kind: 'webpage'; url: string }
@@ -24,6 +26,19 @@ export function loadSources(subjectId: string) {
 
 export function addSource(subjectId: string, source: NewSource) {
   return sendRequest<void>('POST', `/subjects/${subjectId}/sources`, source)
+}
+
+export function searchSources(
+  subjectId: string,
+  purpose: SourcePurpose,
+  cancellation: AbortSignal,
+) {
+  return sendRequest<{ found_count: number }>(
+    'POST',
+    `/subjects/${subjectId}/source-searches`,
+    { purpose },
+    cancellation,
+  )
 }
 
 export function removeSource(subjectId: string, sourceId: string) {

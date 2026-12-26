@@ -9,7 +9,12 @@ async fn api_key_is_never_returned_or_stored_as_plaintext(database: PgPool) {
     let mut client = TestClient::registered(database.clone(), "learner@example.com").await;
     assert_eq!(
         client.get("/api/language-models").await.body,
-        json!({ "connections": [], "selected_id": null })
+        json!({
+            "connections": [],
+            "selected_id": null,
+            "web_search_id": null,
+            "claude_code": "disabled",
+        })
     );
 
     let id = client.connect_language_model("http://localhost:1/v1").await;
@@ -209,4 +214,17 @@ async fn tutor_instructions_can_be_changed_and_reset(database: PgPool) {
     client.send(Method::DELETE, path, json!(null)).await;
     let instructions = client.get(path).await.body["instructions"].clone();
     assert_eq!(instructions, default_instructions);
+}
+
+#[sqlx::test]
+async fn claude_code_is_only_used_when_the_server_allows_it(database: PgPool) {
+    let mut client = TestClient::registered(database, "learner@example.com").await;
+    let connection = json!({ "provider": "claude_code", "model_name": "haiku" });
+    client
+        .send(Method::POST, "/api/language-models", connection)
+        .await;
+    let request = json!({ "title": "Entropy" });
+    let response = client.send(Method::POST, "/api/subjects", request).await;
+    assert_eq!(response.status, StatusCode::BAD_GATEWAY);
+    assert!(response.body.to_string().contains("turned off"));
 }

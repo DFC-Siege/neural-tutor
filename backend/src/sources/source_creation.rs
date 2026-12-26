@@ -4,11 +4,13 @@ use url::Url;
 
 use super::{
     source::{NewSource, SourceId, SourceOrigin, find_or_insert_source, link_source_to_subject},
+    source_purpose::SourcePurpose,
+    web_search::search_sources,
     webpage::read_webpage,
 };
 use crate::{
     accounts::user::UserId,
-    knowledge_graph::subject::{SubjectId, find_subject_by_id},
+    knowledge_graph::subject::{Subject, SubjectId, find_subject_by_id},
     server::{
         application_error::{ApplicationError, ApplicationResult},
         application_state::ApplicationState,
@@ -41,8 +43,29 @@ pub async fn add_source_to_subject(
     };
     let source_id = find_or_insert_source(&state.database, user_id, &source).await?;
     let mut database = state.database.acquire().await?;
-    link_source_to_subject(&mut database, user_id, subject_id, source_id).await?;
+    link_source_to_subject(
+        &mut database,
+        user_id,
+        subject_id,
+        source_id,
+        SourcePurpose::Explanation,
+    )
+    .await?;
     Ok(source_id)
+}
+
+pub async fn find_sources_on_the_web(
+    state: &ApplicationState,
+    user_id: UserId,
+    subject: &Subject,
+    purpose: SourcePurpose,
+) -> ApplicationResult<Vec<SourceId>> {
+    let source_ids = search_sources(state, user_id, &subject.title, purpose).await?;
+    let mut database = state.database.acquire().await?;
+    for &source_id in &source_ids {
+        link_source_to_subject(&mut database, user_id, subject.id, source_id, purpose).await?;
+    }
+    Ok(source_ids)
 }
 
 fn create_text_source(title: &str, content: &str) -> ApplicationResult<NewSource> {

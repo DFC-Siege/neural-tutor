@@ -31,7 +31,8 @@ invent a deeper reason to avoid reaching a foundation.
 subject_summary: Two or three sentences that summarize what the learner has seen about the subject \
 so far, including this answer.
 
-category_path: The categories of the subject from broad to specific, two to four levels. Reuse \
+category_path: The categories of the subject from broad to specific, two to four \
+levels. Each item is one name such as Biology, never a path such as Science > Biology. Reuse \
 known categories when they fit. Never use the subject itself as a category.
 
 related_subjects: Up to four distinct, reusable concepts that this answer touches and that deserve \

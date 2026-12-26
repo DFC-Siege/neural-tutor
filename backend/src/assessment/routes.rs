@@ -9,8 +9,9 @@ use super::{
     answer_checking::QuizAnswer,
     grading::{QuizResult, grade_quiz},
     question::QuestionForLearner,
-    quiz::{Quiz, QuizId},
+    quiz::QuizId,
     quiz_creation::find_or_create_quiz,
+    reference_tests::{ReferenceTest, find_reference_tests},
 };
 use crate::{
     accounts::authenticated_user::AuthenticatedUser,
@@ -22,6 +23,7 @@ use crate::{
 struct QuizForLearner {
     id: QuizId,
     questions: Vec<QuestionForLearner>,
+    reference_tests: Vec<ReferenceTest>,
 }
 
 #[derive(Deserialize)]
@@ -40,8 +42,14 @@ async fn start_quiz(
     authenticated_user: AuthenticatedUser,
     Path(subject_id): Path<SubjectId>,
 ) -> ApplicationResult<Json<QuizForLearner>> {
-    let quiz = find_or_create_quiz(&state, authenticated_user.user_id, subject_id).await?;
-    Ok(Json(quiz.into()))
+    let user_id = authenticated_user.user_id;
+    let quiz = find_or_create_quiz(&state, user_id, subject_id).await?;
+    let questions = quiz.questions.0.into_iter();
+    Ok(Json(QuizForLearner {
+        id: quiz.id,
+        questions: questions.map(QuestionForLearner::from).collect(),
+        reference_tests: find_reference_tests(&state.database, user_id, subject_id).await?,
+    }))
 }
 
 async fn submit_answers(
@@ -53,19 +61,4 @@ async fn submit_answers(
     let user_id = authenticated_user.user_id;
     let result = grade_quiz(&state, user_id, quiz_id, &request.answers).await?;
     Ok(Json(result))
-}
-
-impl From<Quiz> for QuizForLearner {
-    fn from(quiz: Quiz) -> Self {
-        let questions = quiz
-            .questions
-            .0
-            .into_iter()
-            .map(QuestionForLearner::from)
-            .collect();
-        Self {
-            id: quiz.id,
-            questions,
-        }
-    }
 }

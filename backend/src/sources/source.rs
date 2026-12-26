@@ -3,7 +3,10 @@ use sqlx::{PgConnection, PgPool, types::Json};
 use url::Url;
 use uuid::Uuid;
 
-use super::passage::{insert_passages, split_into_passages};
+use super::{
+    passage::{insert_passages, split_into_passages},
+    source_purpose::SourcePurpose,
+};
 use crate::{accounts::user::UserId, knowledge_graph::subject::SubjectId};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, sqlx::Type)]
@@ -23,6 +26,7 @@ pub struct Source {
     pub id: SourceId,
     pub title: String,
     pub origin: Json<SourceOrigin>,
+    pub purpose: SourcePurpose,
 }
 
 pub struct NewSource {
@@ -42,7 +46,8 @@ pub async fn find_sources_of_subject(
         SELECT
             sources.id AS "id: SourceId",
             sources.title,
-            sources.origin AS "origin: Json<SourceOrigin>"
+            sources.origin AS "origin: Json<SourceOrigin>",
+            subject_sources.purpose AS "purpose: SourcePurpose"
         FROM sources
         JOIN subject_sources ON subject_sources.source_id = sources.id
         WHERE subject_sources.user_id = $1 AND subject_sources.subject_id = $2
@@ -111,16 +116,18 @@ pub async fn link_source_to_subject(
     user_id: UserId,
     subject_id: SubjectId,
     source_id: SourceId,
+    purpose: SourcePurpose,
 ) -> sqlx::Result<()> {
     sqlx::query!(
         r#"
-        INSERT INTO subject_sources (user_id, subject_id, source_id)
-        VALUES ($1, $2, $3)
+        INSERT INTO subject_sources (user_id, subject_id, source_id, purpose)
+        VALUES ($1, $2, $3, $4)
         ON CONFLICT DO NOTHING
         "#,
         user_id.0,
         subject_id.0,
         source_id.0,
+        purpose as SourcePurpose,
     )
     .execute(database)
     .await?;

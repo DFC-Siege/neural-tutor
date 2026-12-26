@@ -1,6 +1,7 @@
 use std::{net::SocketAddr, path::PathBuf};
 
 use clap::{Parser, Subcommand, ValueEnum};
+use serde::Serialize;
 
 use super::encryption::EncryptionKey;
 
@@ -33,6 +34,9 @@ pub struct Configuration {
     #[arg(long, env, value_enum, default_value_t = NetworkAccess::PublicOnly)]
     pub language_model_network_access: NetworkAccess,
 
+    #[arg(long, env, value_enum, default_value_t = ClaudeCodeAccess::Disabled)]
+    pub claude_code: ClaudeCodeAccess,
+
     #[arg(long, env, value_enum, default_value_t = AutomaticSources::Wikipedia)]
     pub automatic_sources: AutomaticSources,
 
@@ -56,6 +60,13 @@ pub enum SessionCookieSecurity {
 pub enum NetworkAccess {
     PublicOnly,
     Unrestricted,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, ValueEnum, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ClaudeCodeAccess {
+    Enabled,
+    Disabled,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]

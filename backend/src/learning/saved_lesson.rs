@@ -21,10 +21,9 @@ use crate::{
     sources::{
         passage::{Passage, lock_existing_passages},
         source::link_source_to_subject,
+        source_purpose::SourcePurpose,
     },
 };
-
-const MAXIMUM_CATEGORY_LEVELS: usize = 6;
 
 pub struct AnsweredQuestion<'a> {
     pub subject_title: &'a SubjectTitle,
@@ -99,7 +98,14 @@ pub async fn save_lesson(
         .map(|passage| passage.source_id)
         .collect();
     for source_id in cited_source_ids {
-        link_source_to_subject(&mut transaction, user_id, subject_id, source_id).await?;
+        link_source_to_subject(
+            &mut transaction,
+            user_id,
+            subject_id,
+            source_id,
+            SourcePurpose::Explanation,
+        )
+        .await?;
     }
 
     transaction.commit().await?;
@@ -125,13 +131,7 @@ async fn save_category(
     subject_id: SubjectId,
     category_path: &[String],
 ) -> sqlx::Result<()> {
-    let category_path: Vec<String> = category_path
-        .iter()
-        .map(|name| name.trim().to_owned())
-        .filter(|name| !name.is_empty())
-        .take(MAXIMUM_CATEGORY_LEVELS)
-        .collect();
-    match find_or_insert_category_path(database, user_id, &category_path).await? {
+    match find_or_insert_category_path(database, user_id, category_path).await? {
         Some(category_id) => assign_category(database, user_id, subject_id, category_id).await,
         None => Ok(()),
     }

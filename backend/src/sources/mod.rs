@@ -3,5 +3,7 @@ pub mod passage;
 pub mod routes;
 pub mod source;
 pub mod source_creation;
+pub mod source_purpose;
+pub mod web_search;
 pub mod webpage;
 pub mod wikipedia;

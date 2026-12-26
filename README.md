@@ -20,6 +20,8 @@ To include a free [local model](docs/local-model.md):
 ./start_development.sh local-model
 ```
 
+When [Claude Code](https://claude.com/claude-code) is installed, you can choose it as a language model in the settings.
+
 - Application: http://localhost:5173
 - Administration: http://localhost:5174
 - Database viewer: http://localhost:8081 (user, password and database: `graph_learning`)

@@ -1,6 +1,7 @@
 use super::{
     quiz::{Quiz, find_unfinished_quiz, insert_quiz_or_find_unfinished},
     quiz_draft::{QUIZ_INSTRUCTIONS, QuizDraft},
+    reference_tests::gather_example_questions,
 };
 use crate::{
     accounts::user::UserId,
@@ -36,10 +37,12 @@ pub async fn find_or_create_quiz(
         .iter()
         .map(|inquiry| format!("{}\n{}\n\n", inquiry.question, inquiry.explanation))
         .collect();
+    let example_questions = gather_example_questions(state, user_id, &subject).await?;
     let prompt = LanguageModelPrompt {
         instructions: QUIZ_INSTRUCTIONS.to_owned(),
         message: format!(
-            "Subject: {}\n\nStudy material:\n{study_material}\n\
+            "Subject: {}\n\nPublished example questions:\n{example_questions}\n\
+             Study material:\n{study_material}\n\
              Write the test in the same language as this study material.",
             subject.title.as_str()
         ),

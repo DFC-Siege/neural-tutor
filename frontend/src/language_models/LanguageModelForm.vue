@@ -5,6 +5,7 @@ import { useServerAction } from '../server/server_action'
 import {
   addLanguageModel,
   changeLanguageModel,
+  languageModels,
   providerNames,
   type IdentifiedConnection,
   type LanguageModelConnection,
@@ -17,6 +18,7 @@ import {
 type ConnectionSuggestion = { modelName: string; baseUrl: string }
 
 const suggestions: Record<LanguageModelProvider, ConnectionSuggestion> = {
+  claude_code: { modelName: 'sonnet', baseUrl: '' },
   anthropic: { modelName: 'claude-opus-5-6', baseUrl: '' },
   ollama: { modelName: 'qwen3.5:4b', baseUrl: 'http://localhost:11434/v1' },
   open_ai_compatible: { modelName: '', baseUrl: 'https://openrouter.ai/api/v1' },
@@ -32,6 +34,17 @@ const modelName = ref(suggestions.anthropic.modelName)
 const apiKey = ref('')
 const savedApiKeyAction = ref<OptionalApiKeyChange['action']>('keep')
 
+const availableProviders = computed(() =>
+  (Object.keys(providerNames) as LanguageModelProvider[]).filter(
+    (name) => name !== 'claude_code' || languageModels.value?.claude_code === 'enabled',
+  ),
+)
+const usesAddress = computed(
+  () => provider.value === 'ollama' || provider.value === 'open_ai_compatible',
+)
+const usesApiKey = computed(
+  () => provider.value === 'anthropic' || provider.value === 'open_ai_compatible',
+)
 const hasSavedApiKey = computed(() => {
   const saved = props.savedConnection
   if (saved?.provider === 'open_ai_compatible') {
@@ -58,7 +71,7 @@ function prepareSelectedProvider() {
 function showConnection(connection: LanguageModelConnectionSummary) {
   provider.value = connection.provider
   modelName.value = connection.model_name
-  if (connection.provider !== 'anthropic') {
+  if ('base_url' in connection) {
     baseUrl.value = connection.base_url
   }
 }
@@ -82,6 +95,8 @@ function buildOptionalApiKeyChange(): OptionalApiKeyChange {
 
 function buildConnection(): LanguageModelConnection {
   switch (provider.value) {
+    case 'claude_code':
+      return { provider: 'claude_code', model_name: modelName.value }
     case 'anthropic':
       return {
         provider: 'anthropic',
@@ -117,12 +132,12 @@ function submit() {
     <label class="field-label">
       Provider
       <select class="text-field" v-model="provider" @change="prepareSelectedProvider">
-        <option v-for="(name, value) in providerNames" :key="value" :value="value">
-          {{ name }}
+        <option v-for="name in availableProviders" :key="name" :value="name">
+          {{ providerNames[name] }}
         </option>
       </select>
     </label>
-    <label v-if="provider !== 'anthropic'" class="field-label">
+    <label v-if="usesAddress" class="field-label">
       Address
       <input class="text-field" v-model="baseUrl" type="url" required />
     </label>
@@ -139,7 +154,7 @@ function submit() {
       </select>
     </label>
     <label
-      v-if="provider !== 'ollama' && (!hasSavedApiKey || savedApiKeyAction === 'replace')"
+      v-if="usesApiKey && (!hasSavedApiKey || savedApiKeyAction === 'replace')"
       class="field-label"
     >
       API key
@@ -154,7 +169,10 @@ function submit() {
         Leave empty when the server needs no key
       </small>
     </label>
-    <small v-if="provider !== 'ollama'" class="text-muted">
+    <small v-if="provider === 'claude_code'" class="text-muted">
+      Uses the Claude Code login of this computer, and its limits. Try sonnet, opus or haiku.
+    </small>
+    <small v-if="usesApiKey" class="text-muted">
       Your key is stored encrypted and is never shown again.
     </small>
     <div class="flex gap-2">

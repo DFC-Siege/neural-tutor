@@ -4,6 +4,9 @@ use uuid::Uuid;
 
 use crate::accounts::user::UserId;
 
+const MAXIMUM_CATEGORY_LEVELS: usize = 6;
+const PATH_SEPARATORS: [char; 2] = ['>', '›'];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, sqlx::Type)]
 #[sqlx(transparent)]
 pub struct CategoryId(pub Uuid);
@@ -59,12 +62,32 @@ pub async fn find_or_insert_category_path(
     category_path: &[String],
 ) -> sqlx::Result<Option<CategoryId>> {
     let mut deepest_category_id = None;
-    for name in category_path {
+    for name in split_into_names(category_path) {
         let category_id =
             find_or_insert_category(&mut *database, user_id, deepest_category_id, name).await?;
         deepest_category_id = Some(category_id);
     }
     Ok(deepest_category_id)
+}
+
+fn split_into_names(category_path: &[String]) -> Vec<&str> {
+    let has_separator = |name: &&String| name.contains(PATH_SEPARATORS);
+    let relevant_path = match category_path.last().filter(has_separator) {
+        Some(complete_path) => std::slice::from_ref(complete_path),
+        None => category_path,
+    };
+    let mut names: Vec<&str> = Vec::new();
+    for name in relevant_path
+        .iter()
+        .flat_map(|name| name.split(PATH_SEPARATORS))
+    {
+        let name = name.trim();
+        if !name.is_empty() && !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    names.truncate(MAXIMUM_CATEGORY_LEVELS);
+    names
 }
 
 async fn find_or_insert_category(
@@ -88,4 +111,32 @@ async fn find_or_insert_category(
     )
     .fetch_one(database)
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn categories_written_as_paths_are_split() {
+        for (written, expected) in [
+            (vec!["Science", "Physics"], vec!["Science", "Physics"]),
+            (
+                vec![
+                    "Science",
+                    "Science > Physics",
+                    "Science > Chemistry > Metals",
+                ],
+                vec!["Science", "Chemistry", "Metals"],
+            ),
+            (
+                vec!["Science > Physics", "Quantum mechanics"],
+                vec!["Science", "Physics", "Quantum mechanics"],
+            ),
+            (vec![" "], vec![]),
+        ] {
+            let written: Vec<String> = written.into_iter().map(str::to_owned).collect();
+            assert_eq!(split_into_names(&written), expected);
+        }
+    }
 }

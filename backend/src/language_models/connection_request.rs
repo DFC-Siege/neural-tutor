@@ -13,6 +13,9 @@ pub enum LanguageModelConnectionRequest {
         api_key: RequiredApiKeyChange,
         model_name: String,
     },
+    ClaudeCode {
+        model_name: String,
+    },
     Ollama {
         base_url: Url,
         model_name: String,
@@ -53,6 +56,9 @@ impl LanguageModelConnectionRequest {
                     RequiredApiKeyChange::Keep => find_anthropic_api_key(previous_connection)?,
                     RequiredApiKeyChange::Replace { api_key } => parse_api_key(&api_key)?,
                 },
+                model_name: parse_model_name(&model_name)?,
+            }),
+            Self::ClaudeCode { model_name } => Ok(LanguageModelConnection::ClaudeCode {
                 model_name: parse_model_name(&model_name)?,
             }),
             Self::Ollama {

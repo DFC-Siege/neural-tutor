@@ -9,7 +9,9 @@ export type QuizQuestion =
   | { kind: 'matching'; question: string; items: string[]; matches: string[] }
   | { kind: 'open'; question: string }
 
-export type Quiz = { id: string; questions: QuizQuestion[] }
+export type ReferenceTest = { title: string; url: string }
+
+export type Quiz = { id: string; questions: QuizQuestion[]; reference_tests: ReferenceTest[] }
 
 export type QuizAnswer =
   | { kind: 'multiple_choice'; selected_option: number }

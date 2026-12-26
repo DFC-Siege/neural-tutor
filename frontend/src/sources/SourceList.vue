@@ -3,6 +3,7 @@ import { onActivated, ref } from 'vue'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import { addSource, loadSources, removeSource, type NewSource, type Source } from './source'
+import SourceSearch from './SourceSearch.vue'
 
 const props = defineProps<{ subjectId: string }>()
 
@@ -60,9 +61,13 @@ function remove(sourceId: string) {
           {{ source.title }}
         </a>
         <span v-else>{{ source.title }}</span>
+        <small v-if="source.purpose === 'practice_test'" class="ml-auto shrink-0 text-muted">
+          Published test
+        </small>
         <button type="button" class="icon-button" @click="remove(source.id)">Remove</button>
       </li>
     </ul>
+    <SourceSearch :subject-id="subjectId" @found="runAction(reloadSources)" />
     <form class="grid gap-3" @submit.prevent="submit">
       <fieldset class="grid gap-3" :disabled="state.status === 'running'">
         <label class="field-label">

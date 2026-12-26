@@ -1,5 +1,7 @@
 mod anthropic;
+mod claude_code;
 mod openai_compatible;
+pub mod web_search;
 
 use std::time::Duration;
 
@@ -7,15 +9,43 @@ use schemars::JsonSchema;
 use serde::de::DeserializeOwned;
 use thiserror::Error;
 
-use self::openai_compatible::{ChatCompletionEndpoint, Thinking};
+use self::{
+    claude_code::ClaudeCodeTools,
+    openai_compatible::{ChatCompletionEndpoint, Thinking},
+};
 use super::connection::LanguageModelConnection;
 use crate::server::{
-    application_error::ApplicationError, configuration::NetworkAccess,
+    application_error::ApplicationError,
+    configuration::{ClaudeCodeAccess, Configuration, NetworkAccess},
     public_network::HttpClientError,
 };
 
 const MAXIMUM_ANSWER_TOKENS: i64 = 16_000;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
+
+#[derive(Clone, Copy)]
+pub struct ProviderAccess {
+    network: NetworkAccess,
+    claude_code: ClaudeCodeAccess,
+}
+
+impl ProviderAccess {
+    pub fn of_server(configuration: &Configuration) -> Self {
+        Self {
+            network: configuration.language_model_network_access,
+            claude_code: configuration.claude_code,
+        }
+    }
+
+    fn require_claude_code(self) -> Result<(), LanguageModelError> {
+        match self.claude_code {
+            ClaudeCodeAccess::Enabled => Ok(()),
+            ClaudeCodeAccess::Disabled => Err(LanguageModelError::Rejected(
+                "Claude Code is turned off on this server".to_owned(),
+            )),
+        }
+    }
+}
 
 pub struct LanguageModelPrompt {
     pub instructions: String,
@@ -44,7 +74,7 @@ impl From<LanguageModelError> for ApplicationError {
 
 pub async fn request_structured_answer<Answer: DeserializeOwned + JsonSchema>(
     connection: &LanguageModelConnection,
-    network_access: NetworkAccess,
+    access: ProviderAccess,
     prompt: LanguageModelPrompt,
 ) -> Result<Answer, LanguageModelError> {
     match connection {
@@ -54,6 +84,10 @@ pub async fn request_structured_answer<Answer: DeserializeOwned + JsonSchema>(
         } => {
             let client = anthropic::create_client(api_key.as_str())?;
             anthropic::request_answer(&client, model_name.as_str(), prompt).await
+        }
+        LanguageModelConnection::ClaudeCode { model_name } => {
+            access.require_claude_code()?;
+            claude_code::request_answer(model_name, prompt, ClaudeCodeTools::None).await
         }
         LanguageModelConnection::Ollama {
             base_url,
@@ -65,7 +99,7 @@ pub async fn request_structured_answer<Answer: DeserializeOwned + JsonSchema>(
                 model_name,
                 thinking: Thinking::Disabled,
             };
-            openai_compatible::request_answer(endpoint, network_access, prompt).await
+            openai_compatible::request_answer(endpoint, access.network, prompt).await
         }
         LanguageModelConnection::OpenAiCompatible {
             base_url,
@@ -78,7 +112,7 @@ pub async fn request_structured_answer<Answer: DeserializeOwned + JsonSchema>(
                 model_name,
                 thinking: Thinking::ProviderDefault,
             };
-            openai_compatible::request_answer(endpoint, network_access, prompt).await
+            openai_compatible::request_answer(endpoint, access.network, prompt).await
         }
     }
 }

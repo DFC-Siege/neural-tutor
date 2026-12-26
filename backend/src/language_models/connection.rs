@@ -14,6 +14,9 @@ pub enum LanguageModelConnection {
         api_key: ApiKey,
         model_name: ModelName,
     },
+    ClaudeCode {
+        model_name: ModelName,
+    },
     Ollama {
         base_url: Url,
         model_name: ModelName,
@@ -29,6 +32,9 @@ pub enum LanguageModelConnection {
 #[serde(tag = "provider", rename_all = "snake_case")]
 pub enum LanguageModelConnectionSummary {
     Anthropic {
+        model_name: ModelName,
+    },
+    ClaudeCode {
         model_name: ModelName,
     },
     Ollama {
@@ -75,6 +81,7 @@ impl From<LanguageModelConnection> for LanguageModelConnectionSummary {
     fn from(connection: LanguageModelConnection) -> Self {
         match connection {
             LanguageModelConnection::Anthropic { model_name, .. } => Self::Anthropic { model_name },
+            LanguageModelConnection::ClaudeCode { model_name } => Self::ClaudeCode { model_name },
             LanguageModelConnection::Ollama {
                 base_url,
                 model_name,

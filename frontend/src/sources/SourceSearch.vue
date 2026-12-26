@@ -1,0 +1,53 @@
+<script setup lang="ts">
+import { computed, onMounted } from 'vue'
+import { languageModels, reloadLanguageModels } from '../language_models/language_model_connection'
+import { useServerAction } from '../server/server_action'
+import ActionFeedback from '../user_interface/ActionFeedback.vue'
+import { searchSources, type SourcePurpose } from './source'
+
+const props = defineProps<{ subjectId: string }>()
+const emit = defineEmits<{ found: [] }>()
+
+const { state, runAction, cancelAction } = useServerAction()
+const canSearch = computed(() => languageModels.value?.web_search_id != null)
+
+onMounted(() => runAction(reloadLanguageModels))
+
+function search(purpose: SourcePurpose) {
+  return runAction(async (cancellation) => {
+    const { found_count } = await searchSources(props.subjectId, purpose, cancellation)
+    if (found_count === 0) {
+      throw new Error('No readable pages were found')
+    }
+    emit('found')
+  })
+}
+</script>
+
+<template>
+  <div class="grid gap-3">
+    <div v-if="canSearch" class="flex flex-wrap gap-2">
+      <button
+        type="button"
+        class="button"
+        :disabled="state.status === 'running'"
+        @click="search('explanation')"
+      >
+        Find pages on the web
+      </button>
+      <button
+        type="button"
+        class="button"
+        :disabled="state.status === 'running'"
+        @click="search('practice_test')"
+      >
+        Find published tests
+      </button>
+    </div>
+    <p v-else-if="state.status === 'idle'" class="text-sm text-muted">
+      <RouterLink class="text-link" :to="{ name: 'settings' }">Choose a model that searches</RouterLink>
+      to find pages and published tests on the web.
+    </p>
+    <ActionFeedback :state="state" running-message="Searching the web…" :cancel="cancelAction" />
+  </div>
+</template>

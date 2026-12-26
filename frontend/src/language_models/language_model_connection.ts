@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import { sendRequest } from '../server/request'
 
-export type LanguageModelProvider = 'anthropic' | 'ollama' | 'open_ai_compatible'
+export type LanguageModelProvider = 'claude_code' | 'anthropic' | 'ollama' | 'open_ai_compatible'
 
 export type RequiredApiKeyChange = { action: 'keep' } | { action: 'replace'; api_key: string }
 
@@ -11,6 +11,7 @@ export type ApiKeyStatus = 'saved' | 'absent'
 
 export type LanguageModelConnection =
   | { provider: 'anthropic'; api_key: RequiredApiKeyChange; model_name: string }
+  | { provider: 'claude_code'; model_name: string }
   | { provider: 'ollama'; base_url: string; model_name: string }
   | {
       provider: 'open_ai_compatible'
@@ -21,6 +22,7 @@ export type LanguageModelConnection =
 
 export type LanguageModelConnectionSummary =
   | { provider: 'anthropic'; model_name: string }
+  | { provider: 'claude_code'; model_name: string }
   | { provider: 'ollama'; base_url: string; model_name: string }
   | {
       provider: 'open_ai_compatible'
@@ -31,9 +33,15 @@ export type LanguageModelConnectionSummary =
 
 export type IdentifiedConnection = LanguageModelConnectionSummary & { id: string }
 
-export type LanguageModels = { connections: IdentifiedConnection[]; selected_id: string | null }
+export type LanguageModels = {
+  connections: IdentifiedConnection[]
+  selected_id: string | null
+  web_search_id: string | null
+  claude_code: 'enabled' | 'disabled'
+}
 
 export const providerNames: Record<LanguageModelProvider, string> = {
+  claude_code: 'Claude Code on this computer',
   anthropic: 'Anthropic',
   ollama: 'Local model (Ollama)',
   open_ai_compatible: 'OpenAI compatible (OpenAI, OpenRouter…)',
@@ -57,6 +65,13 @@ export async function changeLanguageModel(id: string, connection: LanguageModelC
 
 export async function selectLanguageModel(id: string) {
   await sendRequest<void>('PUT', `/language-models/${id}/selection`)
+  await reloadLanguageModels()
+}
+
+export async function selectWebSearch(id: string | null) {
+  await (id === null
+    ? sendRequest<void>('DELETE', '/web-search')
+    : sendRequest<void>('PUT', `/language-models/${id}/web-search`))
   await reloadLanguageModels()
 }
 

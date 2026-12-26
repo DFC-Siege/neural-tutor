@@ -40,6 +40,10 @@ esac
 [ -f backend/.env ] || cp backend/.env.example backend/.env
 npm --prefix frontend install --no-audit --no-fund
 
+if command -v claude >/dev/null; then
+  export CLAUDE_CODE="${CLAUDE_CODE:-enabled}"
+fi
+
 trap 'kill $(jobs -p) 2>/dev/null' EXIT
 (cd backend && exec cargo run) &
 backend_process_id=$!

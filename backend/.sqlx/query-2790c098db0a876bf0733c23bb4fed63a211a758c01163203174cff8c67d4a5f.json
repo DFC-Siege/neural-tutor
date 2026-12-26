@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO subject_sources (user_id, subject_id, source_id, purpose)\n        VALUES ($1, $2, $3, $4)\n        ON CONFLICT DO NOTHING\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        {
+          "Custom": {
+            "name": "source_purpose",
+            "kind": {
+              "Enum": [
+                "explanation",
+                "practice_test"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2790c098db0a876bf0733c23bb4fed63a211a758c01163203174cff8c67d4a5f"
+}

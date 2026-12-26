@@ -2,7 +2,7 @@ use axum::{
     Json, Router,
     extract::{Path, State},
     http::StatusCode,
-    routing::{get, put},
+    routing::{delete, get, put},
 };
 use serde::Serialize;
 
@@ -14,12 +14,16 @@ use super::{
         find_connections, find_selected_connection, insert_connection, select_connection,
         update_connection,
     },
+    web_search_selection::{
+        find_web_search_connection_id, select_web_search_connection, stop_web_search,
+    },
 };
 use crate::{
     accounts::authenticated_user::AuthenticatedUser,
     server::{
         application_error::{ApplicationError, ApplicationResult},
         application_state::ApplicationState,
+        configuration::ClaudeCodeAccess,
     },
 };
 
@@ -27,6 +31,8 @@ use crate::{
 struct LanguageModels {
     connections: Vec<IdentifiedConnection>,
     selected_id: Option<ConnectionId>,
+    web_search_id: Option<ConnectionId>,
+    claude_code: ClaudeCodeAccess,
 }
 
 #[derive(Serialize)]
@@ -55,6 +61,11 @@ pub fn language_model_routes() -> Router<ApplicationState> {
             "/language-models/{connection_id}/selection",
             put(choose_connection),
         )
+        .route(
+            "/language-models/{connection_id}/web-search",
+            put(choose_web_search),
+        )
+        .route("/web-search", delete(turn_off_web_search))
 }
 
 async fn show_connections(
@@ -75,6 +86,8 @@ async fn show_connections(
             })
             .collect(),
         selected_id: selected_connection.map(|saved_connection| saved_connection.id),
+        web_search_id: find_web_search_connection_id(&state.database, user_id).await?,
+        claude_code: state.configuration.claude_code,
     }))
 }
 
@@ -119,6 +132,26 @@ async fn choose_connection(
         ConnectionSelection::Selected => Ok(StatusCode::NO_CONTENT),
         ConnectionSelection::NotFound => Err(ApplicationError::NotFound),
     }
+}
+
+async fn choose_web_search(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+    Path(connection_id): Path<ConnectionId>,
+) -> ApplicationResult<StatusCode> {
+    let user_id = authenticated_user.user_id;
+    match select_web_search_connection(&state.database, user_id, connection_id).await? {
+        ConnectionSelection::Selected => Ok(StatusCode::NO_CONTENT),
+        ConnectionSelection::NotFound => Err(ApplicationError::NotFound),
+    }
+}
+
+async fn turn_off_web_search(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+) -> ApplicationResult<StatusCode> {
+    stop_web_search(&state.database, authenticated_user.user_id).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 async fn remove_connection(

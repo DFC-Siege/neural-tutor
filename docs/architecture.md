@@ -18,7 +18,7 @@ A Rust backend with PostgreSQL, and a Vue frontend that shows the graph.
 | `overview` | Everything the homepage shows at once |
 | `practice` | Cards from lessons and when to review them |
 | `server` | Configuration, encryption, errors and shared state |
-| `sources` | Wikipedia articles and web pages, split into passages |
+| `sources` | Wikipedia articles, web pages and published tests, split into passages |
 
 Dependencies point one way:
 
@@ -37,7 +37,7 @@ The frontend uses Tailwind. Change the defaults in `frontend/src/application/the
 
 1. The learner names a subject or asks a question.
 2. A whole sentence is first turned into the name of its subject.
-3. The subject is looked up on Wikipedia, and the best passages are selected.
+3. The subject is looked up on Wikipedia, and on the web when the learner chose a model that searches. The best passages are selected.
 4. The tutor receives the passages, the why chain so far, the known subjects and the known categories.
 5. It answers with a lesson: an explanation, how deep it goes, a summary, a category path, related subjects and cards to practice. The request decides how it teaches, so languages work like any other subject.
 6. Citations are kept only when their quote is literally in the source.
