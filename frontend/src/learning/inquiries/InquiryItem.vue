@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { renderMarkdown } from './markdown'
-import type { Inquiry, InquiryDepth } from '../subject'
+import type { Inquiry, InquiryDepth } from './inquiry'
 
 const props = defineProps<{ inquiry: Inquiry; level: number; isSelected: boolean }>()
 defineEmits<{ select: [] }>()

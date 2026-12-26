@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { orderInquiriesByChain } from './inquiry_tree'
-import type { Inquiry } from '../subject'
+import type { Inquiry } from './inquiry'
 
 function createInquiry(id: string, parentInquiryId: string | null): Inquiry {
   return {

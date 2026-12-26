@@ -1,6 +1,4 @@
-import type { Inquiry } from '../subject'
-
-export const WHY_QUESTION = 'Why is that?'
+import type { Inquiry } from './inquiry'
 
 export type InquiryWithLevel = { inquiry: Inquiry; level: number }
 

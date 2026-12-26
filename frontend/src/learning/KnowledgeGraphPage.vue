@@ -17,6 +17,7 @@ const props = defineProps<{ subjectId?: string }>()
 
 const router = useRouter()
 const { state, runAction } = useServerAction()
+const introductionCount = ref(0)
 const overview = ref<KnowledgeOverview>()
 const relatedSubjects = computed(() =>
   overview.value && props.subjectId ? findRelatedSubjects(overview.value, props.subjectId) : [],
@@ -40,6 +41,7 @@ function showIntroducedSubject(subjectId: string) {
   return runAction(async () => {
     await reloadOverview()
     await openSubject(subjectId)
+    introductionCount.value += 1
   })
 }
 
@@ -75,7 +77,7 @@ function endSession() {
       />
       <SubjectPanel
         v-if="subjectId"
-        :key="subjectId"
+        :key="`${subjectId}-${introductionCount}`"
         :subject-id="subjectId"
         :related-subjects="relatedSubjects"
         @graph-changed="runAction(reloadOverview)"

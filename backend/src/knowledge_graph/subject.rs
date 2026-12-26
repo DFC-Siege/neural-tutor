@@ -146,13 +146,18 @@ pub async fn insert_or_update_subject(
     user_id: UserId,
     title: &SubjectTitle,
     summary: &str,
-) -> sqlx::Result<SubjectId> {
-    sqlx::query_scalar!(
+) -> sqlx::Result<Subject> {
+    sqlx::query_as!(
+        Subject,
         r#"
         INSERT INTO subjects (id, user_id, title, summary)
         VALUES ($1, $2, $3, $4)
         ON CONFLICT (user_id, lower(title)) DO UPDATE SET summary = excluded.summary
-        RETURNING id AS "id: SubjectId"
+        RETURNING
+            id AS "id: SubjectId",
+            title AS "title: SubjectTitle",
+            summary,
+            category_id AS "category_id: CategoryId"
         "#,
         Uuid::now_v7(),
         user_id.0,
@@ -163,17 +168,14 @@ pub async fn insert_or_update_subject(
     .await
 }
 
-pub async fn assign_category_to_uncategorized_subject(
+pub async fn assign_category(
     database: &mut PgConnection,
     user_id: UserId,
     subject_id: SubjectId,
     category_id: CategoryId,
 ) -> sqlx::Result<()> {
     sqlx::query!(
-        r#"
-        UPDATE subjects SET category_id = $3
-        WHERE user_id = $1 AND id = $2 AND category_id IS NULL
-        "#,
+        "UPDATE subjects SET category_id = $3 WHERE user_id = $1 AND id = $2",
         user_id.0,
         subject_id.0,
         category_id.0,

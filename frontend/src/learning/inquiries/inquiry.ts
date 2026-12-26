@@ -1,0 +1,16 @@
+export const WHY_QUESTION = 'Why is that?'
+
+export type InquiryDepth =
+  | 'goes_deeper'
+  | 'definition'
+  | 'axiom'
+  | 'empirical_fact'
+  | 'open_question'
+
+export type Inquiry = {
+  id: string
+  parent_inquiry_id: string | null
+  question: string
+  explanation: string
+  depth: InquiryDepth
+}

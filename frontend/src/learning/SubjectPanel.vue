@@ -5,7 +5,8 @@ import { useKeyboardShortcuts } from '../user_interface/keyboard_shortcuts'
 import type { RelatedSubject } from '../knowledge_graph/knowledge_overview'
 import { useServerAction } from '../server/server_action'
 import InquiryItem from './inquiries/InquiryItem.vue'
-import { orderInquiriesByChain, WHY_QUESTION } from './inquiries/inquiry_tree'
+import { WHY_QUESTION } from './inquiries/inquiry'
+import { orderInquiriesByChain } from './inquiries/inquiry_tree'
 import QuestionForm from './inquiries/QuestionForm.vue'
 import RelatedSubjectList from './RelatedSubjectList.vue'
 import {
@@ -34,7 +35,7 @@ onMounted(() =>
 )
 
 useKeyboardShortcuts({
-  w: () => askQuestion(WHY_QUESTION),
+  w: askWhy,
   q: () => questionForm.value?.focus(),
   j: () => selectNeighbor(1),
   k: () => selectNeighbor(-1),
@@ -43,6 +44,12 @@ useKeyboardShortcuts({
 
 async function reloadSubject() {
   subject.value = await loadSubject(props.subjectId)
+}
+
+function askWhy() {
+  if (selectedInquiryId.value !== null) {
+    askQuestion(WHY_QUESTION)
+  }
 }
 
 function askQuestion(question: string) {

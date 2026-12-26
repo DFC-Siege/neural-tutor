@@ -2,19 +2,18 @@ import { sendRequest } from '../server/request'
 
 export type LanguageModelProvider = 'anthropic' | 'open_ai_compatible'
 
-export type ApiKeyChange =
-  | { action: 'keep' }
-  | { action: 'replace'; api_key: string }
-  | { action: 'remove' }
+export type RequiredApiKeyChange = { action: 'keep' } | { action: 'replace'; api_key: string }
+
+export type OptionalApiKeyChange = RequiredApiKeyChange | { action: 'remove' }
 
 export type ApiKeyStatus = 'saved' | 'absent'
 
 export type LanguageModelConnection =
-  | { provider: 'anthropic'; api_key: ApiKeyChange; model_name: string }
+  | { provider: 'anthropic'; api_key: RequiredApiKeyChange; model_name: string }
   | {
       provider: 'open_ai_compatible'
       base_url: string
-      api_key: ApiKeyChange
+      api_key: OptionalApiKeyChange
       model_name: string
     }
 

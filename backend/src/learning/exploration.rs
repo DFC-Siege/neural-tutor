@@ -11,9 +11,8 @@ use crate::{
         category::{find_category_paths, find_or_insert_category_path},
         connection::{SubjectConnection, insert_subject_connection},
         subject::{
-            SubjectId, SubjectTitle, assign_category_to_uncategorized_subject,
-            find_or_insert_subject, find_recent_subject_titles, find_subject_by_id,
-            insert_or_update_subject,
+            SubjectId, SubjectTitle, assign_category, find_or_insert_subject,
+            find_recent_subject_titles, find_subject_by_id, insert_or_update_subject,
         },
     },
     language_models::{
@@ -106,9 +105,12 @@ async fn save_lesson(
 ) -> ApplicationResult<SavedLesson> {
     let mut transaction = state.database.begin().await?;
 
-    let subject_id =
+    let subject =
         insert_or_update_subject(&mut transaction, user_id, title, &lesson.subject_summary).await?;
-    save_category(&mut transaction, user_id, subject_id, &lesson.category_path).await?;
+    let subject_id = subject.id;
+    if subject.category_id.is_none() {
+        save_category(&mut transaction, user_id, subject_id, &lesson.category_path).await?;
+    }
     for related_subject in &lesson.related_subjects {
         save_related_subject(&mut transaction, user_id, subject_id, related_subject).await?;
     }
@@ -141,10 +143,7 @@ async fn save_category(
         .take(MAXIMUM_CATEGORY_LEVELS)
         .collect();
     match find_or_insert_category_path(database, user_id, &category_path).await? {
-        Some(category_id) => {
-            assign_category_to_uncategorized_subject(database, user_id, subject_id, category_id)
-                .await
-        }
+        Some(category_id) => assign_category(database, user_id, subject_id, category_id).await,
         None => Ok(()),
     }
 }

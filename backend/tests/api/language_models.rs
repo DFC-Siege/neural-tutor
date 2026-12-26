@@ -94,21 +94,40 @@ async fn changing_the_model_can_keep_the_api_key(database: PgPool) {
 }
 
 #[sqlx::test]
+async fn saved_api_key_is_not_reused_for_another_address(database: PgPool) {
+    let mut client = TestClient::registered(database, "learner@example.com").await;
+    client.connect_language_model("http://localhost:1/v1").await;
+    let connection = json!({
+        "provider": "open_ai_compatible",
+        "base_url": "http://localhost:2/v1",
+        "api_key": { "action": "keep" },
+        "model_name": "test model",
+    });
+    let response = client
+        .send(Method::PUT, "/api/language-model-connection", connection)
+        .await;
+    assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
+    let saved = client.get("/api/language-model-connection").await;
+    assert_eq!(saved.body["base_url"], "http://localhost:1/v1");
+}
+
+#[sqlx::test]
 async fn incomplete_connections_are_rejected(database: PgPool) {
     let mut client = TestClient::registered(database, "learner@example.com").await;
     let keep = json!({ "action": "keep" });
+    let remove = json!({ "action": "remove" });
     for connection in [
         json!({ "provider": "anthropic", "api_key": keep, "model_name": "model" }),
         json!({
             "provider": "open_ai_compatible",
             "base_url": "http://localhost:1/v1",
-            "api_key": keep,
+            "api_key": remove,
             "model_name": " ",
         }),
         json!({
             "provider": "open_ai_compatible",
             "base_url": "file:///etc/passwd",
-            "api_key": keep,
+            "api_key": remove,
             "model_name": "model",
         }),
     ] {

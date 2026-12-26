@@ -110,15 +110,6 @@ small {
   gap: 0.4rem;
 }
 
-.form-page .checkbox-label {
-  display: flex;
-  align-items: center;
-}
-
-.checkbox-label input {
-  min-height: 0;
-}
-
 .form-page form {
   gap: 1rem;
 }

@@ -16,7 +16,7 @@ const emit = defineEmits<{ selectSubject: [subjectId: string] }>()
 
 const container = useTemplateRef('container')
 const colorScheme = window.matchMedia('(prefers-color-scheme: dark)')
-const resizeObserver = new ResizeObserver(fitGraph)
+const resizeObserver = new ResizeObserver(adaptToContainerSize)
 let graph: Core | undefined
 
 onMounted(() => {
@@ -69,11 +69,26 @@ function fitGraph() {
   if (graph === undefined) {
     return
   }
-  graph.resize()
   graph.fit(undefined, fittingPadding)
   if (graph.zoom() > maximumFittingZoom) {
     graph.zoom(maximumFittingZoom)
     graph.center()
+  }
+}
+
+function adaptToContainerSize() {
+  if (graph === undefined) {
+    return
+  }
+  graph.resize()
+  const selectedNode = graph.nodes('.selected').first()
+  if (selectedNode.empty()) {
+    return
+  }
+  const { x, y } = selectedNode.renderedPosition()
+  const isVisible = x >= 0 && x <= graph.width() && y >= 0 && y <= graph.height()
+  if (!isVisible) {
+    graph.center(selectedNode)
   }
 }
 

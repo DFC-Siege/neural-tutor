@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from 'vue'
 import type { ActionOutcome } from '../../server/server_action'
-import { WHY_QUESTION } from './inquiry_tree'
+import { WHY_QUESTION } from './inquiry'
 
 const props = defineProps<{
   isDisabled: boolean
@@ -33,6 +33,7 @@ defineExpose({ focus: () => input.value?.focus() })
       placeholder="Ask something else (q)"
       maxlength="2000"
       required
+      :readonly="isDisabled"
       @keydown.esc="input?.blur()"
     />
     <button type="submit" :disabled="isDisabled">Ask</button>

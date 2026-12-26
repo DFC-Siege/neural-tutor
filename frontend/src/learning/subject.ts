@@ -1,19 +1,5 @@
 import { sendRequest } from '../server/request'
-
-export type InquiryDepth =
-  | 'goes_deeper'
-  | 'definition'
-  | 'axiom'
-  | 'empirical_fact'
-  | 'open_question'
-
-export type Inquiry = {
-  id: string
-  parent_inquiry_id: string | null
-  question: string
-  explanation: string
-  depth: InquiryDepth
-}
+import type { Inquiry } from './inquiries/inquiry'
 
 export type SubjectDetails = {
   id: string
