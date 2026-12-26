@@ -5,10 +5,10 @@ function readColor(name: string): string {
 }
 
 export function buildGraphStyles(): StylesheetJson {
-  const accentColor = readColor('--accent-color')
-  const textColor = readColor('--text-color')
-  const mutedColor = readColor('--muted-color')
-  const surfaceColor = readColor('--surface-color')
+  const accentColor = readColor('--color-accent')
+  const textColor = readColor('--color-content')
+  const mutedColor = readColor('--color-muted')
+  const surfaceColor = readColor('--color-surface')
 
   return [
     {

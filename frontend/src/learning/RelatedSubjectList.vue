@@ -5,12 +5,19 @@ defineProps<{ relatedSubjects: RelatedSubject[] }>()
 </script>
 
 <template>
-  <section v-if="relatedSubjects.length > 0">
-    <h3>Continue with</h3>
-    <ul>
-      <li v-for="{ subject, relation } in relatedSubjects" :key="`${relation}-${subject.id}`">
-        <small>{{ relation }}</small>
-        <RouterLink :to="{ name: 'knowledge_graph', params: { subjectId: subject.id } }">
+  <section v-if="relatedSubjects.length > 0" class="my-4">
+    <h3 class="text-lg font-bold">Continue with</h3>
+    <ul class="my-3 grid gap-3">
+      <li
+        v-for="{ subject, relation } in relatedSubjects"
+        :key="`${relation}-${subject.id}`"
+        class="grid justify-items-start"
+      >
+        <small class="text-muted">{{ relation }}</small>
+        <RouterLink
+          class="text-link"
+          :to="{ name: 'knowledge_graph', params: { subjectId: subject.id } }"
+        >
           {{ subject.title }}
         </RouterLink>
         <span>{{ subject.summary }}</span>
@@ -18,16 +25,3 @@ defineProps<{ relatedSubjects: RelatedSubject[] }>()
     </ul>
   </section>
 </template>
-
-<style scoped>
-ul {
-  display: grid;
-  gap: 0.75rem;
-  padding: 0;
-  list-style: none;
-}
-
-li {
-  display: grid;
-}
-</style>

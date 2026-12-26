@@ -36,9 +36,8 @@ pub async fn request_answer<Answer: DeserializeOwned + JsonSchema>(
 impl From<CallError> for LanguageModelError {
     fn from(error: CallError) -> Self {
         match error {
-            CallError::Timeout(_) | CallError::Connection(_) => {
-                Self::Unreachable(error.to_string())
-            }
+            CallError::Timeout(_) => Self::TimedOut,
+            CallError::Connection(_) => Self::Unreachable(error.to_string()),
             CallError::Decode(_) => Self::UnusableAnswer(error.to_string()),
             _ => Self::Rejected(error.to_string()),
         }

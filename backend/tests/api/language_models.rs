@@ -137,3 +137,24 @@ async fn incomplete_connections_are_rejected(database: PgPool) {
         assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
     }
 }
+
+#[sqlx::test]
+async fn ollama_answers_without_thinking_first(database: PgPool) {
+    let language_model = FakeLanguageModel::teaching_entropy().await;
+    let mut client = TestClient::registered(database, "learner@example.com").await;
+    let connection = json!({
+        "provider": "ollama",
+        "base_url": language_model.base_url,
+        "model_name": "test model",
+    });
+    client
+        .send(Method::PUT, "/api/language-model-connection", connection)
+        .await;
+
+    let response = client
+        .send(Method::POST, "/api/subjects", json!({ "title": "Entropy" }))
+        .await;
+    assert_eq!(response.status, StatusCode::OK);
+    let requests = language_model.received_requests();
+    assert_eq!(requests[0]["reasoning_effort"], "none");
+}

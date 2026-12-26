@@ -54,24 +54,24 @@ function endSession() {
 </script>
 
 <template>
-  <div class="knowledge-graph-page">
-    <header>
+  <div class="flex h-dvh flex-col">
+    <header class="flex flex-wrap items-center gap-3 border-b border-border bg-surface px-bar-x py-bar-y">
       <NewSubjectForm @introduced="showIntroducedSubject" />
-      <RouterLink :to="{ name: 'language_model' }">Language model</RouterLink>
-      <button type="button" class="link-button" @click="endSession">Log out</button>
+      <RouterLink class="text-link" :to="{ name: 'language_model' }">Language model</RouterLink>
+      <button type="button" class="text-link" @click="endSession">Log out</button>
     </header>
-    <main>
+    <main class="relative flex flex-1 overflow-hidden">
       <KnowledgeGraphCanvas
         v-if="overview"
         :overview="overview"
         :selected-subject-id="subjectId"
         @select-subject="openSubject"
       />
-      <p v-if="overview?.subjects.length === 0" class="empty-message">
+      <p v-if="overview?.subjects.length === 0" class="absolute inset-x-4 top-2/5 text-center text-muted">
         Your graph is empty. Name anything you are curious about to begin.
       </p>
       <ActionFeedback
-        class="graph-feedback"
+        class="absolute top-4 left-4"
         :state="state"
         running-message="Loading your graph…"
       />
@@ -86,41 +86,3 @@ function endSession() {
     </main>
   </div>
 </template>
-
-<style scoped>
-.knowledge-graph-page {
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
-}
-
-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--border-color);
-  background: var(--surface-color);
-}
-
-main {
-  position: relative;
-  display: flex;
-  flex: 1;
-  overflow: hidden;
-}
-
-.graph-feedback {
-  position: absolute;
-  top: 1rem;
-  left: 1rem;
-}
-
-.empty-message {
-  position: absolute;
-  inset: 40% 1rem auto;
-  color: var(--muted-color);
-  text-align: center;
-}
-</style>

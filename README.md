@@ -11,10 +11,13 @@ Learn any subject by asking why. Every subject you meet becomes a node in your o
 Requires Rust, Node.js and Docker or Podman with Compose.
 
 ```sh
-docker compose up -d
-cp backend/.env.example backend/.env
-(cd backend && cargo run)
-(cd frontend && npm install && npm run dev)
+./start_development.sh
+```
+
+To include a free [local model](docs/local-model.md):
+
+```sh
+./start_development.sh local-model
 ```
 
 - Application: http://localhost:5173

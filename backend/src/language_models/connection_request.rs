@@ -13,6 +13,10 @@ pub enum LanguageModelConnectionRequest {
         api_key: RequiredApiKeyChange,
         model_name: String,
     },
+    Ollama {
+        base_url: Url,
+        model_name: String,
+    },
     OpenAiCompatible {
         base_url: Url,
         api_key: OptionalApiKeyChange,
@@ -51,16 +55,19 @@ impl LanguageModelConnectionRequest {
                 },
                 model_name: parse_model_name(&model_name)?,
             }),
+            Self::Ollama {
+                base_url,
+                model_name,
+            } => Ok(LanguageModelConnection::Ollama {
+                base_url: require_web_address(base_url)?,
+                model_name: parse_model_name(&model_name)?,
+            }),
             Self::OpenAiCompatible {
                 base_url,
                 api_key,
                 model_name,
             } => {
-                if !matches!(base_url.scheme(), "http" | "https") {
-                    return Err(ApplicationError::InvalidInput(
-                        "Use an address that starts with http:// or https://",
-                    ));
-                }
+                let base_url = require_web_address(base_url)?;
                 Ok(LanguageModelConnection::OpenAiCompatible {
                     api_key: match api_key {
                         OptionalApiKeyChange::Keep => {
@@ -97,6 +104,15 @@ fn find_api_key_for_address(
             ..
         }) if base_url.origin() == requested_base_url.origin() => Ok(api_key),
         _ => Err(API_KEY_REQUIRED),
+    }
+}
+
+fn require_web_address(base_url: Url) -> ApplicationResult<Url> {
+    match base_url.scheme() {
+        "http" | "https" => Ok(base_url),
+        _ => Err(ApplicationError::InvalidInput(
+            "Use an address that starts with http:// or https://",
+        )),
     }
 }
 

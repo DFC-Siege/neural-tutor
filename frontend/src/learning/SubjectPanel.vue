@@ -94,16 +94,26 @@ function selectNeighbor(offset: number) {
 async function selectInquiry(inquiryId: string) {
   selectedInquiryId.value = inquiryId
   await nextTick()
-  inquiryList.value?.querySelector('.selected')?.scrollIntoView({ block: 'nearest' })
+  inquiryList.value?.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
 }
 </script>
 
 <template>
-  <aside class="subject-panel" aria-label="Subject">
-    <button type="button" class="close-button" aria-label="Close" @click="emit('close')">✕</button>
-    <div v-if="subject" ref="inquiryList" class="panel-content">
-      <h2>{{ subject.title }}</h2>
-      <p>{{ subject.summary }}</p>
+  <aside
+    class="absolute inset-0 flex flex-col border-border bg-surface md:relative md:w-panel-share md:max-w-panel md:border-l"
+    aria-label="Subject"
+  >
+    <button
+      type="button"
+      class="button absolute top-4 right-4"
+      aria-label="Close"
+      @click="emit('close')"
+    >
+      ✕
+    </button>
+    <div v-if="subject" ref="inquiryList" class="flex-1 overflow-y-auto p-content">
+      <h2 class="mr-12 text-2xl font-bold">{{ subject.title }}</h2>
+      <p class="my-4">{{ subject.summary }}</p>
       <InquiryItem
         v-for="{ inquiry, level } in orderedInquiries"
         :key="inquiry.id"
@@ -113,11 +123,11 @@ async function selectInquiry(inquiryId: string) {
         @select="selectInquiry(inquiry.id)"
       />
       <RelatedSubjectList :related-subjects="relatedSubjects" />
-      <button type="button" class="link-button" @click="confirmDeletion(subject.title)">
+      <button type="button" class="text-link" @click="confirmDeletion(subject.title)">
         Delete subject
       </button>
     </div>
-    <footer>
+    <footer class="mt-auto grid grid-cols-1 gap-2 border-t border-border px-content py-bar-y">
       <ActionFeedback :state="state" running-message="Thinking…" />
       <QuestionForm
         v-if="orderedInquiries.length > 0"
@@ -137,48 +147,3 @@ async function selectInquiry(inquiryId: string) {
     </footer>
   </aside>
 </template>
-
-<style scoped>
-.subject-panel {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: min(32rem, 45%);
-  border-left: 1px solid var(--border-color);
-  background: var(--surface-color);
-}
-
-.panel-content {
-  flex: 1;
-  overflow-y: auto;
-  padding: 1.25rem;
-}
-
-h2 {
-  margin: 0 3rem 0 0;
-}
-
-.close-button {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-}
-
-footer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.5rem;
-  margin-top: auto;
-  padding: 1rem 1.25rem;
-  border-top: 1px solid var(--border-color);
-}
-
-@media (max-width: 50rem) {
-  .subject-panel {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    border-left: none;
-  }
-}
-</style>

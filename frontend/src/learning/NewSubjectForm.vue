@@ -24,36 +24,18 @@ function submit() {
 </script>
 
 <template>
-  <form class="new-subject-form" @submit.prevent="submit">
+  <form class="flex flex-1 flex-wrap items-center gap-2" @submit.prevent="submit">
     <input
       ref="input"
       v-model="title"
+      class="text-field max-w-md flex-1"
       aria-label="New subject"
       placeholder="What do you want to learn? (/)"
       maxlength="200"
       required
       @keydown.esc="input?.blur()"
     />
-    <button type="submit" :disabled="state.status === 'running'">Learn</button>
+    <button type="submit" class="primary-button" :disabled="state.status === 'running'">Learn</button>
     <ActionFeedback :state="state" running-message="Preparing your first lesson…" />
   </form>
 </template>
-
-<style scoped>
-.new-subject-form {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-input {
-  flex: 1;
-  min-width: 8rem;
-  max-width: 28rem;
-}
-
-.feedback {
-  align-self: center;
-}
-</style>

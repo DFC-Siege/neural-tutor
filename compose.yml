@@ -26,5 +26,21 @@ services:
     depends_on:
       - database
 
+  language_model:
+    image: docker.io/ollama/ollama:0.40.26
+    profiles: ["local-model"]
+    environment:
+      OLLAMA_CONTEXT_LENGTH: 8192
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - language_model_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
 volumes:
   database_data:
+  language_model_data:

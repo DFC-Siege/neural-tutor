@@ -1,12 +1,27 @@
-use reqwest::Client;
 use schemars::{JsonSchema, schema_for};
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::json;
 use url::Url;
 
-use super::{LanguageModelError, LanguageModelPrompt};
+use super::{LanguageModelError, LanguageModelPrompt, public_network::create_http_client};
+use crate::{
+    language_models::connection::{ApiKey, ModelName},
+    server::configuration::LanguageModelNetworkAccess,
+};
 
 const MAXIMUM_REPORTED_ERROR_CHARACTERS: usize = 300;
+
+pub struct ChatCompletionEndpoint<'a> {
+    pub base_url: &'a Url,
+    pub api_key: Option<&'a ApiKey>,
+    pub model_name: &'a ModelName,
+    pub thinking: Thinking,
+}
+
+pub enum Thinking {
+    ProviderDefault,
+    Disabled,
+}
 
 #[derive(Deserialize)]
 struct ChatCompletion {
@@ -24,10 +39,8 @@ struct ChatCompletionMessage {
 }
 
 pub async fn request_answer<Answer: DeserializeOwned + JsonSchema>(
-    client: &Client,
-    base_url: &Url,
-    api_key: Option<&str>,
-    model_name: &str,
+    endpoint: ChatCompletionEndpoint<'_>,
+    network_access: LanguageModelNetworkAccess,
     prompt: LanguageModelPrompt,
 ) -> Result<Answer, LanguageModelError> {
     let schema = schema_for!(Answer);
@@ -36,8 +49,8 @@ pub async fn request_answer<Answer: DeserializeOwned + JsonSchema>(
         prompt.instructions,
         schema.as_value(),
     );
-    let body = json!({
-        "model": model_name,
+    let mut body = json!({
+        "model": endpoint.model_name,
         "messages": [
             { "role": "system", "content": instructions },
             { "role": "user", "content": prompt.message },
@@ -48,13 +61,18 @@ pub async fn request_answer<Answer: DeserializeOwned + JsonSchema>(
         },
     });
 
-    let endpoint = format!(
+    if let Thinking::Disabled = endpoint.thinking {
+        body["reasoning_effort"] = json!("none");
+    }
+
+    let client = create_http_client(endpoint.base_url, network_access)?;
+    let url = format!(
         "{}/chat/completions",
-        base_url.as_str().trim_end_matches('/')
+        endpoint.base_url.as_str().trim_end_matches('/')
     );
-    let mut request = client.post(endpoint).json(&body);
-    if let Some(api_key) = api_key {
-        request = request.bearer_auth(api_key);
+    let mut request = client.post(url).json(&body);
+    if let Some(api_key) = endpoint.api_key {
+        request = request.bearer_auth(api_key.as_str());
     }
 
     let response = request.send().await?;
@@ -81,7 +99,9 @@ pub async fn request_answer<Answer: DeserializeOwned + JsonSchema>(
 
 impl From<reqwest::Error> for LanguageModelError {
     fn from(error: reqwest::Error) -> Self {
-        if error.is_decode() {
+        if error.is_timeout() {
+            Self::TimedOut
+        } else if error.is_decode() {
             Self::UnusableAnswer(error.to_string())
         } else {
             Self::Unreachable(error.to_string())

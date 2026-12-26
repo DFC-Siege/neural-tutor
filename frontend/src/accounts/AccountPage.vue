@@ -43,26 +43,27 @@ function submit() {
 
 <template>
   <main class="form-page">
-    <h1>Graph Learning</h1>
-    <p>Pick a subject, keep asking why, and watch your knowledge grow.</p>
-    <form @submit.prevent="submit">
-      <label>
+    <h1 class="page-title">Graph Learning</h1>
+    <p class="my-4">Pick a subject, keep asking why, and watch your knowledge grow.</p>
+    <form class="grid gap-4" @submit.prevent="submit">
+      <label class="field-label">
         Email
-        <input v-model="email" type="email" autocomplete="email" required autofocus />
+        <input class="text-field" v-model="email" type="email" autocomplete="email" required autofocus />
       </label>
-      <label>
+      <label class="field-label">
         Password
         <input
+          class="text-field"
           v-model="password"
           type="password"
           :autocomplete="texts.autocomplete"
           minlength="12"
           required
         />
-        <small v-if="selectedForm === 'register'">At least 12 characters</small>
+        <small class="text-muted" v-if="selectedForm === 'register'">At least 12 characters</small>
       </label>
-      <button type="submit" :disabled="state.status === 'running'">{{ texts.title }}</button>
-      <button type="button" class="link-button" @click="switchForm">{{ texts.alternative }}</button>
+      <button type="submit" class="primary-button" :disabled="state.status === 'running'">{{ texts.title }}</button>
+      <button type="button" class="text-link" @click="switchForm">{{ texts.alternative }}</button>
       <ActionFeedback :state="state" running-message="One moment…" />
     </form>
   </main>

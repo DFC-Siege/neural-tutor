@@ -22,13 +22,14 @@ defineExpose({ focus: () => input.value?.focus() })
 </script>
 
 <template>
-  <form class="question-form" @submit.prevent="submit">
-    <button type="button" :disabled="isDisabled" @click="askQuestion(WHY_QUESTION)">
+  <form class="flex gap-2" @submit.prevent="submit">
+    <button type="button" class="button" :disabled="isDisabled" @click="askQuestion(WHY_QUESTION)">
       Why? <kbd>w</kbd>
     </button>
     <input
       ref="input"
       v-model="question"
+      class="text-field flex-1"
       aria-label="Your question"
       placeholder="Ask something else (q)"
       maxlength="2000"
@@ -36,18 +37,6 @@ defineExpose({ focus: () => input.value?.focus() })
       :readonly="isDisabled"
       @keydown.esc="input?.blur()"
     />
-    <button type="submit" :disabled="isDisabled">Ask</button>
+    <button type="submit" class="primary-button" :disabled="isDisabled">Ask</button>
   </form>
 </template>
-
-<style scoped>
-.question-form {
-  display: flex;
-  gap: 0.5rem;
-}
-
-input {
-  flex: 1;
-  min-width: 0;
-}
-</style>

@@ -18,6 +18,10 @@ pub enum LanguageModelConnection {
         api_key: ApiKey,
         model_name: ModelName,
     },
+    Ollama {
+        base_url: Url,
+        model_name: ModelName,
+    },
     OpenAiCompatible {
         base_url: Url,
         api_key: Option<ApiKey>,
@@ -29,6 +33,10 @@ pub enum LanguageModelConnection {
 #[serde(tag = "provider", rename_all = "snake_case")]
 pub enum LanguageModelConnectionSummary {
     Anthropic {
+        model_name: ModelName,
+    },
+    Ollama {
+        base_url: Url,
         model_name: ModelName,
     },
     OpenAiCompatible {
@@ -71,6 +79,13 @@ impl From<LanguageModelConnection> for LanguageModelConnectionSummary {
     fn from(connection: LanguageModelConnection) -> Self {
         match connection {
             LanguageModelConnection::Anthropic { model_name, .. } => Self::Anthropic { model_name },
+            LanguageModelConnection::Ollama {
+                base_url,
+                model_name,
+            } => Self::Ollama {
+                base_url,
+                model_name,
+            },
             LanguageModelConnection::OpenAiCompatible {
                 base_url,
                 api_key,

@@ -101,12 +101,5 @@ function highlightSelectedSubject() {
 </script>
 
 <template>
-  <div ref="container" class="graph-canvas" role="img" aria-label="Graph of your subjects"></div>
+  <div ref="container" class="min-w-0 flex-1" role="img" aria-label="Graph of your subjects"></div>
 </template>
-
-<style scoped>
-.graph-canvas {
-  flex: 1;
-  min-width: 0;
-}
-</style>

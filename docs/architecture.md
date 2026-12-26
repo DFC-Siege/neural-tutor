@@ -16,6 +16,10 @@ Dependencies point one way: `router` → `learning` → `knowledge_graph` and `l
 
 The frontend follows the same domains, with `user_interface` for shared components and `application` for routing and styling.
 
+## Styling
+
+The frontend uses Tailwind. Change colors, rounding, padding, widths and the font in `frontend/src/application/theme.css`. `--spacing` scales the remaining distances. The graph uses the same colors.
+
 ## Learning
 
 1. The learner names a subject or asks a question.
