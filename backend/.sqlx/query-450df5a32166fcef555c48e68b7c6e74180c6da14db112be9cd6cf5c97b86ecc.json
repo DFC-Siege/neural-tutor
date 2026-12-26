@@ -14,7 +14,8 @@
             "kind": {
               "Enum": [
                 "explanation",
-                "practice_test"
+                "practice_test",
+                "curriculum"
               ]
             }
           }

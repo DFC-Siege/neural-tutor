@@ -1,3 +1,4 @@
+pub mod curriculum_research;
 pub mod lookup;
 pub mod passage;
 pub mod routes;

@@ -3,13 +3,14 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     answer_checking::{CheckedAnswer, QuizAnswer, check_answer},
-    mastery::{Mastery, update_mastery},
+    mastery::{Mastery, is_passed, update_mastery},
     question::QuizQuestion,
     quiz::{Grade, QuizCompletion, QuizId, complete_quiz, find_quiz},
 };
 use crate::{
     accounts::user::UserId,
     language_models::{language_model::LanguageModel, providers::LanguageModelPrompt},
+    learning::plan::chapter::mark_chapter_understood,
     server::{
         application_error::{ApplicationError, ApplicationResult},
         application_state::ApplicationState,
@@ -57,6 +58,11 @@ pub async fn grade_quiz(
         return Err(ApplicationError::InvalidInput(
             "This quiz was already completed",
         ));
+    }
+    if let Some(chapter_id) = quiz.chapter_id
+        && is_passed(&grades)
+    {
+        mark_chapter_understood(&mut transaction, user_id, chapter_id).await?;
     }
     let mastery = update_mastery(&mut transaction, user_id, quiz.subject_id, &grades).await?;
     transaction.commit().await?;

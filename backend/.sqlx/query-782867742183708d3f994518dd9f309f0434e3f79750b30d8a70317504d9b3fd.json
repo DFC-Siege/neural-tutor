@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO learning_plans (user_id, subject_id, wish, approach)\n        VALUES ($1, $2, $3, $4)\n        ON CONFLICT (subject_id)\n        DO UPDATE SET wish = excluded.wish, approach = excluded.approach\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "782867742183708d3f994518dd9f309f0434e3f79750b30d8a70317504d9b3fd"
+}

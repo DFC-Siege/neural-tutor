@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT FROM learning_plans WHERE user_id = $1 AND subject_id = $2 FOR UPDATE",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ca4453556f64ba9a53ec0f9fb750f87c013270aba34c61ebdbac28cce46a4c93"
+}

@@ -28,6 +28,10 @@ fn choose_level_after_quiz(level: MasteryLevel, grades: &[Grade]) -> MasteryLeve
     }
 }
 
+pub fn is_passed(grades: &[Grade]) -> bool {
+    calculate_score_percentage(grades) >= PASSING_PERCENTAGE
+}
+
 fn calculate_score_percentage(grades: &[Grade]) -> usize {
     let points: usize = grades
         .iter()

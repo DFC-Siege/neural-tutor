@@ -4,6 +4,7 @@ mod annotations;
 mod assessment;
 mod language_models;
 mod learning;
+mod learning_plans;
 mod mcp;
 mod media;
 mod practice;

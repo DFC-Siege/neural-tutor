@@ -4,7 +4,7 @@ use sqlx::{PgConnection, PgPool};
 
 use super::{
     citation::{insert_citations, remove_unverified_markers, verify_citations},
-    inquiry::{InquiryId, NewInquiry, Question, insert_inquiry},
+    inquiry::{InquiryId, InquiryPlacement, NewInquiry, Question, insert_inquiry},
     lesson::{Lesson, RelatedSubject},
     lesson_tool::insert_tools,
 };
@@ -29,7 +29,7 @@ use crate::{
 pub struct AnsweredQuestion<'a> {
     pub subject_title: &'a SubjectTitle,
     pub question: &'a Question,
-    pub parent_inquiry_id: Option<InquiryId>,
+    pub placement: InquiryPlacement,
     pub passages: &'a [Passage],
     pub lesson: &'a Lesson,
 }
@@ -47,7 +47,7 @@ pub async fn save_lesson(
     let AnsweredQuestion {
         subject_title,
         question,
-        parent_inquiry_id,
+        placement,
         passages,
         lesson,
     } = answered_question;
@@ -66,7 +66,7 @@ pub async fn save_lesson(
     )
     .await?;
     let subject_id = subject.id;
-    if subject.category_id.is_none() || parent_inquiry_id.is_none() {
+    if subject.category_id.is_none() || placement == InquiryPlacement::Introduction {
         save_category(&mut transaction, user_id, subject_id, &lesson.category_path).await?;
     }
     for related_subject in &lesson.related_subjects {
@@ -81,7 +81,7 @@ pub async fn save_lesson(
     .await?;
     let new_inquiry = NewInquiry {
         subject_id,
-        parent_inquiry_id,
+        placement,
         question,
         explanation: &explanation,
         depth: lesson.depth,
@@ -117,7 +117,10 @@ pub async fn save_lesson(
     })
 }
 
-async fn lock_knowledge_graph(database: &mut PgConnection, user_id: UserId) -> sqlx::Result<()> {
+pub async fn lock_knowledge_graph(
+    database: &mut PgConnection,
+    user_id: UserId,
+) -> sqlx::Result<()> {
     sqlx::query!(
         "SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE",
         user_id.0,
@@ -127,7 +130,7 @@ async fn lock_knowledge_graph(database: &mut PgConnection, user_id: UserId) -> s
     Ok(())
 }
 
-async fn save_category(
+pub async fn save_category(
     database: &mut PgConnection,
     user_id: UserId,
     subject_id: SubjectId,

@@ -1,8 +1,10 @@
 use schemars::JsonSchema;
 use serde::Deserialize;
+use sqlx::PgPool;
 
 use crate::{
-    knowledge_graph::subject::SubjectTitle,
+    accounts::user::UserId,
+    knowledge_graph::subject::{Subject, SubjectTitle, find_subject_by_title},
     language_models::{language_model::LanguageModel, providers::LanguageModelPrompt},
     server::application_error::ApplicationResult,
 };
@@ -23,7 +25,29 @@ struct NamedSubject {
     subject_title: String,
 }
 
-pub async fn name_requested_subject(
+pub struct RequestedSubject {
+    pub title: SubjectTitle,
+    pub subject: Option<Subject>,
+}
+
+pub async fn find_requested_subject(
+    database: &PgPool,
+    user_id: UserId,
+    language_model: &LanguageModel,
+    request: &SubjectTitle,
+) -> ApplicationResult<RequestedSubject> {
+    if let Some(subject) = find_subject_by_title(database, user_id, request).await? {
+        return Ok(RequestedSubject {
+            title: subject.title.clone(),
+            subject: Some(subject),
+        });
+    }
+    let title = name_requested_subject(language_model, request).await?;
+    let subject = find_subject_by_title(database, user_id, &title).await?;
+    Ok(RequestedSubject { title, subject })
+}
+
+async fn name_requested_subject(
     language_model: &LanguageModel,
     request: &SubjectTitle,
 ) -> ApplicationResult<SubjectTitle> {

@@ -30,8 +30,8 @@ struct InquiryRequest {
 }
 
 #[derive(Serialize)]
-struct SubjectReference {
-    subject_id: SubjectId,
+pub struct SubjectReference {
+    pub subject_id: SubjectId,
 }
 
 #[derive(Serialize)]

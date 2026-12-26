@@ -3,6 +3,7 @@ pub mod exploration;
 pub mod inquiry;
 pub mod lesson;
 pub mod lesson_tool;
+pub mod plan;
 pub mod prompt;
 pub mod requested_subject;
 pub mod routes;

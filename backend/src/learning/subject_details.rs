@@ -5,6 +5,7 @@ use super::{
     citation::{Citation, find_citations_of_subject},
     inquiry::{Inquiry, find_inquiries_of_subject},
     lesson_tool::{LessonTool, find_tools_of_subject},
+    plan::learning_plan::{LearningPlan, find_learning_plan},
 };
 use crate::{
     accounts::user::UserId,
@@ -16,6 +17,7 @@ use crate::{
 pub struct SubjectDetails {
     #[serde(flatten)]
     subject: Subject,
+    plan: Option<LearningPlan>,
     inquiries: Vec<InquiryDetails>,
 }
 
@@ -46,5 +48,9 @@ pub async fn load_subject_details(
             inquiry,
         })
         .collect();
-    Ok(SubjectDetails { subject, inquiries })
+    Ok(SubjectDetails {
+        subject,
+        plan: find_learning_plan(database, user_id, subject_id).await?,
+        inquiries,
+    })
 }

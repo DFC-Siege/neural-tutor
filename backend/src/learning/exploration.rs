@@ -1,8 +1,12 @@
 use super::{
-    inquiry::{Inquiry, InquiryId, Question, find_previous_inquiries},
+    inquiry::{
+        Inquiry, InquiryId, InquiryPlacement, Question, find_previous_inquiries,
+        find_recent_questions,
+    },
     lesson::Lesson,
+    plan::{chapter::ChapterId, learning_plan::find_learning_plan, plan_position::PlanPosition},
     prompt::{LessonContext, build_lesson_prompt},
-    requested_subject::name_requested_subject,
+    requested_subject::{RequestedSubject, find_requested_subject},
     saved_lesson::{AnsweredQuestion, SavedLesson, save_lesson},
     tutor_instructions::find_tutor_instructions,
 };
@@ -12,7 +16,6 @@ use crate::{
         category::find_category_paths,
         subject::{
             Subject, SubjectId, SubjectTitle, find_recent_subject_titles, find_subject_by_id,
-            find_subject_by_title,
         },
     },
     language_models::language_model::LanguageModel,
@@ -22,7 +25,7 @@ use crate::{
         application_state::ApplicationState,
     },
     sources::{
-        lookup::{LookupTopic, gather_passages},
+        lookup::{LookupFocus, LookupTopic, gather_passages},
         passage::Passage,
     },
 };
@@ -34,6 +37,7 @@ struct LessonRequest<'a> {
     subject: Option<&'a Subject>,
     question: &'a Question,
     previous_inquiries: &'a [Inquiry],
+    plan: Option<PlanPosition<'a>>,
 }
 
 struct PreparedLesson {
@@ -48,20 +52,16 @@ pub async fn introduce_subject(
 ) -> ApplicationResult<SavedLesson> {
     let database = &state.database;
     let language_model = LanguageModel::of_user(state, user_id).await?;
-    let requested_subject = find_subject_by_title(database, user_id, requested_title).await?;
-    let (subject_title, subject) = match requested_subject {
-        Some(subject) => (subject.title.clone(), Some(subject)),
-        None => {
-            let title = name_requested_subject(&language_model, requested_title).await?;
-            let subject = find_subject_by_title(database, user_id, &title).await?;
-            (title, subject)
-        }
-    };
+    let RequestedSubject {
+        title: subject_title,
+        subject,
+    } = find_requested_subject(database, user_id, &language_model, requested_title).await?;
     let request = LessonRequest {
         subject_title: &subject_title,
         subject: subject.as_ref(),
         question: &Question::from_request(requested_title, &subject_title),
         previous_inquiries: &[],
+        plan: None,
     };
     let PreparedLesson { lesson, passages } =
         prepare_lesson(state, user_id, &language_model, request).await?;
@@ -74,7 +74,7 @@ pub async fn introduce_subject(
     let answered_question = AnsweredQuestion {
         subject_title: &canonical_title,
         question: &question,
-        parent_inquiry_id: None,
+        placement: InquiryPlacement::Introduction,
         passages: &passages,
         lesson: &lesson,
     };
@@ -94,23 +94,82 @@ pub async fn ask_about_subject(
         .ok_or(ApplicationError::NotFound)?;
     let previous_inquiries =
         find_previous_inquiries(database, user_id, subject_id, parent_inquiry_id).await?;
+    let current_chapter_id = previous_inquiries
+        .last()
+        .and_then(|inquiry| inquiry.chapter_id);
+    let plan = find_learning_plan(database, user_id, subject_id).await?;
+    let current_chapter = plan
+        .as_ref()
+        .zip(current_chapter_id)
+        .and_then(|(plan, chapter_id)| plan.find_chapter(chapter_id));
     let language_model = LanguageModel::of_user(state, user_id).await?;
     let request = LessonRequest {
         subject_title: &subject.title,
         subject: Some(&subject),
         question,
         previous_inquiries: &previous_inquiries,
+        plan: plan
+            .as_ref()
+            .zip(current_chapter)
+            .map(|(plan, chapter)| PlanPosition::QuestionInChapter { plan, chapter }),
     };
     let PreparedLesson { lesson, passages } =
         prepare_lesson(state, user_id, &language_model, request).await?;
     let answered_question = AnsweredQuestion {
         subject_title: &subject.title,
         question,
-        parent_inquiry_id,
+        placement: parent_inquiry_id.into(),
         passages: &passages,
         lesson: &lesson,
     };
     Ok(save_lesson(database, user_id, answered_question).await?)
+}
+
+pub async fn open_chapter(
+    state: &ApplicationState,
+    user_id: UserId,
+    subject_id: SubjectId,
+    chapter_id: ChapterId,
+) -> ApplicationResult<()> {
+    let database = &state.database;
+    let subject = find_subject_by_id(database, user_id, subject_id)
+        .await?
+        .ok_or(ApplicationError::NotFound)?;
+    let plan = find_learning_plan(database, user_id, subject_id)
+        .await?
+        .ok_or(ApplicationError::NotFound)?;
+    let chapter = plan
+        .find_chapter(chapter_id)
+        .ok_or(ApplicationError::NotFound)?;
+    if chapter.has_lesson {
+        return Ok(());
+    }
+    let earlier_questions = find_recent_questions(database, user_id, subject_id).await?;
+    let question = Question::parse(&chapter.title)?;
+    let language_model = LanguageModel::of_user(state, user_id).await?;
+    let request = LessonRequest {
+        subject_title: &subject.title,
+        subject: Some(&subject),
+        question: &question,
+        previous_inquiries: &[],
+        plan: Some(PlanPosition::ChapterLesson {
+            plan: &plan,
+            chapter,
+            subject_summary: &subject.summary,
+            earlier_questions: &earlier_questions,
+        }),
+    };
+    let PreparedLesson { lesson, passages } =
+        prepare_lesson(state, user_id, &language_model, request).await?;
+    let answered_question = AnsweredQuestion {
+        subject_title: &subject.title,
+        question: &question,
+        placement: InquiryPlacement::Chapter(chapter_id),
+        passages: &passages,
+        lesson: &lesson,
+    };
+    save_lesson(database, user_id, answered_question).await?;
+    Ok(())
 }
 
 async fn prepare_lesson(
@@ -125,6 +184,7 @@ async fn prepare_lesson(
         subject,
         question,
         previous_inquiries,
+        plan,
     } = request;
     let known_subject_titles =
         find_recent_subject_titles(database, user_id, MAXIMUM_KNOWN_SUBJECTS_IN_PROMPT).await?;
@@ -137,6 +197,12 @@ async fn prepare_lesson(
         title: subject_title,
         subject,
         question: question.as_str(),
+        focus: match &plan {
+            Some(PlanPosition::ChapterLesson { chapter, .. }) => {
+                LookupFocus::Chapter(&chapter.title)
+            }
+            Some(PlanPosition::QuestionInChapter { .. }) | None => LookupFocus::Subject,
+        },
     };
     let passages = gather_passages(state, user_id, topic).await?;
 
@@ -147,6 +213,7 @@ async fn prepare_lesson(
         subject_title,
         question,
         previous_inquiries,
+        plan,
         known_subject_titles: &known_subject_titles,
         known_category_paths: &known_category_paths,
         known_card_fronts: &known_card_fronts,

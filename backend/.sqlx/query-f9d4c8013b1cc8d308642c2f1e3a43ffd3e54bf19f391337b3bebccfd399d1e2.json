@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        INSERT INTO inquiries\n            (id, user_id, subject_id, parent_inquiry_id, question, explanation, depth)\n        VALUES ($1, $2, $3, $4, $5, $6, $7)\n        RETURNING id AS \"id: InquiryId\"\n        ",
+  "query": "\n        INSERT INTO inquiries\n            (id, user_id, subject_id, parent_inquiry_id, chapter_id, question, explanation, depth)\n        VALUES (\n            $1, $2, $3, $4,\n            coalesce(\n                (SELECT chapter_id FROM inquiries WHERE user_id = $2 AND id = $4),\n                (SELECT id FROM chapters WHERE user_id = $2 AND subject_id = $3 AND id = $5)\n            ),\n            $6, $7, $8\n        )\n        RETURNING id AS \"id: InquiryId\"\n        ",
   "describe": {
     "columns": [
       {
@@ -17,6 +17,7 @@
     ],
     "parameters": {
       "Left": [
+        "Uuid",
         "Uuid",
         "Uuid",
         "Uuid",
@@ -43,5 +44,5 @@
       false
     ]
   },
-  "hash": "12c00395fa3201012bd527b8479c042227a29f18b2d10086cad9e7a91548ef76"
+  "hash": "f9d4c8013b1cc8d308642c2f1e3a43ffd3e54bf19f391337b3bebccfd399d1e2"
 }

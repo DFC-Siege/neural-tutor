@@ -8,7 +8,6 @@ use super::{
 };
 use crate::{
     accounts::user::UserId,
-    knowledge_graph::subject::SubjectTitle,
     language_models::language_model::LanguageModel,
     server::{application_error::ApplicationResult, application_state::ApplicationState},
 };
@@ -20,13 +19,13 @@ const MINIMUM_PAGE_CHARACTERS: usize = 500;
 pub async fn search_sources(
     state: &ApplicationState,
     user_id: UserId,
-    title: &SubjectTitle,
+    topic: &str,
     purpose: SourcePurpose,
 ) -> ApplicationResult<Vec<SourceId>> {
     let Some(language_model) = LanguageModel::for_web_search(state, user_id).await? else {
         return Ok(Vec::new());
     };
-    let request = format!("{}\nSubject: {}", describe_request(purpose), title.as_str());
+    let request = format!("{}\nSubject: {}", describe_request(purpose), topic);
     let mut readers = JoinSet::new();
     for (position, url) in language_model
         .search_web(request)
@@ -64,6 +63,10 @@ fn describe_request(purpose: SourcePurpose) -> &'static str {
         SourcePurpose::PracticeTest => {
             "Find published practice tests, exercises or old exam questions about this subject, with \
              the questions readable on the page itself."
+        }
+        SourcePurpose::Curriculum => {
+            "Find published curricula, course outlines, syllabi or tables of contents of good textbooks \
+             that show in which order this subject is taught to someone who starts with it."
         }
     }
 }

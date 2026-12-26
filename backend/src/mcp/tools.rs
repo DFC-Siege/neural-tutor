@@ -174,7 +174,7 @@ impl LearningTools {
         let answered_question = AnsweredQuestion {
             subject_title: &subject_title,
             question: &question,
-            parent_inquiry_id: parameters.parent_inquiry_id,
+            placement: parameters.parent_inquiry_id.into(),
             passages: &passages,
             lesson: &parameters.lesson,
         };

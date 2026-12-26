@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        DELETE FROM chapters\n        WHERE user_id = $1 AND subject_id = $2 AND state = 'open'\n            AND NOT EXISTS (SELECT FROM inquiries WHERE chapter_id = chapters.id)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0cb20e19d9d569bc686919f5ec80dd656d074e507c354a4dc3ca1eefa1f5505a"
+}

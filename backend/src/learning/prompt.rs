@@ -1,4 +1,7 @@
-use super::inquiry::{Inquiry, Question};
+use super::{
+    inquiry::{Inquiry, Question},
+    plan::plan_position::PlanPosition,
+};
 use crate::{
     knowledge_graph::subject::SubjectTitle, language_models::providers::LanguageModelPrompt,
     sources::passage::Passage,
@@ -9,6 +12,7 @@ pub struct LessonContext<'a> {
     pub subject_title: &'a SubjectTitle,
     pub question: &'a Question,
     pub previous_inquiries: &'a [Inquiry],
+    pub plan: Option<PlanPosition<'a>>,
     pub known_subject_titles: &'a [String],
     pub known_category_paths: &'a [String],
     pub known_card_fronts: &'a [String],
@@ -43,12 +47,17 @@ pub fn build_lesson_prompt(context: LessonContext) -> LanguageModelPrompt {
         "Known subjects:\n{}\n\nKnown categories:\n{}\n\nCards the learner already has:\n{}\n\n\
          Previous inquiries:\n{}\n\
          Source passages:\n{}\n\
+         {}\
          Subject: {}\nQuestion: {}",
         context.known_subject_titles.join("\n"),
         context.known_category_paths.join("\n"),
         context.known_card_fronts.join("\n"),
         previous_inquiries,
         passages,
+        context
+            .plan
+            .as_ref()
+            .map_or(String::new(), PlanPosition::describe),
         context.subject_title.as_str(),
         context.question.as_str(),
     );

@@ -4,7 +4,9 @@ use sqlx::{PgConnection, PgPool, types::Json};
 use uuid::Uuid;
 
 use super::question::QuizQuestion;
-use crate::{accounts::user::UserId, knowledge_graph::subject::SubjectId};
+use crate::{
+    accounts::user::UserId, knowledge_graph::subject::SubjectId, learning::plan::chapter::ChapterId,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[sqlx(transparent)]
@@ -35,6 +37,7 @@ pub enum Verdict {
 pub struct Quiz {
     pub id: QuizId,
     pub subject_id: SubjectId,
+    pub chapter_id: Option<ChapterId>,
     pub questions: Json<Vec<QuizQuestion>>,
 }
 
@@ -47,6 +50,7 @@ pub async fn find_unfinished_quiz(
     database: &PgPool,
     user_id: UserId,
     subject_id: SubjectId,
+    chapter_id: Option<ChapterId>,
 ) -> sqlx::Result<Option<Quiz>> {
     sqlx::query_as!(
         Quiz,
@@ -54,12 +58,15 @@ pub async fn find_unfinished_quiz(
         SELECT
             id AS "id: QuizId",
             subject_id AS "subject_id: SubjectId",
+            chapter_id AS "chapter_id: ChapterId",
             questions AS "questions: Json<Vec<QuizQuestion>>"
         FROM quizzes
-        WHERE user_id = $1 AND subject_id = $2 AND state ->> 'status' = 'in_progress'
+        WHERE user_id = $1 AND subject_id = $2 AND chapter_id IS NOT DISTINCT FROM $3
+            AND state ->> 'status' = 'in_progress'
         "#,
         user_id.0,
         subject_id.0,
+        chapter_id.map(|id| id.0),
     )
     .fetch_optional(database)
     .await
@@ -76,6 +83,7 @@ pub async fn find_quiz(
         SELECT
             id AS "id: QuizId",
             subject_id AS "subject_id: SubjectId",
+            chapter_id AS "chapter_id: ChapterId",
             questions AS "questions: Json<Vec<QuizQuestion>>"
         FROM quizzes
         WHERE user_id = $1 AND id = $2
@@ -91,28 +99,31 @@ pub async fn insert_quiz_or_find_unfinished(
     database: &PgPool,
     user_id: UserId,
     subject_id: SubjectId,
+    chapter_id: Option<ChapterId>,
     questions: Vec<QuizQuestion>,
 ) -> sqlx::Result<Quiz> {
     let quiz = Quiz {
         id: QuizId(Uuid::now_v7()),
         subject_id,
+        chapter_id,
         questions: Json(questions),
     };
     sqlx::query!(
         r#"
-        INSERT INTO quizzes (id, user_id, subject_id, questions, state)
-        VALUES ($1, $2, $3, $4, $5)
+        INSERT INTO quizzes (id, user_id, subject_id, chapter_id, questions, state)
+        VALUES ($1, $2, $3, $4, $5, $6)
         ON CONFLICT DO NOTHING
         "#,
         quiz.id.0,
         user_id.0,
         subject_id.0,
+        chapter_id.map(|id| id.0),
         &quiz.questions as _,
         Json(QuizState::InProgress) as _,
     )
     .execute(database)
     .await?;
-    let unfinished_quiz = find_unfinished_quiz(database, user_id, subject_id).await?;
+    let unfinished_quiz = find_unfinished_quiz(database, user_id, subject_id, chapter_id).await?;
     Ok(unfinished_quiz.unwrap_or(quiz))
 }
 

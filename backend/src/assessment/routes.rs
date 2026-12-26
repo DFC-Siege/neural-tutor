@@ -14,8 +14,9 @@ use super::{
     reference_tests::{ReferenceTest, find_reference_tests},
 };
 use crate::{
-    accounts::authenticated_user::AuthenticatedUser,
+    accounts::{authenticated_user::AuthenticatedUser, user::UserId},
     knowledge_graph::subject::SubjectId,
+    learning::plan::chapter::ChapterId,
     server::{application_error::ApplicationResult, application_state::ApplicationState},
 };
 
@@ -34,6 +35,10 @@ struct AnswersRequest {
 pub fn assessment_routes() -> Router<ApplicationState> {
     Router::new()
         .route("/subjects/{subject_id}/quizzes", post(start_quiz))
+        .route(
+            "/subjects/{subject_id}/chapters/{chapter_id}/quizzes",
+            post(start_chapter_quiz),
+        )
         .route("/quizzes/{quiz_id}/answers", post(submit_answers))
 }
 
@@ -43,7 +48,25 @@ async fn start_quiz(
     Path(subject_id): Path<SubjectId>,
 ) -> ApplicationResult<Json<QuizForLearner>> {
     let user_id = authenticated_user.user_id;
-    let quiz = find_or_create_quiz(&state, user_id, subject_id).await?;
+    prepare_quiz(&state, user_id, subject_id, None).await
+}
+
+async fn start_chapter_quiz(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+    Path((subject_id, chapter_id)): Path<(SubjectId, ChapterId)>,
+) -> ApplicationResult<Json<QuizForLearner>> {
+    let user_id = authenticated_user.user_id;
+    prepare_quiz(&state, user_id, subject_id, Some(chapter_id)).await
+}
+
+async fn prepare_quiz(
+    state: &ApplicationState,
+    user_id: UserId,
+    subject_id: SubjectId,
+    chapter_id: Option<ChapterId>,
+) -> ApplicationResult<Json<QuizForLearner>> {
+    let quiz = find_or_create_quiz(state, user_id, subject_id, chapter_id).await?;
     let questions = quiz.questions.0.into_iter();
     Ok(Json(QuizForLearner {
         id: quiz.id,

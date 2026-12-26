@@ -1,4 +1,3 @@
-use tokio::join;
 use tracing::warn;
 
 use super::{
@@ -20,6 +19,12 @@ pub struct LookupTopic<'a> {
     pub title: &'a SubjectTitle,
     pub subject: Option<&'a Subject>,
     pub question: &'a str,
+    pub focus: LookupFocus<'a>,
+}
+
+pub enum LookupFocus<'a> {
+    Subject,
+    Chapter(&'a str),
 }
 
 pub async fn gather_passages(
@@ -31,6 +36,7 @@ pub async fn gather_passages(
         title,
         subject,
         question,
+        focus,
     } = topic;
     let mut source_ids: Vec<SourceId> = match subject {
         Some(subject) => find_sources_of_subject(&state.database, user_id, subject.id)
@@ -41,12 +47,17 @@ pub async fn gather_passages(
             .collect(),
         None => Vec::new(),
     };
-    if source_ids.is_empty() {
-        let (wikipedia_article, webpages) = join!(
-            find_wikipedia_source(state, user_id, title),
-            search_sources(state, user_id, title, SourcePurpose::Explanation),
-        );
-        source_ids.extend(wikipedia_article?);
+    let has_no_sources = source_ids.is_empty();
+    if has_no_sources {
+        source_ids.extend(find_wikipedia_source(state, user_id, title).await?);
+    }
+    let web_topic = match focus {
+        LookupFocus::Chapter(chapter_title) => Some(format!("{}: {chapter_title}", title.as_str())),
+        LookupFocus::Subject if has_no_sources => Some(title.as_str().to_owned()),
+        LookupFocus::Subject => None,
+    };
+    if let Some(web_topic) = web_topic {
+        let webpages = search_sources(state, user_id, &web_topic, SourcePurpose::Explanation).await;
         source_ids.extend(webpages.unwrap_or_else(|error| {
             warn!(%error, "continuing without web pages");
             Vec::new()
@@ -63,7 +74,7 @@ pub async fn gather_passages(
     .await
 }
 
-async fn find_wikipedia_source(
+pub async fn find_wikipedia_source(
     state: &ApplicationState,
     user_id: UserId,
     title: &SubjectTitle,

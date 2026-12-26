@@ -7,7 +7,7 @@ use crate::{
     accounts::user::UserId,
     knowledge_graph::subject::{SubjectId, find_subject_by_id},
     language_models::{language_model::LanguageModel, providers::LanguageModelPrompt},
-    learning::inquiry::find_inquiries_of_subject,
+    learning::{inquiry::find_inquiries_of_subject, plan::chapter::ChapterId},
     server::{
         application_error::{ApplicationError, ApplicationResult},
         application_state::ApplicationState,
@@ -18,18 +18,22 @@ pub async fn find_or_create_quiz(
     state: &ApplicationState,
     user_id: UserId,
     subject_id: SubjectId,
+    chapter_id: Option<ChapterId>,
 ) -> ApplicationResult<Quiz> {
     let database = &state.database;
-    if let Some(quiz) = find_unfinished_quiz(database, user_id, subject_id).await? {
+    if let Some(quiz) = find_unfinished_quiz(database, user_id, subject_id, chapter_id).await? {
         return Ok(quiz);
     }
     let subject = find_subject_by_id(database, user_id, subject_id)
         .await?
         .ok_or(ApplicationError::NotFound)?;
-    let inquiries = find_inquiries_of_subject(database, user_id, subject_id).await?;
+    let mut inquiries = find_inquiries_of_subject(database, user_id, subject_id).await?;
+    if chapter_id.is_some() {
+        inquiries.retain(|inquiry| inquiry.chapter_id == chapter_id);
+    }
     if inquiries.is_empty() {
         return Err(ApplicationError::InvalidInput(
-            "Explore this subject before taking a quiz",
+            "Read a lesson before taking a test",
         ));
     }
 
@@ -55,5 +59,8 @@ pub async fn find_or_create_quiz(
             "The language model did not write any usable questions".to_owned(),
         ));
     }
-    Ok(insert_quiz_or_find_unfinished(database, user_id, subject_id, questions).await?)
+    Ok(
+        insert_quiz_or_find_unfinished(database, user_id, subject_id, chapter_id, questions)
+            .await?,
+    )
 }

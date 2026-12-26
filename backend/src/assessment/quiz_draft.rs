@@ -8,7 +8,10 @@ use super::question::{MatchingPair, QuizQuestion};
 
 pub const QUIZ_INSTRUCTIONS: &str = "\
 You write a short test that checks whether a learner understands and can use what they studied. Ask \
-only about what the study material teaches. Write four to six questions in total, and choose the \
+only about what the study material teaches. Test understanding instead of memory: let the learner \
+apply an idea to a new situation, predict what happens, explain a reason or find a mistake. Ask for \
+a bare fact only when knowing it by heart is the skill itself, such as the words and characters of \
+a language. Write four to six questions in total, and choose the \
 kinds that suit the subject. Leave the lists of the other kinds empty.
 
 multiple_choice_questions: For telling similar ideas apart. Each has one correct_option and three \
@@ -28,7 +31,7 @@ three to six items in the right order.
 matchings: For linking terms to meanings, characters to sounds or people to work. Three to six \
 pairs, and every matching text belongs to one item only.
 
-open_questions: At most one, when the learner should explain a reason in their own words. The \
+open_questions: One or two, when the learner should explain a reason in their own words. The \
 expected_answer takes one or two sentences.
 
 Published example questions show the style and level of real tests on this subject. Write new \

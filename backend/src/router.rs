@@ -22,6 +22,7 @@ pub fn build_router(state: ApplicationState) -> Router {
         .merge(knowledge_graph::routes::knowledge_graph_routes())
         .merge(language_models::routes::language_model_routes())
         .merge(learning::routes::learning_routes())
+        .merge(learning::plan::routes::learning_plan_routes())
         .merge(learning::tutor_instructions::routes::tutor_instruction_routes())
         .merge(media::routes::media_routes())
         .merge(overview::routes::overview_routes())

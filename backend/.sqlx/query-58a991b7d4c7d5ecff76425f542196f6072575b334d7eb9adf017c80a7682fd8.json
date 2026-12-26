@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE chapters SET position = $4, title = $5, goal = $6, state = $7\n            WHERE user_id = $1 AND subject_id = $2 AND id = $3\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int4",
+        "Text",
+        "Text",
+        {
+          "Custom": {
+            "name": "chapter_state",
+            "kind": {
+              "Enum": [
+                "open",
+                "understood"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "58a991b7d4c7d5ecff76425f542196f6072575b334d7eb9adf017c80a7682fd8"
+}

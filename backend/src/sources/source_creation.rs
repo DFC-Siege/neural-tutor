@@ -60,7 +60,7 @@ pub async fn find_sources_on_the_web(
     subject: &Subject,
     purpose: SourcePurpose,
 ) -> ApplicationResult<Vec<SourceId>> {
-    let source_ids = search_sources(state, user_id, &subject.title, purpose).await?;
+    let source_ids = search_sources(state, user_id, subject.title.as_str(), purpose).await?;
     let mut database = state.database.acquire().await?;
     for &source_id in &source_ids {
         link_source_to_subject(&mut database, user_id, subject.id, source_id, purpose).await?;
