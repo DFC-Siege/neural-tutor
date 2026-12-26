@@ -2,7 +2,7 @@
 import cytoscape, { type Core, type LayoutOptions } from 'cytoscape'
 import fcose, { type FcoseLayoutOptions } from 'cytoscape-fcose'
 import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
-import { buildGraphElements } from './graph_elements'
+import { buildGraphElements, type GraphMarks } from './graph_elements'
 import { buildGraphStyles } from './graph_styles'
 import type { KnowledgeOverview } from './knowledge_overview'
 
@@ -10,13 +10,14 @@ cytoscape.use(fcose)
 
 const fittingPadding = 50
 const maximumFittingZoom = 1.3
+const wheelSensitivity = 1.6
 
-const props = defineProps<{ overview: KnowledgeOverview; selectedSubjectId: string | undefined }>()
-const emit = defineEmits<{ selectSubject: [subjectId: string] }>()
+const props = defineProps<{ overview: KnowledgeOverview; marks: GraphMarks }>()
+const emit = defineEmits<{ selectSubject: [subjectId: string]; toggleCategory: [categoryId: string] }>()
 
 const container = useTemplateRef('container')
 const colorScheme = window.matchMedia('(prefers-color-scheme: dark)')
-const resizeObserver = new ResizeObserver(adaptToContainerSize)
+const resizeObserver = new ResizeObserver(() => graph?.resize())
 let graph: Core | undefined
 
 onMounted(() => {
@@ -25,8 +26,12 @@ onMounted(() => {
     style: buildGraphStyles(),
     maxZoom: 2.5,
     minZoom: 0.1,
+    wheelSensitivity,
   })
   graph.on('tap', 'node.subject', (event) => emit('selectSubject', event.target.id()))
+  graph.on('tap', 'node.category', (event) => emit('toggleCategory', event.target.id()))
+  graph.on('mouseover', 'node', () => showCursor('pointer'))
+  graph.on('mouseout', 'node', () => showCursor('default'))
   colorScheme.addEventListener('change', applyColorScheme)
   showOverview()
   if (container.value !== null) {
@@ -40,8 +45,25 @@ onBeforeUnmount(() => {
   graph?.destroy()
 })
 
-watch(() => props.overview, showOverview)
-watch(() => props.selectedSubjectId, highlightSelectedSubject)
+watch(() => [props.overview, props.marks], showOverview)
+
+function showCursor(cursor: 'pointer' | 'default') {
+  if (container.value !== null) {
+    container.value.style.cursor = cursor
+  }
+}
+
+function focusSubject(subjectId: string) {
+  const node = graph?.getElementById(subjectId)
+  if (graph === undefined || node === undefined || node.empty()) {
+    return
+  }
+  graph.nodes('.selected').removeClass('selected')
+  node.addClass('selected')
+  graph.animate({ center: { eles: node }, zoom: maximumFittingZoom }, { duration: 300 })
+}
+
+defineExpose({ focusSubject })
 
 function applyColorScheme() {
   graph?.style(buildGraphStyles())
@@ -52,7 +74,7 @@ function showOverview() {
     return
   }
   graph.elements().remove()
-  graph.add(buildGraphElements(props.overview))
+  graph.add(buildGraphElements(props.overview, props.marks))
   const layout = {
     name: 'fcose',
     animate: false,
@@ -62,7 +84,6 @@ function showOverview() {
   } satisfies FcoseLayoutOptions
   graph.layout(layout as LayoutOptions).run()
   fitGraph()
-  highlightSelectedSubject()
 }
 
 function fitGraph() {
@@ -75,31 +96,8 @@ function fitGraph() {
     graph.center()
   }
 }
-
-function adaptToContainerSize() {
-  if (graph === undefined) {
-    return
-  }
-  graph.resize()
-  const selectedNode = graph.nodes('.selected').first()
-  if (selectedNode.empty()) {
-    return
-  }
-  const { x, y } = selectedNode.renderedPosition()
-  const isVisible = x >= 0 && x <= graph.width() && y >= 0 && y <= graph.height()
-  if (!isVisible) {
-    graph.center(selectedNode)
-  }
-}
-
-function highlightSelectedSubject() {
-  graph?.nodes('.selected').removeClass('selected')
-  if (props.selectedSubjectId !== undefined) {
-    graph?.getElementById(props.selectedSubjectId).addClass('selected')
-  }
-}
 </script>
 
 <template>
-  <div ref="container" class="min-w-0 flex-1" role="img" aria-label="Graph of your subjects"></div>
+  <div ref="container" class="h-full w-full" role="img" aria-label="Graph of your subjects"></div>
 </template>

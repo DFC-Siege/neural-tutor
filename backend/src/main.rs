@@ -1,8 +1,12 @@
 use anyhow::Context;
 use clap::Parser;
 use graph_learning::{
-    router::build_router,
-    server::{application_state::ApplicationState, configuration::Configuration},
+    administration::command::create_administrator,
+    router::{build_administration_router, build_router},
+    server::{
+        application_state::ApplicationState,
+        configuration::{Command, Configuration},
+    },
 };
 use sqlx::PgPool;
 use tokio::net::TcpListener;
@@ -22,13 +26,25 @@ async fn main() -> anyhow::Result<()> {
         .await
         .context("could not migrate the database")?;
 
-    let listener = TcpListener::bind(configuration.listen_address).await?;
-    info!(address = %configuration.listen_address, "listening");
+    if let Some(Command::CreateAdministrator { email }) = configuration.command {
+        return create_administrator(&database, email).await;
+    }
 
-    let router = build_router(ApplicationState::new(database, configuration));
-    axum::serve(listener, router)
-        .with_graceful_shutdown(wait_for_shutdown_signal())
-        .await?;
+    let listener = TcpListener::bind(configuration.listen_address).await?;
+    let administration_listener =
+        TcpListener::bind(configuration.administration_listen_address).await?;
+    info!(
+        application = %configuration.listen_address,
+        administration = %configuration.administration_listen_address,
+        "listening",
+    );
+
+    let state = ApplicationState::new(database, configuration);
+    let application = axum::serve(listener, build_router(state.clone()))
+        .with_graceful_shutdown(wait_for_shutdown_signal());
+    let administration = axum::serve(administration_listener, build_administration_router(state))
+        .with_graceful_shutdown(wait_for_shutdown_signal());
+    tokio::try_join!(application, administration)?;
     Ok(())
 }
 

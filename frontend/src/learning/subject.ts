@@ -12,19 +12,19 @@ export function loadSubject(subjectId: string) {
   return sendRequest<SubjectDetails>('GET', `/subjects/${subjectId}`)
 }
 
-export function introduceSubject(title: string) {
-  return sendRequest<{ subject_id: string }>('POST', '/subjects', { title })
+export function introduceSubject(title: string, cancellation: AbortSignal) {
+  return sendRequest<{ subject_id: string }>('POST', '/subjects', { title }, cancellation)
 }
 
 export function askAboutSubject(
   subjectId: string,
   question: string,
   parentInquiryId: string | null,
+  cancellation: AbortSignal,
 ) {
-  return sendRequest<{ inquiry_id: string }>('POST', `/subjects/${subjectId}/inquiries`, {
-    question,
-    parent_inquiry_id: parentInquiryId,
-  })
+  const inquiry = { question, parent_inquiry_id: parentInquiryId }
+  const path = `/subjects/${subjectId}/inquiries`
+  return sendRequest<{ inquiry_id: string }>('POST', path, inquiry, cancellation)
 }
 
 export function deleteSubject(subjectId: string) {

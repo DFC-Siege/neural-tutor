@@ -1,4 +1,5 @@
 mod accounts;
+mod administration;
 mod annotations;
 mod assessment;
 mod language_models;

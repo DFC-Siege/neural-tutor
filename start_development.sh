@@ -45,6 +45,7 @@ trap 'kill $(jobs -p) 2>/dev/null' EXIT
 backend_process_id=$!
 (cd frontend && exec npm run dev) &
 frontend_process_id=$!
+(cd frontend && exec npm run dev:administration) &
 
 while kill -0 "$backend_process_id" 2>/dev/null && kill -0 "$frontend_process_id" 2>/dev/null; do
   sleep 1

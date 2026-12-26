@@ -3,6 +3,8 @@ pub mod access_token_routes;
 pub mod authenticated_user;
 pub mod credentials;
 pub mod password;
+pub mod registration;
 pub mod routes;
 pub mod session;
+pub mod session_cookie;
 pub mod user;

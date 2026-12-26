@@ -1,4 +1,5 @@
 pub mod accounts;
+pub mod administration;
 pub mod annotations;
 pub mod assessment;
 pub mod knowledge_graph;

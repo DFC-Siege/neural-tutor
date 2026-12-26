@@ -19,11 +19,14 @@ export async function sendRequest<ResponseBody>(
   method: HttpMethod,
   path: string,
   body?: unknown,
+  cancellation?: AbortSignal,
 ): Promise<ResponseBody> {
   const response = await fetch(`/api${path}`, {
     method,
-    headers: { 'Content-Type': 'application/json' },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    ...(body instanceof Blob
+      ? { body }
+      : { headers: { 'Content-Type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }),
+    ...(cancellation === undefined ? {} : { signal: cancellation }),
   })
   if (response.status === 401) {
     handleUnauthorizedResponse()
@@ -31,10 +34,8 @@ export async function sendRequest<ResponseBody>(
   if (!response.ok) {
     throw new ServerError(response.status, await readErrorMessage(response))
   }
-  if (response.status === 204) {
-    return undefined as ResponseBody
-  }
-  return response.json()
+  const responseText = await response.text()
+  return (responseText === '' ? undefined : JSON.parse(responseText)) as ResponseBody
 }
 
 export function describeError(error: unknown): string {

@@ -19,6 +19,8 @@ pub enum ApplicationError {
     IncorrectCredentials,
     #[error("An account with this email already exists")]
     EmailAlreadyRegistered,
+    #[error("New accounts can only be created by an administrator")]
+    RegistrationClosed,
     #[error("This could not be found")]
     NotFound,
     #[error("Connect a language model in the settings first")]
@@ -37,6 +39,7 @@ impl ApplicationError {
             Self::InvalidInput(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::NotLoggedIn | Self::IncorrectCredentials => StatusCode::UNAUTHORIZED,
             Self::EmailAlreadyRegistered | Self::LanguageModelNotConnected => StatusCode::CONFLICT,
+            Self::RegistrationClosed => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::LanguageModelFailed(_) => StatusCode::BAD_GATEWAY,
             Self::Database(_) | Self::Unexpected(_) => StatusCode::INTERNAL_SERVER_ERROR,

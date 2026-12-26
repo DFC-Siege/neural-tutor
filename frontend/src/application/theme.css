@@ -9,22 +9,24 @@
   --color-accent: #2f6b4a;
   --color-on-accent: #ffffff;
   --color-error: #a83226;
+  --color-highlight: #8a5c00;
 
   --radius-control: 0.375rem;
 
   --spacing: 0.25rem;
-  --spacing-control-x: 0.75rem;
-  --spacing-control-y: 0.375rem;
-  --spacing-control-height: 2.5rem;
-  --spacing-bar-x: 1rem;
-  --spacing-bar-y: 0.75rem;
-  --spacing-content: 1.25rem;
+  --spacing-control-x: calc(var(--spacing) * 3);
+  --spacing-control-y: calc(var(--spacing) * 1.5);
+  --spacing-control-height: calc(var(--spacing) * 10);
+  --spacing-bar-x: calc(var(--spacing) * 4);
+  --spacing-bar-y: calc(var(--spacing) * 3);
+  --spacing-content: calc(var(--spacing) * 5);
   --spacing-form-top: 12vh;
-  --spacing-inquiry-indentation: 0.9rem;
+  --spacing-inquiry-indentation: calc(var(--spacing) * 3.6);
 
   --container-form: 26rem;
-  --container-panel: 32rem;
-  --container-panel-share: 45%;
+  --container-reading: 46rem;
+  --container-sidebar: 22rem;
+  --container-preset: 13rem;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -37,5 +39,6 @@
     --color-accent: #7cc49b;
     --color-on-accent: #10180f;
     --color-error: #f0988c;
+    --color-highlight: #e8c16a;
   }
 }

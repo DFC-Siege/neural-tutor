@@ -1,6 +1,6 @@
 import type { StylesheetJson } from 'cytoscape'
 
-function readColor(name: string): string {
+export function readColor(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 }
 
@@ -8,6 +8,7 @@ export function buildGraphStyles(): StylesheetJson {
   const accentColor = readColor('--color-accent')
   const textColor = readColor('--color-content')
   const mutedColor = readColor('--color-muted')
+  const highlightColor = readColor('--color-highlight')
   const surfaceColor = readColor('--color-surface')
 
   return [
@@ -42,6 +43,10 @@ export function buildGraphStyles(): StylesheetJson {
       style: { 'underlay-color': accentColor, 'underlay-opacity': 0.3, 'underlay-padding': 9 },
     },
     {
+      selector: 'node.bookmarked',
+      style: { color: highlightColor, 'border-color': highlightColor, 'border-width': 4 },
+    },
+    {
       selector: 'node.category',
       style: {
         label: 'data(label)',
@@ -56,6 +61,18 @@ export function buildGraphStyles(): StylesheetJson {
         'border-width': 1,
         'border-color': mutedColor,
         'border-opacity': 0.3,
+        'text-events': 'yes',
+      },
+    },
+    {
+      selector: 'node.collapsed',
+      style: {
+        'text-valign': 'center',
+        'text-margin-y': 0,
+        color: textColor,
+        width: 'label',
+        height: 'label',
+        'background-opacity': 0.2,
       },
     },
     {

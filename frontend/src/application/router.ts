@@ -1,21 +1,23 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { accountState, loadAccount } from '../accounts/account'
+import { accountState, loadAccount, showLoginPage } from '../accounts/account'
 import AccountPage from '../accounts/AccountPage.vue'
-import LanguageModelPage from '../language_models/LanguageModelPage.vue'
+import BookmarksPage from '../annotations/BookmarksPage.vue'
+import HomePage from '../overview/HomePage.vue'
+import SubjectPage from '../learning/SubjectPage.vue'
 import { onUnauthorizedResponse } from '../server/request'
-import KnowledgeGraphPage from '../learning/KnowledgeGraphPage.vue'
+import SettingsPage from '../settings/SettingsPage.vue'
+import PracticePage from '../vocabulary/PracticePage.vue'
 
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/account', name: 'account', component: AccountPage },
-    { path: '/language-model', name: 'language_model', component: LanguageModelPage },
-    {
-      path: '/:subjectId?',
-      name: 'knowledge_graph',
-      component: KnowledgeGraphPage,
-      props: true,
-    },
+    { path: '/', name: 'home', component: HomePage },
+    { path: '/subjects/:subjectId', name: 'subject', component: SubjectPage, props: true },
+    { path: '/bookmarks', name: 'bookmarks', component: BookmarksPage },
+    { path: '/practice', name: 'practice', component: PracticePage },
+    { path: '/settings', name: 'settings', component: SettingsPage },
+    { path: '/:unknownPath(.*)', redirect: { name: 'home' } },
   ],
 })
 
@@ -28,14 +30,13 @@ router.beforeEach(async (destination) => {
     return { name: 'account' }
   }
   if (isLoggedIn && destination.name === 'account') {
-    return { name: 'knowledge_graph' }
+    return { name: 'home' }
   }
   return true
 })
 
 onUnauthorizedResponse(() => {
   if (accountState.value.status === 'logged_in') {
-    accountState.value = { status: 'logged_out' }
-    router.push({ name: 'account' })
+    showLoginPage()
   }
 })

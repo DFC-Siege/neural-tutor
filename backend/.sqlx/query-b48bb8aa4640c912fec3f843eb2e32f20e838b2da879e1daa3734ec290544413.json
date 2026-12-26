@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT policy AS \"policy: RegistrationPolicy\" FROM registration_settings",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "policy: RegistrationPolicy",
+        "type_info": {
+          "Custom": {
+            "name": "registration_policy",
+            "kind": {
+              "Enum": [
+                "open",
+                "closed"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "registration_settings",
+            "name": "policy"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b48bb8aa4640c912fec3f843eb2e32f20e838b2da879e1daa3734ec290544413"
+}

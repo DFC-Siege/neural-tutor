@@ -36,5 +36,15 @@ export async function logIn(credentials: Credentials) {
 
 export async function logOut() {
   await sendRequest<void>('DELETE', '/session')
-  accountState.value = { status: 'logged_out' }
+  showLoginPage()
+}
+
+export function showLoginPage() {
+  window.location.assign('/account')
+}
+
+export type RegistrationPolicy = 'open' | 'closed'
+
+export async function loadRegistrationPolicy() {
+  return (await sendRequest<{ policy: RegistrationPolicy }>('GET', '/registration')).policy
 }

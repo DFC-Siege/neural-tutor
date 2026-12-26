@@ -4,10 +4,8 @@ use axum::{
     http::StatusCode,
     routing::{get, post},
 };
-use axum_extra::extract::{
-    CookieJar,
-    cookie::{Cookie, SameSite},
-};
+use axum_extra::extract::{CookieJar, cookie::Cookie};
+use serde::Serialize;
 
 use super::{
     authenticated_user::{AuthenticatedUser, SESSION_COOKIE_NAME},
@@ -15,19 +13,33 @@ use super::{
     password::{
         PasswordVerification, hash_password, simulate_password_verification, verify_password,
     },
-    session::{SESSION_DURATION, SessionToken, create_session, delete_session},
+    registration::{RegistrationPolicy, find_registration_policy},
+    session::{SessionToken, create_session, delete_session},
+    session_cookie::create_session_cookie,
     user::{User, UserInsertion, find_user_by_id, find_user_with_password_by_email, insert_user},
 };
 use crate::server::{
     application_error::{ApplicationError, ApplicationResult},
     application_state::ApplicationState,
-    configuration::SessionCookieSecurity,
 };
 
 pub fn account_routes() -> Router<ApplicationState> {
     Router::new()
+        .route("/registration", get(show_registration))
         .route("/account", get(show_account).post(register))
         .route("/session", post(log_in).delete(log_out))
+}
+
+#[derive(Serialize)]
+struct RegistrationStatus {
+    policy: RegistrationPolicy,
+}
+
+async fn show_registration(
+    State(state): State<ApplicationState>,
+) -> ApplicationResult<Json<RegistrationStatus>> {
+    let policy = find_registration_policy(&state.database).await?;
+    Ok(Json(RegistrationStatus { policy }))
 }
 
 async fn show_account(
@@ -45,6 +57,9 @@ async fn register(
     cookies: CookieJar,
     Json(request): Json<CredentialsRequest>,
 ) -> ApplicationResult<(StatusCode, CookieJar, Json<User>)> {
+    if find_registration_policy(&state.database).await? == RegistrationPolicy::Closed {
+        return Err(ApplicationError::RegistrationClosed);
+    }
     let credentials = Credentials::try_from(request)?;
     let password_hash = hash_password(credentials.password).await?;
     match insert_user(&state.database, &credentials.email, &password_hash).await? {
@@ -95,13 +110,6 @@ async fn start_session(
     user: &User,
 ) -> ApplicationResult<CookieJar> {
     let token = create_session(&state.database, user.id).await?;
-    let is_https_only =
-        state.configuration.session_cookie_security == SessionCookieSecurity::HttpsOnly;
-    let cookie = Cookie::build((SESSION_COOKIE_NAME, token.as_str().to_owned()))
-        .path("/")
-        .http_only(true)
-        .same_site(SameSite::Strict)
-        .secure(is_https_only)
-        .max_age(SESSION_DURATION);
-    Ok(cookies.add(cookie))
+    let security = state.configuration.session_cookie_security;
+    Ok(cookies.add(create_session_cookie(SESSION_COOKIE_NAME, &token, security)))
 }

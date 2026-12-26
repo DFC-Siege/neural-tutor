@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use axum::Router;
 use tower_http::{
     services::{ServeDir, ServeFile},
@@ -5,17 +7,13 @@ use tower_http::{
 };
 
 use crate::{
-    accounts, annotations, assessment, knowledge_graph, language_models, learning, mcp, media,
-    overview,
+    accounts, administration, annotations, assessment, knowledge_graph, language_models, learning,
+    mcp, media, overview,
     server::{application_error::ApplicationError, application_state::ApplicationState},
     sources, vocabulary,
 };
 
 pub fn build_router(state: ApplicationState) -> Router {
-    let frontend_directory = &state.configuration.frontend_directory;
-    let frontend = ServeDir::new(frontend_directory)
-        .fallback(ServeFile::new(frontend_directory.join("index.html")));
-
     let api = Router::new()
         .merge(accounts::routes::account_routes())
         .merge(accounts::access_token_routes::access_token_routes())
@@ -31,10 +29,29 @@ pub fn build_router(state: ApplicationState) -> Router {
         .merge(vocabulary::routes::vocabulary_routes())
         .fallback(async || ApplicationError::NotFound);
 
+    let frontend = serve_frontend(&state.configuration.frontend_directory);
     Router::new()
         .nest("/api", api)
         .merge(mcp::routes::mcp_routes(&state))
         .fallback_service(frontend)
         .layer(TraceLayer::new_for_http())
         .with_state(state)
+}
+
+pub fn build_administration_router(state: ApplicationState) -> Router {
+    let api = Router::new()
+        .merge(administration::routes::administration_routes())
+        .merge(administration::session_routes::administrator_session_routes())
+        .fallback(async || ApplicationError::NotFound);
+
+    let frontend = serve_frontend(&state.configuration.administration_frontend_directory);
+    Router::new()
+        .nest("/api", api)
+        .fallback_service(frontend)
+        .layer(TraceLayer::new_for_http())
+        .with_state(state)
+}
+
+fn serve_frontend(directory: &Path) -> ServeDir<ServeFile> {
+    ServeDir::new(directory).fallback(ServeFile::new(directory.join("index.html")))
 }

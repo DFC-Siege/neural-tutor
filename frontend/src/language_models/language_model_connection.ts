@@ -1,3 +1,4 @@
+import { ref } from 'vue'
 import { sendRequest } from '../server/request'
 
 export type LanguageModelProvider = 'anthropic' | 'ollama' | 'open_ai_compatible'
@@ -28,10 +29,38 @@ export type LanguageModelConnectionSummary =
       api_key_status: ApiKeyStatus
     }
 
-export function loadLanguageModelConnection() {
-  return sendRequest<LanguageModelConnectionSummary | null>('GET', '/language-model-connection')
+export type IdentifiedConnection = LanguageModelConnectionSummary & { id: string }
+
+export type LanguageModels = { connections: IdentifiedConnection[]; selected_id: string | null }
+
+export const providerNames: Record<LanguageModelProvider, string> = {
+  anthropic: 'Anthropic',
+  ollama: 'Local model (Ollama)',
+  open_ai_compatible: 'OpenAI compatible (OpenAI, OpenRouter…)',
 }
 
-export function saveLanguageModelConnection(connection: LanguageModelConnection) {
-  return sendRequest<void>('PUT', '/language-model-connection', connection)
+export const languageModels = ref<LanguageModels>()
+
+export async function reloadLanguageModels() {
+  languageModels.value = await sendRequest<LanguageModels>('GET', '/language-models')
+}
+
+export async function addLanguageModel(connection: LanguageModelConnection) {
+  await sendRequest<void>('POST', '/language-models', connection)
+  await reloadLanguageModels()
+}
+
+export async function changeLanguageModel(id: string, connection: LanguageModelConnection) {
+  await sendRequest<void>('PUT', `/language-models/${id}`, connection)
+  await reloadLanguageModels()
+}
+
+export async function selectLanguageModel(id: string) {
+  await sendRequest<void>('PUT', `/language-models/${id}/selection`)
+  await reloadLanguageModels()
+}
+
+export async function deleteLanguageModel(id: string) {
+  await sendRequest<void>('DELETE', `/language-models/${id}`)
+  await reloadLanguageModels()
 }

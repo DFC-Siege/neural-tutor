@@ -23,9 +23,11 @@ services:
       DATABASE_URL: postgres://graph_learning:${DATABASE_PASSWORD}@database:5432/graph_learning
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY in .env}
       LANGUAGE_MODEL_NETWORK_ACCESS: ${LANGUAGE_MODEL_NETWORK_ACCESS:-public-only}
+      AUTOMATIC_SOURCES: ${AUTOMATIC_SOURCES:-wikipedia}
       SESSION_COOKIE_SECURITY: ${SESSION_COOKIE_SECURITY:-https-only}
     ports:
       - "127.0.0.1:3000:3000"
+      - "127.0.0.1:3001:3001"
     depends_on:
       database:
         condition: service_healthy

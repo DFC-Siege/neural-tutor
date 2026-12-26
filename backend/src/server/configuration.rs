@@ -1,11 +1,14 @@
 use std::{net::SocketAddr, path::PathBuf};
 
-use clap::{Parser, ValueEnum};
+use clap::{Parser, Subcommand, ValueEnum};
 
 use super::encryption::EncryptionKey;
 
 #[derive(Clone, Parser)]
 pub struct Configuration {
+    #[command(subcommand)]
+    pub command: Option<Command>,
+
     #[arg(long, env, hide_env_values = true)]
     pub database_url: String,
 
@@ -14,6 +17,12 @@ pub struct Configuration {
 
     #[arg(long, env, default_value = "127.0.0.1:3000")]
     pub listen_address: SocketAddr,
+
+    #[arg(long, env, default_value = "127.0.0.1:3001")]
+    pub administration_listen_address: SocketAddr,
+
+    #[arg(long, env, default_value = "../frontend/dist-administration")]
+    pub administration_frontend_directory: PathBuf,
 
     #[arg(long, env, default_value = "../frontend/dist")]
     pub frontend_directory: PathBuf,
@@ -29,6 +38,11 @@ pub struct Configuration {
 
     #[arg(long, env, default_value = "en")]
     pub wikipedia_language: String,
+}
+
+#[derive(Clone, Subcommand)]
+pub enum Command {
+    CreateAdministrator { email: String },
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]

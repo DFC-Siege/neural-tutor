@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT administrators.id AS \"id: AdministratorId\", administrators.email\n        FROM administrators\n        JOIN administrator_sessions AS sessions ON sessions.administrator_id = administrators.id\n        WHERE sessions.token_hash = $1 AND sessions.expires_at > now()\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: AdministratorId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "administrators",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "email",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "administrators",
+            "name": "email"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "ce8c8f540e24a0603daabf8dd8f4731ebe247c7b714c87eadd4f2311d2408fdd"
+}

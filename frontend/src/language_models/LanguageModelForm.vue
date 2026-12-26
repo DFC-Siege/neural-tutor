@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, ref } from 'vue'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import { useServerAction } from '../server/server_action'
 import {
-  loadLanguageModelConnection,
-  saveLanguageModelConnection,
+  addLanguageModel,
+  changeLanguageModel,
+  providerNames,
+  type IdentifiedConnection,
   type LanguageModelConnection,
   type LanguageModelConnectionSummary,
   type LanguageModelProvider,
@@ -21,17 +22,18 @@ const suggestions: Record<LanguageModelProvider, ConnectionSuggestion> = {
   open_ai_compatible: { modelName: '', baseUrl: 'https://openrouter.ai/api/v1' },
 }
 
-const router = useRouter()
+const props = defineProps<{ savedConnection: IdentifiedConnection | null }>()
+const emit = defineEmits<{ close: [] }>()
+
 const { state, runAction } = useServerAction()
 const provider = ref<LanguageModelProvider>('anthropic')
 const baseUrl = ref(suggestions.anthropic.baseUrl)
 const modelName = ref(suggestions.anthropic.modelName)
 const apiKey = ref('')
 const savedApiKeyAction = ref<OptionalApiKeyChange['action']>('keep')
-const savedConnection = ref<LanguageModelConnectionSummary | null>(null)
 
 const hasSavedApiKey = computed(() => {
-  const saved = savedConnection.value
+  const saved = props.savedConnection
   if (saved?.provider === 'open_ai_compatible') {
     return (
       provider.value === 'open_ai_compatible' &&
@@ -45,8 +47,8 @@ const hasSavedApiKey = computed(() => {
 function prepareSelectedProvider() {
   apiKey.value = ''
   savedApiKeyAction.value = 'keep'
-  if (savedConnection.value?.provider === provider.value) {
-    showConnection(savedConnection.value)
+  if (props.savedConnection?.provider === provider.value) {
+    showConnection(props.savedConnection)
   } else {
     modelName.value = suggestions[provider.value].modelName
     baseUrl.value = suggestions[provider.value].baseUrl
@@ -61,15 +63,9 @@ function showConnection(connection: LanguageModelConnectionSummary) {
   }
 }
 
-onMounted(() =>
-  runAction(async () => {
-    const connection = await loadLanguageModelConnection()
-    savedConnection.value = connection
-    if (connection !== null) {
-      showConnection(connection)
-    }
-  }),
-)
+if (props.savedConnection !== null) {
+  showConnection(props.savedConnection)
+}
 
 function buildRequiredApiKeyChange(): RequiredApiKeyChange {
   return hasSavedApiKey.value && savedApiKeyAction.value === 'keep'
@@ -106,60 +102,67 @@ function buildConnection(): LanguageModelConnection {
 
 function submit() {
   return runAction(async () => {
-    await saveLanguageModelConnection(buildConnection())
-    await router.push({ name: 'knowledge_graph' })
+    if (props.savedConnection === null) {
+      await addLanguageModel(buildConnection())
+    } else {
+      await changeLanguageModel(props.savedConnection.id, buildConnection())
+    }
+    emit('close')
   })
 }
 </script>
 
 <template>
-  <main class="form-page">
-    <h1 class="page-title">Your language model</h1>
-    <p class="my-4">Your key is stored encrypted and is never shown again.</p>
-    <form class="grid gap-4" @submit.prevent="submit">
-      <label class="field-label">
-        Provider
-        <select class="text-field" v-model="provider" @change="prepareSelectedProvider">
-          <option value="anthropic">Anthropic</option>
-          <option value="ollama">Local model (Ollama)</option>
-          <option value="open_ai_compatible">OpenAI compatible (OpenAI, OpenRouter…)</option>
-        </select>
-      </label>
-      <label v-if="provider !== 'anthropic'" class="field-label">
-        Address
-        <input class="text-field" v-model="baseUrl" type="url" required />
-      </label>
-      <label class="field-label">
-        Model
-        <input class="text-field" v-model="modelName" required />
-      </label>
-      <label v-if="hasSavedApiKey" class="field-label">
-        Saved API key
-        <select class="text-field" v-model="savedApiKeyAction">
-          <option value="keep">Keep</option>
-          <option value="replace">Replace</option>
-          <option v-if="provider === 'open_ai_compatible'" value="remove">Remove</option>
-        </select>
-      </label>
-      <label
-        v-if="provider !== 'ollama' && (!hasSavedApiKey || savedApiKeyAction === 'replace')"
-        class="field-label"
-      >
-        API key
-        <input
-          class="text-field"
-          v-model="apiKey"
-          type="password"
-          autocomplete="off"
-          :required="hasSavedApiKey || provider === 'anthropic'"
-        />
-        <small v-if="!hasSavedApiKey && provider === 'open_ai_compatible'" class="text-muted">
-          Leave empty when the server needs no key
-        </small>
-      </label>
-      <button type="submit" class="primary-button" :disabled="state.status === 'running'">Save</button>
-      <RouterLink class="text-link" :to="{ name: 'knowledge_graph' }">Back to the graph</RouterLink>
-      <ActionFeedback :state="state" running-message="One moment…" />
-    </form>
-  </main>
+  <form class="grid max-w-form gap-4" @submit.prevent="submit">
+    <label class="field-label">
+      Provider
+      <select class="text-field" v-model="provider" @change="prepareSelectedProvider">
+        <option v-for="(name, value) in providerNames" :key="value" :value="value">
+          {{ name }}
+        </option>
+      </select>
+    </label>
+    <label v-if="provider !== 'anthropic'" class="field-label">
+      Address
+      <input class="text-field" v-model="baseUrl" type="url" required />
+    </label>
+    <label class="field-label">
+      Model
+      <input class="text-field" v-model="modelName" required />
+    </label>
+    <label v-if="hasSavedApiKey" class="field-label">
+      Saved API key
+      <select class="text-field" v-model="savedApiKeyAction">
+        <option value="keep">Keep</option>
+        <option value="replace">Replace</option>
+        <option v-if="provider === 'open_ai_compatible'" value="remove">Remove</option>
+      </select>
+    </label>
+    <label
+      v-if="provider !== 'ollama' && (!hasSavedApiKey || savedApiKeyAction === 'replace')"
+      class="field-label"
+    >
+      API key
+      <input
+        class="text-field"
+        v-model="apiKey"
+        type="password"
+        autocomplete="off"
+        :required="hasSavedApiKey || provider === 'anthropic'"
+      />
+      <small v-if="!hasSavedApiKey && provider === 'open_ai_compatible'" class="text-muted">
+        Leave empty when the server needs no key
+      </small>
+    </label>
+    <small v-if="provider !== 'ollama'" class="text-muted">
+      Your key is stored encrypted and is never shown again.
+    </small>
+    <div class="flex gap-2">
+      <button type="submit" class="primary-button" :disabled="state.status === 'running'">
+        Save
+      </button>
+      <button type="button" class="button" @click="emit('close')">Close</button>
+    </div>
+    <ActionFeedback :state="state" running-message="One moment…" />
+  </form>
 </template>

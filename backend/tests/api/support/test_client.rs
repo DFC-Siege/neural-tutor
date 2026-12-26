@@ -5,7 +5,7 @@ use axum::{
 };
 use clap::Parser;
 use graph_learning::{
-    router::build_router,
+    router::{build_administration_router, build_router},
     server::{application_state::ApplicationState, configuration::Configuration},
 };
 use http_body_util::BodyExt;
@@ -25,6 +25,23 @@ pub struct TestResponse {
 
 impl TestClient {
     pub fn new(database: PgPool, network_access: &str) -> Self {
+        let state = Self::create_state(database, network_access);
+        Self::with_router(build_router(state))
+    }
+
+    pub fn for_administration(database: PgPool) -> Self {
+        let state = Self::create_state(database, "unrestricted");
+        Self::with_router(build_administration_router(state))
+    }
+
+    fn with_router(router: Router) -> Self {
+        Self {
+            router,
+            session_cookie: None,
+        }
+    }
+
+    fn create_state(database: PgPool, network_access: &str) -> ApplicationState {
         let encryption_key = "ab".repeat(32);
         let configuration = Configuration::parse_from([
             "graph_learning",
@@ -33,10 +50,7 @@ impl TestClient {
             "--automatic-sources=disabled",
             &format!("--language-model-network-access={network_access}"),
         ]);
-        Self {
-            router: build_router(ApplicationState::new(database, configuration)),
-            session_cookie: None,
-        }
+        ApplicationState::new(database, configuration)
     }
 
     pub async fn registered(database: PgPool, email: &str) -> Self {

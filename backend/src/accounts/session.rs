@@ -21,7 +21,7 @@ impl SessionToken {
         &self.0
     }
 
-    fn calculate_hash(&self) -> Vec<u8> {
+    pub fn calculate_hash(&self) -> Vec<u8> {
         Sha256::digest(&self.0).to_vec()
     }
 }

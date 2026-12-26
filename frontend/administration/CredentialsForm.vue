@@ -1,0 +1,43 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import type { ActionOutcome } from '../src/server/server_action'
+import type { Credentials } from './administration'
+
+const props = defineProps<{
+  submitLabel: string
+  passwordAutocomplete: 'current-password' | 'new-password'
+  submit: (credentials: Credentials) => Promise<ActionOutcome>
+}>()
+
+const email = ref('')
+const password = ref('')
+
+async function submitCredentials() {
+  const outcome = await props.submit({ email: email.value, password: password.value })
+  if (outcome === 'succeeded') {
+    email.value = ''
+    password.value = ''
+  }
+}
+</script>
+
+<template>
+  <form class="grid max-w-form gap-3" @submit.prevent="submitCredentials">
+    <label class="field-label">
+      Email
+      <input v-model="email" type="email" class="text-field" autocomplete="off" required />
+    </label>
+    <label class="field-label">
+      Password
+      <input
+        v-model="password"
+        type="password"
+        class="text-field"
+        minlength="12"
+        :autocomplete="passwordAutocomplete"
+        required
+      />
+    </label>
+    <button type="submit" class="primary-button justify-self-start">{{ submitLabel }}</button>
+  </form>
+</template>

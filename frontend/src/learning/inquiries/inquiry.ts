@@ -1,3 +1,5 @@
+import type { Citation } from '../../sources/source'
+
 export const WHY_QUESTION = 'Why is that?'
 
 export type InquiryDepth =
@@ -13,4 +15,5 @@ export type Inquiry = {
   question: string
   explanation: string
   depth: InquiryDepth
+  citations: Citation[]
 }

@@ -1,0 +1,56 @@
+import { expect, test } from 'vitest'
+import type {
+  KnowledgeOverview,
+  SubjectOverview,
+  SubjectProgress,
+} from '../knowledge_graph/knowledge_overview'
+import { buildSubjectTree, findDueSubjects } from './subject_tree'
+
+function createSubject(
+  title: string,
+  categoryId: string | null,
+  progress: SubjectProgress = { status: 'discovered' },
+): SubjectOverview {
+  return { id: title, title, summary: '', category_id: categoryId, progress }
+}
+
+function createReviewedProgress(nextReviewAt: string): SubjectProgress {
+  return {
+    status: 'explored',
+    inquiry_count: 1,
+    mastery: { level: 'learning', next_review_at: nextReviewAt },
+  }
+}
+
+const overview: KnowledgeOverview = {
+  subjects: [
+    createSubject('Heat', 'physics', createReviewedProgress('2026-01-01T00:00:00Z')),
+    createSubject('Entropy', 'physics', createReviewedProgress('2026-03-01T00:00:00Z')),
+    createSubject('Painting', null),
+  ],
+  connections: [],
+  categories: [
+    { id: 'science', parent_category_id: null, name: 'Science' },
+    { id: 'physics', parent_category_id: 'science', name: 'Physics' },
+    { id: 'empty', parent_category_id: null, name: 'Empty' },
+  ],
+}
+
+test('subjects are sorted into nested categories without empty ones', () => {
+  const tree = buildSubjectTree(overview, '')
+  expect(tree.subjects.map(({ title }) => title)).toEqual(['Painting'])
+  expect(tree.branches.map(({ category }) => category.name)).toEqual(['Science'])
+  const physics = tree.branches[0]?.branches[0]
+  expect(physics?.subjects.map(({ title }) => title)).toEqual(['Entropy', 'Heat'])
+})
+
+test('searching keeps only matching subjects and their categories', () => {
+  const tree = buildSubjectTree(overview, 'paint')
+  expect(tree.branches).toEqual([])
+  expect(tree.subjects).toHaveLength(1)
+})
+
+test('subjects are due once their review date has passed', () => {
+  const dueSubjects = findDueSubjects(overview, new Date('2026-02-01T00:00:00Z'))
+  expect(dueSubjects.map(({ title }) => title)).toEqual(['Heat'])
+})

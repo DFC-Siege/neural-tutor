@@ -16,5 +16,5 @@
     "noEmit": true
   },
   "vueCompilerOptions": { "strictTemplates": true },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "administration", "*.config.ts"]
 }
