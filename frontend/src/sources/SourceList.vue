@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onActivated, ref } from 'vue'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import { addSource, loadSources, removeSource, type NewSource, type Source } from './source'
@@ -13,7 +13,7 @@ const url = ref('')
 const title = ref('')
 const content = ref('')
 
-onMounted(() => runAction(reloadSources))
+onActivated(() => runAction(reloadSources))
 
 async function reloadSources() {
   sources.value = await loadSources(props.subjectId)

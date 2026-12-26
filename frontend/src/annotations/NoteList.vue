@@ -69,7 +69,7 @@ function confirmDeletion(noteId: string) {
       </template>
     </article>
     <NoteEditor
-      v-if="editedNoteId === undefined"
+      v-show="editedNoteId === undefined"
       initial-content=""
       :is-disabled="state.status === 'running'"
       :save="add"

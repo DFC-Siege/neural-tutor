@@ -17,7 +17,10 @@ use crate::{
             insert_or_update_subject,
         },
     },
-    sources::{passage::Passage, source::link_source_to_subject},
+    sources::{
+        passage::{Passage, lock_existing_passages},
+        source::link_source_to_subject,
+    },
     vocabulary::word::insert_words,
 };
 
@@ -48,10 +51,12 @@ pub async fn save_lesson(
         passages,
         lesson,
     } = answered_question;
-    let citations = verify_citations(passages, &lesson.citations);
-    let explanation = remove_unverified_markers(&lesson.explanation, &citations);
     let mut transaction = database.begin().await?;
     lock_knowledge_graph(&mut transaction, user_id).await?;
+    let existing_passage_ids = lock_existing_passages(&mut transaction, passages).await?;
+    let mut citations = verify_citations(passages, &lesson.citations);
+    citations.retain(|citation| existing_passage_ids.contains(&citation.passage_id));
+    let explanation = remove_unverified_markers(&lesson.explanation, &citations);
 
     let subject = insert_or_update_subject(
         &mut transaction,

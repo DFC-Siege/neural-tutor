@@ -2,7 +2,10 @@ use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use crate::support::{fake_language_model::FakeLanguageModel, test_client::TestClient};
+use crate::support::{
+    fake_language_model::{FakeLanguageModel, entropy_lesson},
+    test_client::TestClient,
+};
 
 fn find_subject<'a>(overview: &'a Value, title: &str) -> &'a Value {
     overview["subjects"]
@@ -154,4 +157,23 @@ async fn a_sentence_becomes_a_question_about_its_subject(database: PgPool) {
         subject["inquiries"][0]["question"],
         "I want to learn about entropy"
     );
+}
+
+#[sqlx::test]
+async fn a_known_subject_with_a_long_title_keeps_its_lessons(database: PgPool) {
+    let long_title = "Second law of thermodynamics";
+    let mut lesson = entropy_lesson();
+    lesson["related_subjects"][0]["title"] = json!(long_title);
+    let language_model = FakeLanguageModel::answering(lesson.to_string()).await;
+    let mut client = TestClient::registered(database, "learner@example.com").await;
+    client
+        .connect_language_model(&language_model.base_url)
+        .await;
+    client.introduce_entropy().await;
+
+    let overview = client.get("/api/knowledge-overview").await.body;
+    let known_subject = find_subject(&overview, long_title)["id"].clone();
+    let request = json!({ "title": long_title });
+    let response = client.send(Method::POST, "/api/subjects", request).await;
+    assert_eq!(response.body["subject_id"], known_subject);
 }

@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool};
@@ -72,6 +74,25 @@ pub async fn insert_passages(
     .execute(database)
     .await?;
     Ok(())
+}
+
+pub async fn lock_existing_passages(
+    database: &mut PgConnection,
+    passages: &[Passage],
+) -> sqlx::Result<HashSet<PassageId>> {
+    let ids: Vec<Uuid> = passages.iter().map(|passage| passage.id.0).collect();
+    let existing_ids = sqlx::query_scalar!(
+        r#"
+        SELECT id AS "id: PassageId"
+        FROM source_passages
+        WHERE id = ANY($1)
+        FOR KEY SHARE
+        "#,
+        &ids,
+    )
+    .fetch_all(database)
+    .await?;
+    Ok(existing_ids.into_iter().collect())
 }
 
 pub async fn find_relevant_passages(

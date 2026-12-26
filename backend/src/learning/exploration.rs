@@ -52,11 +52,16 @@ pub async fn introduce_subject(
 ) -> ApplicationResult<SavedLesson> {
     let database = &state.database;
     let language_model = LanguageModel::of_user(state, user_id).await?;
-    let RequestedSubject {
-        title: subject_title,
-        lesson_kind,
-    } = interpret_request(&language_model, requested_title).await?;
-    let subject = find_subject_by_title(database, user_id, &subject_title).await?;
+    let requested_subject = find_subject_by_title(database, user_id, requested_title).await?;
+    let RequestedSubject { title, lesson_kind } =
+        interpret_request(&language_model, requested_title).await?;
+    let (subject_title, subject) = match requested_subject {
+        Some(subject) => (subject.title.clone(), Some(subject)),
+        None => {
+            let subject = find_subject_by_title(database, user_id, &title).await?;
+            (title, subject)
+        }
+    };
     let request = LessonRequest {
         subject_title: &subject_title,
         subject: subject.as_ref(),
