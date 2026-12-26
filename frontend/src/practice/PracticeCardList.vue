@@ -2,6 +2,7 @@
 import { masteryDescriptions } from '../knowledge_graph/mastery'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
+import InlineMarkdown from '../user_interface/InlineMarkdown.vue'
 import { deleteCard, type PracticeCard } from './practice_card'
 import SpeakButton from './SpeakButton.vue'
 
@@ -21,7 +22,8 @@ const { state, runAction } = useServerAction()
           :language-code="card.language_code"
         />
         <div class="min-w-0 flex-1 wrap-anywhere">
-          <strong :lang="card.language_code ?? undefined">{{ card.front }}</strong> · {{ card.back }}
+          <strong :lang="card.language_code ?? undefined"><InlineMarkdown :text="card.front" /></strong>
+          · <InlineMarkdown :text="card.back" />
           <p class="text-sm text-muted">
             <span :lang="card.language_code ?? undefined">{{ card.example }}</span>
             {{ card.example_translation }}

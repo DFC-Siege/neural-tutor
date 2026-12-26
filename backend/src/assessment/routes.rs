@@ -6,8 +6,10 @@ use axum::{
 use serde::{Deserialize, Serialize};
 
 use super::{
-    grading::{QuizAnswer, QuizResult, grade_quiz},
-    quiz::{Quiz, QuizId, QuizQuestion},
+    answer_checking::QuizAnswer,
+    grading::{QuizResult, grade_quiz},
+    question::QuestionForLearner,
+    quiz::{Quiz, QuizId},
     quiz_creation::find_or_create_quiz,
 };
 use crate::{
@@ -20,18 +22,6 @@ use crate::{
 struct QuizForLearner {
     id: QuizId,
     questions: Vec<QuestionForLearner>,
-}
-
-#[derive(Serialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-enum QuestionForLearner {
-    MultipleChoice {
-        question: String,
-        options: Vec<String>,
-    },
-    Open {
-        question: String,
-    },
 }
 
 #[derive(Deserialize)]
@@ -71,12 +61,7 @@ impl From<Quiz> for QuizForLearner {
             .questions
             .0
             .into_iter()
-            .map(|question| match question {
-                QuizQuestion::MultipleChoice {
-                    question, options, ..
-                } => QuestionForLearner::MultipleChoice { question, options },
-                QuizQuestion::Open { question, .. } => QuestionForLearner::Open { question },
-            })
+            .map(QuestionForLearner::from)
             .collect();
         Self {
             id: quiz.id,

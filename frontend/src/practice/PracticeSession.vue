@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
+import InlineMarkdown from '../user_interface/InlineMarkdown.vue'
 import { useKeyboardShortcuts } from '../user_interface/keyboard_shortcuts'
 import { dueCards, reviewCard, type Recall } from './practice_card'
 import SpeakButton from './SpeakButton.vue'
@@ -43,7 +44,7 @@ function answer(recall: Recall) {
       <small class="text-muted">{{ dueSubjectCards.length }} to go</small>
       <div class="flex items-center gap-2">
         <span class="text-3xl font-bold wrap-anywhere" :lang="currentCard.language_code ?? undefined">
-          {{ currentCard.front }}
+          <InlineMarkdown :text="currentCard.front" />
         </span>
         <SpeakButton
           v-if="currentCard.language_code"
@@ -52,7 +53,7 @@ function answer(recall: Recall) {
         />
       </div>
       <template v-if="isAnswerVisible">
-        <p class="text-xl">{{ currentCard.back }}</p>
+        <p class="text-xl"><InlineMarkdown :text="currentCard.back" /></p>
         <p v-if="currentCard.pronunciation" class="text-muted">{{ currentCard.pronunciation }}</p>
         <p v-if="currentCard.example">
           <span :lang="currentCard.language_code ?? undefined">{{ currentCard.example }}</span

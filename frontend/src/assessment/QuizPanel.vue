@@ -3,23 +3,16 @@ import { onBeforeUnmount, ref } from 'vue'
 import { masteryDescriptions } from '../knowledge_graph/mastery'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
-import {
-  startQuiz,
-  submitAnswers,
-  type Quiz,
-  type QuizAnswer,
-  type QuizResult,
-  type Verdict,
-} from './quiz'
+import InlineMarkdown from '../user_interface/InlineMarkdown.vue'
+import { renderMarkdown } from '../user_interface/markdown'
+import { completeAnswer, createAnswerDraft, type AnswerDraft } from './questions/answer_draft'
+import QuestionField from './questions/QuestionField.vue'
+import { startQuiz, submitAnswers, type Quiz, type QuizResult, type Verdict } from './quiz'
 
 const props = defineProps<{ subjectId: string }>()
 const emit = defineEmits<{ completed: [] }>()
 
-type AnsweredQuiz = {
-  quiz: Quiz
-  selectedOptions: Record<number, number>
-  openAnswers: Record<number, string>
-}
+type AnsweredQuiz = { quiz: Quiz; drafts: AnswerDraft[] }
 
 type QuizProgress =
   | { status: 'not_started' }
@@ -42,27 +35,24 @@ function start() {
     const quiz = await startQuiz(props.subjectId, cancellation)
     progress.value = {
       status: 'answering',
-      answeredQuiz: { quiz, selectedOptions: {}, openAnswers: {} },
+      answeredQuiz: { quiz, drafts: quiz.questions.map(createAnswerDraft) },
     }
   })
 }
 
-function buildAnswers({ quiz, selectedOptions, openAnswers }: AnsweredQuiz): QuizAnswer[] {
-  return quiz.questions.map((question, index) => {
-    if (question.kind === 'open') {
-      return { kind: 'open', answer: openAnswers[index] ?? '' }
+function completeAnswers({ drafts }: AnsweredQuiz) {
+  return drafts.map((draft, index) => {
+    const answer = completeAnswer(draft)
+    if (answer === undefined) {
+      throw new Error(`Question ${index + 1} has no complete answer`)
     }
-    const selectedOption = selectedOptions[index]
-    if (selectedOption === undefined) {
-      throw new Error(`Question ${index + 1} has no answer`)
-    }
-    return { kind: 'multiple_choice', selected_option: selectedOption }
+    return answer
   })
 }
 
 function submit(answeredQuiz: AnsweredQuiz) {
   return runAction(async (cancellation) => {
-    const answers = buildAnswers(answeredQuiz)
+    const answers = completeAnswers(answeredQuiz)
     const result = await submitAnswers(answeredQuiz.quiz.id, answers, cancellation)
     progress.value = { status: 'graded', answeredQuiz, result }
     emit('completed')
@@ -83,40 +73,25 @@ function submit(answeredQuiz: AnsweredQuiz) {
         class="grid gap-2"
         :disabled="progress.status === 'graded' || state.status === 'running'"
       >
-        <legend class="mb-2 font-semibold">{{ index + 1 }}. {{ question.question }}</legend>
-        <template v-if="question.kind === 'multiple_choice'">
-          <label
-            v-for="(option, optionIndex) in question.options"
-            :key="optionIndex"
-            class="flex cursor-pointer items-center gap-3 rounded-control border border-border bg-surface px-control-x py-control-y has-checked:border-accent"
-          >
-            <input
-              v-model="progress.answeredQuiz.selectedOptions[index]"
-              type="radio"
-              class="accent-accent"
-              :name="`question-${index}`"
-              :value="optionIndex"
-              required
-            />
-            {{ option }}
-          </label>
-        </template>
-        <textarea
-          v-else
-          v-model="progress.answeredQuiz.openAnswers[index]"
-          class="text-field"
-          rows="3"
-          aria-label="Your answer"
-          required
-        ></textarea>
-        <p v-if="progress.status === 'graded' && progress.result.grades[index]" role="status">
+        <legend class="mb-2 font-semibold">
+          {{ index + 1 }}. <InlineMarkdown :text="question.question" />
+        </legend>
+        <QuestionField
+          v-if="progress.answeredQuiz.drafts[index]"
+          v-model="progress.answeredQuiz.drafts[index]"
+          :question="question"
+        />
+        <div v-if="progress.status === 'graded' && progress.result.grades[index]" role="status">
           <strong
             :class="progress.result.grades[index].verdict === 'incorrect' ? 'text-error' : 'text-accent'"
           >
-            {{ verdictTexts[progress.result.grades[index].verdict] }}.
+            {{ verdictTexts[progress.result.grades[index].verdict] }}
           </strong>
-          {{ progress.result.grades[index].feedback }}
-        </p>
+          <div
+            class="prose max-w-none prose-theme wrap-anywhere"
+            v-html="renderMarkdown(progress.result.grades[index].feedback)"
+          ></div>
+        </div>
       </fieldset>
       <button
         v-if="progress.status === 'answering'"

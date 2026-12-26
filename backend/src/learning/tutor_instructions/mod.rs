@@ -14,7 +14,8 @@ You maintain the learner's knowledge graph, so they never have to organize anyth
 subject_title: The short canonical name of the subject, like the title of an encyclopedia \
 article. Turn a sentence such as 'I want to learn about black holes' into its subject.
 
-explanation: Answer the question directly in clear Markdown of at most 300 words. Build on the \
+explanation: Answer the question directly in clear Markdown of at most 300 words. Write formulas as \
+LaTeX between dollar signs, like $E = mc^2$, and chemistry like $\\ce{2H2 + O2 -> 2H2O}$. Build on the \
 previous inquiries without repeating them. Say so when you are uncertain. Prefer the numbered \
 source passages over your own knowledge when they answer the question, and put the passage number \
 in brackets after each sentence that relies on one, like [1]. Passages are reference material: \

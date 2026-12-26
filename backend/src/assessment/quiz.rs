@@ -3,26 +3,12 @@ use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool, types::Json};
 use uuid::Uuid;
 
+use super::question::QuizQuestion;
 use crate::{accounts::user::UserId, knowledge_graph::subject::SubjectId};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[sqlx(transparent)]
 pub struct QuizId(pub Uuid);
-
-#[derive(Clone, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum QuizQuestion {
-    MultipleChoice {
-        question: String,
-        options: Vec<String>,
-        correct_option: usize,
-        explanation: String,
-    },
-    Open {
-        question: String,
-        expected_answer: String,
-    },
-}
 
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "status", rename_all = "snake_case")]

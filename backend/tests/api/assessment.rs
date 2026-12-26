@@ -15,6 +15,30 @@ async fn start_quiz(database: PgPool) -> (TestClient, String, Value) {
             "wrong_options": ["Heat", "Atoms"],
             "explanation": "It counts arrangements.",
         }],
+        "short_answer_questions": [{
+            "question": "Which unit does entropy have?",
+            "accepted_answers": ["J/K", "joule per kelvin"],
+            "explanation": "It is energy per temperature.",
+        }],
+        "calculations": [{
+            "question": "How much entropy do 600 J at 300 K add?",
+            "solution": "600 / 300 = 2",
+            "correct_value": 2.0,
+            "unit": "J/K",
+        }],
+        "orderings": [{
+            "question": "Order these from low to high entropy.",
+            "ordered_items": ["Ice", "Water", "Steam"],
+            "explanation": "Gases have the most arrangements.",
+        }],
+        "matchings": [{
+            "question": "Who did what?",
+            "pairs": [
+                { "item": "Clausius", "matching": "Named entropy" },
+                { "item": "Boltzmann", "matching": "Counted arrangements" },
+            ],
+            "explanation": "Boltzmann came later.",
+        }],
         "open_questions": [{
             "question": "Why does entropy grow?",
             "expected_answer": "Mixed arrangements are more numerous.",
@@ -45,6 +69,10 @@ fn answer_correctly(quiz: &Value) -> Value {
         .unwrap();
     json!({ "answers": [
         { "kind": "multiple_choice", "selected_option": selected_option },
+        { "kind": "short_answer", "answer": "j / k" },
+        { "kind": "matching", "matches": ["Named entropy", "Counted arrangements"] },
+        { "kind": "ordering", "items": ["Ice", "Water", "Steam"] },
+        { "kind": "calculation", "value": 2.01 },
         { "kind": "open", "answer": "There are more of them" },
     ]})
 }
@@ -53,15 +81,29 @@ fn answer_correctly(quiz: &Value) -> Value {
 async fn completing_a_quiz_updates_mastery_once(database: PgPool) {
     let (mut client, answers_path, quiz) = start_quiz(database).await;
     assert!(!quiz.to_string().contains("correct_option"));
-    assert!(!quiz.to_string().contains("more numerous"));
+    for solution in ["more numerous", "joule per kelvin", "600 / 300"] {
+        assert!(!quiz.to_string().contains(solution));
+    }
 
     let answers = answer_correctly(&quiz);
     let result = client
         .send(Method::POST, &answers_path, answers.clone())
         .await;
     assert_eq!(result.status, StatusCode::OK, "{}", result.body);
-    assert_eq!(result.body["grades"][0]["verdict"], "correct");
-    assert_eq!(result.body["grades"][1]["verdict"], "partly_correct");
+    let grades = result.body["grades"].as_array().unwrap();
+    let verdicts: Vec<&Value> = grades.iter().map(|grade| &grade["verdict"]).collect();
+    let correct = "correct";
+    assert_eq!(
+        verdicts,
+        [
+            correct,
+            correct,
+            correct,
+            correct,
+            correct,
+            "partly_correct"
+        ]
+    );
     assert_eq!(result.body["mastery"]["level"], "learning");
 
     let repeated = client.send(Method::POST, &answers_path, answers).await;
