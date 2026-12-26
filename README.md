@@ -21,7 +21,16 @@ To include a free [local model](docs/local-model.md):
 ```
 
 - Application: http://localhost:5173
+- Administration: http://localhost:5174
 - Database viewer: http://localhost:8081 (user, password and database: `graph_learning`)
+
+Create an administrator:
+
+```sh
+(cd backend && cargo run -- create-administrator you@example.com)
+```
+
+Run the checks:
 
 ```sh
 (cd backend && cargo test)

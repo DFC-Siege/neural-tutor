@@ -6,26 +6,41 @@ A Rust backend with PostgreSQL, and a Vue frontend that shows the graph.
 
 | Domain | Owns |
 | --- | --- |
-| `accounts` | Users, passwords and sessions |
+| `accounts` | Users, passwords, sessions, access tokens and whether registration is open |
+| `administration` | Administrators and managing users |
+| `annotations` | Notes and bookmarks |
+| `assessment` | Quizzes, mastery and when to review |
 | `knowledge_graph` | Subjects, their connections and nested categories |
-| `language_models` | The connection each user chose, and the providers |
+| `language_models` | The connections each user added, and the providers |
 | `learning` | Inquiries, the why chain and saving lessons into the graph |
+| `mcp` | Tools that let another assistant use the graph |
+| `media` | Diagrams, videos and images with a lesson |
+| `overview` | Everything the homepage shows at once |
 | `server` | Configuration, encryption, errors and shared state |
+| `sources` | Wikipedia articles and web pages, split into passages |
+| `vocabulary` | Words from language lessons and their reviews |
 
-Dependencies point one way: `router` → `learning` → `knowledge_graph` and `language_models` → `accounts` → `server`.
+Dependencies point one way:
+
+```
+router, mcp → administration, overview → assessment, media, annotations → learning
+→ sources, vocabulary → knowledge_graph, language_models → accounts → server
+```
 
 The frontend follows the same domains, with `user_interface` for shared components and `application` for routing and styling.
 
 ## Styling
 
-The frontend uses Tailwind. Change colors, rounding, padding, widths and the font in `frontend/src/application/theme.css`. `--spacing` scales the remaining distances. The graph uses the same colors.
+The frontend uses Tailwind. Change the defaults in `frontend/src/application/theme.css`, and the presets users can pick in `frontend/src/appearance`. `--spacing` scales the remaining distances. The graph uses the same colors.
 
 ## Learning
 
 1. The learner names a subject or asks a question.
-2. The tutor receives the why chain so far, the known subjects and the known categories.
-3. It answers with a lesson: an explanation, how deep it goes, a summary, a category path and related subjects.
-4. The lesson is saved in one transaction. Related subjects appear in the graph as discovered.
+2. The subject is looked up on Wikipedia, and the best passages are selected.
+3. The tutor receives the passages, the why chain so far, the known subjects and the known categories.
+4. It answers with a lesson: an explanation, how deep it goes, a summary, a category path and related subjects.
+5. Citations are kept only when their quote is literally in the source.
+6. The lesson is saved in one transaction. Related subjects appear in the graph as discovered.
 
 An inquiry either goes deeper or reaches a foundation: a definition, axiom, empirical fact or open question.
 
@@ -39,9 +54,6 @@ sqlx migrate run
 cargo sqlx prepare -- --all-targets
 ```
 
-## Next steps
+## MCP
 
-1. Sources and citations
-2. Quizzes, mastery and review
-3. MCP server
-4. Media
+Create an access token in the settings, then connect an assistant to `/mcp` with the header `Authorization: Bearer <token>`. It can read the graph, search and add sources, and save lessons.
