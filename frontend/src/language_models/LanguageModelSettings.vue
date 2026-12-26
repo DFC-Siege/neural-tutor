@@ -47,7 +47,7 @@ function confirmDeletion({ id, model_name }: IdentifiedConnection) {
             name="selected_language_model"
             class="accent-accent"
             :checked="connection.id === languageModels?.selected_id"
-            @change="runAction(() => selectLanguageModel(connection.id))"
+            @click.prevent="runAction(() => selectLanguageModel(connection.id))"
           />
           <span class="grid">
             {{ connection.model_name }}

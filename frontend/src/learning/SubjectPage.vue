@@ -4,11 +4,12 @@ import { useRoute, useRouter } from 'vue-router'
 import { bookmarks, reloadBookmarks } from '../annotations/bookmark'
 import NoteList from '../annotations/NoteList.vue'
 import QuizPanel from '../assessment/QuizPanel.vue'
+import { masteryDescriptions } from '../knowledge_graph/mastery'
 import {
+  describeCategoryPath,
   findCategoryPath,
   findRelatedSubjects,
   knowledgeOverview,
-  masteryDescriptions,
   reloadKnowledgeOverview,
 } from '../knowledge_graph/knowledge_overview'
 import { useServerAction } from '../server/server_action'
@@ -61,7 +62,7 @@ const visibleViews = computed(() =>
       case 'test':
         return (subject.value?.inquiries.length ?? 0) > 0
       case 'words':
-        return subjectWords.value.length > 0
+        return subjectWords.value.length > 0 || selectedView.value === 'words'
       default:
         return true
     }
@@ -98,7 +99,7 @@ function confirmDeletion(title: string) {
   <main class="flex flex-col">
     <div class="mx-auto w-full max-w-reading px-content pt-8">
       <p v-if="categoryPath.length > 0" class="text-sm text-muted">
-        {{ categoryPath.map(({ name }) => name).join(' › ') }}
+        {{ describeCategoryPath(categoryPath) }}
       </p>
       <ActionFeedback :state="state" running-message="Opening…" />
       <template v-if="subject">
@@ -132,15 +133,17 @@ function confirmDeletion(title: string) {
         :reload-subject="reload"
         @delete="confirmDeletion(subject.title)"
       />
-      <div v-if="selectedView !== 'lesson'" class="page">
-        <QuizPanel
-          v-if="selectedView === 'test'"
-          :subject-id="subjectId"
-          @completed="runAction(reloadKnowledgeOverview)"
-        />
-        <WordList v-else-if="selectedView === 'words'" :words="subjectWords" />
-        <NoteList v-else-if="selectedView === 'notes'" :subject-id="subjectId" />
-        <SourceList v-else :subject-id="subjectId" />
+      <div v-show="selectedView !== 'lesson'" class="page">
+        <KeepAlive>
+          <QuizPanel
+            v-if="selectedView === 'test'"
+            :subject-id="subjectId"
+            @completed="runAction(reloadKnowledgeOverview)"
+          />
+          <WordList v-else-if="selectedView === 'words'" :words="subjectWords" />
+          <NoteList v-else-if="selectedView === 'notes'" :subject-id="subjectId" />
+          <SourceList v-else-if="selectedView === 'sources'" :subject-id="subjectId" />
+        </KeepAlive>
       </div>
     </template>
   </main>

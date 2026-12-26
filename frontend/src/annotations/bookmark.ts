@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue'
 import {
+  describeCategoryPath,
   findCategoryPath,
   type KnowledgeOverview,
   type SubjectOverview,
@@ -45,9 +46,7 @@ export function groupBookmarksByCategory(
     const categoryPath =
       subject.category_id === null
         ? 'Uncategorized'
-        : findCategoryPath(overview, subject.category_id)
-            .map(({ name }) => name)
-            .join(' › ')
+        : describeCategoryPath(findCategoryPath(overview, subject.category_id))
     const subjects = subjectsByCategory.get(categoryPath) ?? []
     subjectsByCategory.set(categoryPath, [...subjects, { subject, bookmarks: subjectBookmarks }])
   }

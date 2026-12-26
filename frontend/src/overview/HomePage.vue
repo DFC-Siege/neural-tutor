@@ -32,6 +32,9 @@ const tree = computed(() =>
 const dueSubjects = computed(() =>
   knowledgeOverview.value ? findDueSubjects(knowledgeOverview.value, new Date()) : [],
 )
+const hasCollapsedCategory = computed(() =>
+  knowledgeOverview.value?.categories.some(({ id }) => collapsedCategoryIds.value.has(id)),
+)
 const graphMarks = computed(() => ({
   collapsedCategoryIds: collapsedCategoryIds.value,
   bookmarkedSubjectIds: bookmarkedSubjectIds.value,
@@ -79,7 +82,7 @@ function collapseAllCategories() {
         <div class="flex items-center justify-between">
           <h2 class="section-title">Your subjects</h2>
           <button
-            v-if="collapsedCategoryIds.size > 0"
+            v-if="hasCollapsedCategory"
             type="button"
             class="icon-button text-sm"
             @click="setCollapsedCategories([])"
@@ -104,7 +107,7 @@ function collapseAllCategories() {
         />
       </section>
     </div>
-    <div class="min-h-[60dvh] min-w-0 flex-1 md:min-h-0">
+    <div class="min-h-(--size-graph) min-w-0 flex-1 md:min-h-0">
       <KnowledgeGraphCanvas
         v-if="knowledgeOverview && knowledgeOverview.subjects.length > 0"
         ref="graphCanvas"

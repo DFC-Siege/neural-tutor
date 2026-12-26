@@ -23,6 +23,8 @@
   --spacing-form-top: 12vh;
   --spacing-inquiry-indentation: calc(var(--spacing) * 3.6);
 
+  --size-media: 70dvh;
+  --size-graph: 60dvh;
   --container-form: 26rem;
   --container-reading: 46rem;
   --container-sidebar: 22rem;

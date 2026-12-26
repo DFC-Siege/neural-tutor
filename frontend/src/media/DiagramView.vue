@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import cytoscape, { type Core } from 'cytoscape'
 import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
-import { readColor } from '../knowledge_graph/graph_styles'
+import { readColor } from '../appearance/color'
 import type { Diagram } from './media'
 
 const props = defineProps<{ diagram: Diagram; description: string }>()
@@ -10,8 +10,8 @@ const container = useTemplateRef('container')
 let graph: Core | undefined
 
 onMounted(() => {
-  const textColor = readColor('--color-content')
-  const lineColor = readColor('--color-muted')
+  const textColor = readColor('content')
+  const lineColor = readColor('muted')
   graph = cytoscape({
     container: container.value,
     userPanningEnabled: false,
@@ -36,9 +36,9 @@ onMounted(() => {
           shape: 'round-rectangle',
           width: 130,
           height: 52,
-          'background-color': readColor('--color-background'),
+          'background-color': readColor('background'),
           'border-width': 1.5,
-          'border-color': readColor('--color-accent'),
+          'border-color': readColor('accent'),
         },
       },
       {
@@ -47,7 +47,7 @@ onMounted(() => {
           label: 'data(label)',
           color: textColor,
           'font-size': 11,
-          'text-background-color': readColor('--color-surface'),
+          'text-background-color': readColor('surface'),
           'text-background-opacity': 1,
           'text-background-padding': '2px',
           width: 1.5,

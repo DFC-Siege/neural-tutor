@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import type { Credentials } from '../src/accounts/account'
 import { useServerAction } from '../src/server/server_action'
 import ActionFeedback from '../src/user_interface/ActionFeedback.vue'
 import {
@@ -7,7 +8,6 @@ import {
   deleteAdministrator,
   loadAdministrators,
   type Administrator,
-  type Credentials,
 } from './administration'
 import CredentialsForm from './CredentialsForm.vue'
 

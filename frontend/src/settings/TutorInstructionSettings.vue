@@ -10,13 +10,14 @@ import {
 
 const { state, runAction } = useServerAction()
 const instructions = ref('')
-const savedInstructions = ref('')
+const savedInstructions = ref<string>()
 
 onMounted(() => runAction(showSavedInstructions))
 
 async function showSavedInstructions() {
-  savedInstructions.value = (await loadTutorInstructions()).instructions
-  instructions.value = savedInstructions.value
+  const loadedInstructions = (await loadTutorInstructions()).instructions
+  savedInstructions.value = loadedInstructions
+  instructions.value = loadedInstructions
 }
 
 function save() {
@@ -38,20 +39,26 @@ function confirmReset() {
 
 <template>
   <form class="grid gap-3" @submit.prevent="save">
-    <textarea
-      v-model="instructions"
-      class="text-field font-mono text-sm"
-      rows="14"
-      maxlength="20000"
-      aria-label="Tutor instructions"
-      required
-    ></textarea>
-    <div class="flex flex-wrap items-center gap-2">
-      <button type="submit" class="primary-button" :disabled="instructions === savedInstructions">
-        Save
-      </button>
-      <button type="button" class="button" @click="confirmReset">Reset to default</button>
-      <ActionFeedback :state="state" running-message="One moment…" />
-    </div>
+    <fieldset
+      v-if="savedInstructions !== undefined"
+      class="grid gap-3"
+      :disabled="state.status === 'running'"
+    >
+      <textarea
+        v-model="instructions"
+        class="text-field font-mono text-sm"
+        rows="14"
+        maxlength="20000"
+        aria-label="Tutor instructions"
+        required
+      ></textarea>
+      <div class="flex flex-wrap gap-2">
+        <button type="submit" class="primary-button" :disabled="instructions === savedInstructions">
+          Save
+        </button>
+        <button type="button" class="button" @click="confirmReset">Reset to default</button>
+      </div>
+    </fieldset>
+    <ActionFeedback :state="state" running-message="One moment…" />
   </form>
 </template>

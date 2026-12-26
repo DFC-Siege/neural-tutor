@@ -58,7 +58,7 @@ function submit() {
     <input v-model="caption" class="text-field" placeholder="Caption (optional)" aria-label="Caption" />
     <div class="flex gap-2">
       <button type="submit" class="primary-button" :disabled="state.status === 'running'">Add</button>
-      <button type="button" class="button" @click="$emit('close')">Close</button>
+      <button type="button" class="button" :disabled="state.status === 'running'" @click="$emit('close')">Close</button>
     </div>
     <ActionFeedback :state="state" running-message="Adding…" />
   </form>

@@ -1,4 +1,5 @@
 import { ref, watch } from 'vue'
+import { readColor } from './color'
 import { calculateLuminance } from './contrast'
 import { colorNames, themePresets, type ThemeColors } from './theme_presets'
 
@@ -51,10 +52,7 @@ function loadAppearance(): Appearance {
 }
 
 export function readCurrentColors(): ThemeColors {
-  const style = getComputedStyle(document.documentElement)
-  return Object.fromEntries(
-    colorNames.map((name) => [name, style.getPropertyValue(`--color-${name}`).trim()]),
-  ) as ThemeColors
+  return Object.fromEntries(colorNames.map((name) => [name, readColor(name)])) as ThemeColors
 }
 
 export function applyAppearance({

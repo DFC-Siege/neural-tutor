@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import type { MasteryLevel } from '../knowledge_graph/knowledge_overview'
+import type { MasteryLevel } from '../knowledge_graph/mastery'
 import { sendRequest } from '../server/request'
 
 export type Word = {

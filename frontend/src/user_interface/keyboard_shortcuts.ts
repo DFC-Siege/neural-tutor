@@ -6,7 +6,7 @@ export function useKeyboardShortcuts(shortcuts: KeyboardShortcuts) {
   function handleKeydown(event: KeyboardEvent) {
     const shortcut = shortcuts[event.key]
     const hasModifier = event.ctrlKey || event.metaKey || event.altKey
-    if (shortcut === undefined || hasModifier || isTyping(event.target)) {
+    if (shortcut === undefined || hasModifier || usesKeyItself(event)) {
       return
     }
     event.preventDefault()
@@ -17,6 +17,7 @@ export function useKeyboardShortcuts(shortcuts: KeyboardShortcuts) {
   onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
 }
 
-function isTyping(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && target.matches('input, textarea, select')
+function usesKeyItself({ key, target }: KeyboardEvent): boolean {
+  const selector = key === ' ' ? 'input, textarea, select, button, a' : 'input, textarea, select'
+  return target instanceof HTMLElement && target.matches(selector)
 }

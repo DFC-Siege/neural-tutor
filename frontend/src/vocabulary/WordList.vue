@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { masteryDescriptions } from '../knowledge_graph/knowledge_overview'
+import { masteryDescriptions } from '../knowledge_graph/mastery'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import SpeakButton from './SpeakButton.vue'

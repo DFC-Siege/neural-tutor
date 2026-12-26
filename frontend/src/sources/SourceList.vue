@@ -64,40 +64,36 @@ function remove(sourceId: string) {
       </li>
     </ul>
     <form class="grid gap-3" @submit.prevent="submit">
-      <label class="field-label">
-        Add a source
-        <select v-model="selectedKind" class="text-field">
-          <option value="webpage">Web page</option>
-          <option value="text">Text</option>
-        </select>
-      </label>
-      <input
-        v-if="selectedKind === 'webpage'"
-        v-model="url"
-        type="url"
-        class="text-field"
-        placeholder="https://"
-        aria-label="Address of the page"
-        required
-      />
-      <template v-else>
-        <input v-model="title" class="text-field" placeholder="Title" aria-label="Title" required />
-        <textarea
-          v-model="content"
+      <fieldset class="grid gap-3" :disabled="state.status === 'running'">
+        <label class="field-label">
+          Add a source
+          <select v-model="selectedKind" class="text-field">
+            <option value="webpage">Web page</option>
+            <option value="text">Text</option>
+          </select>
+        </label>
+        <input
+          v-if="selectedKind === 'webpage'"
+          v-model="url"
+          type="url"
           class="text-field"
-          rows="8"
-          placeholder="Paste the text"
-          aria-label="Text"
+          placeholder="https://"
+          aria-label="Address of the page"
           required
-        ></textarea>
-      </template>
-      <button
-        type="submit"
-        class="primary-button justify-self-start"
-        :disabled="state.status === 'running'"
-      >
-        Add
-      </button>
+        />
+        <template v-else>
+          <input v-model="title" class="text-field" placeholder="Title" aria-label="Title" required />
+          <textarea
+            v-model="content"
+            class="text-field"
+            rows="8"
+            placeholder="Paste the text"
+            aria-label="Text"
+            required
+          ></textarea>
+        </template>
+        <button type="submit" class="primary-button justify-self-start">Add</button>
+      </fieldset>
       <ActionFeedback :state="state" running-message="Reading…" />
     </form>
   </section>

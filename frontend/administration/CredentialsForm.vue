@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { ActionOutcome } from '../src/server/server_action'
-import type { Credentials } from './administration'
+import type { Credentials } from '../src/accounts/account'
 
 const props = defineProps<{
   submitLabel: string

@@ -6,8 +6,11 @@ import DiagramView from './DiagramView.vue'
 import MediaForm from './MediaForm.vue'
 import { deleteMedia, drawDiagram, type MediaItem } from './media'
 
-const props = defineProps<{ inquiryId: string; media: MediaItem[] }>()
-const emit = defineEmits<{ changed: [] }>()
+const props = defineProps<{
+  inquiryId: string
+  media: MediaItem[]
+  reloadMedia: () => Promise<void>
+}>()
 
 const { state, runAction, cancelAction } = useServerAction()
 const isAddingMedia = ref(false)
@@ -15,20 +18,20 @@ const isAddingMedia = ref(false)
 function draw() {
   return runAction(async (cancellation) => {
     await drawDiagram(props.inquiryId, cancellation)
-    emit('changed')
+    await props.reloadMedia()
   })
 }
 
 function remove(mediaId: string) {
   return runAction(async () => {
     await deleteMedia(mediaId)
-    emit('changed')
+    await props.reloadMedia()
   })
 }
 
 function finishAdding() {
   isAddingMedia.value = false
-  emit('changed')
+  return runAction(props.reloadMedia)
 }
 </script>
 
@@ -38,7 +41,7 @@ function finishAdding() {
       <DiagramView v-if="content.kind === 'diagram'" :diagram="content" :description="caption" />
       <img
         v-else-if="content.kind === 'image'"
-        class="max-h-[70dvh] rounded-control object-contain"
+        class="max-h-(--size-media) rounded-control object-contain"
         :src="`/api/media/${id}/image`"
         :alt="caption"
       />
@@ -56,7 +59,7 @@ function finishAdding() {
         <button type="button" class="icon-button" @click="remove(id)">Remove</button>
       </figcaption>
     </figure>
-    <ActionFeedback :state="state" running-message="Drawing…" :cancel="cancelAction" />
+    <ActionFeedback :state="state" running-message="One moment…" :cancel="cancelAction" />
     <MediaForm v-if="isAddingMedia" :inquiry-id="inquiryId" @added="finishAdding" @close="isAddingMedia = false" />
     <div v-else-if="state.status !== 'running'" class="-ml-2 flex gap-1 text-sm">
       <button type="button" class="icon-button" @click="draw">Draw this</button>

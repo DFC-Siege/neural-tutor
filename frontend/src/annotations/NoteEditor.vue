@@ -4,7 +4,9 @@ import type { ActionOutcome } from '../server/server_action'
 
 const props = defineProps<{
   initialContent: string
+  isDisabled: boolean
   save: (content: string) => Promise<ActionOutcome>
+  cancel?: () => void
 }>()
 
 const content = ref(props.initialContent)
@@ -26,7 +28,13 @@ async function submit() {
       placeholder="Write a note. Markdown works."
       aria-label="Note"
       required
+      :disabled="isDisabled"
     ></textarea>
-    <button type="submit" class="primary-button justify-self-start">Save note</button>
+    <div class="flex gap-2">
+      <button type="submit" class="primary-button" :disabled="isDisabled">Save note</button>
+      <button v-if="cancel" type="button" class="button" :disabled="isDisabled" @click="cancel">
+        Cancel
+      </button>
+    </div>
   </form>
 </template>

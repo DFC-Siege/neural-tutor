@@ -1,11 +1,8 @@
 import { ref } from 'vue'
 import { sendRequest } from '../server/request'
+import type { Mastery } from './mastery'
 
 export type SubjectConnectionKind = 'prerequisite' | 'explained_by' | 'part_of' | 'related_to'
-
-export type MasteryLevel = 'unfamiliar' | 'learning' | 'familiar' | 'proficient' | 'mastered'
-
-export type Mastery = { level: MasteryLevel; next_review_at: string }
 
 export type SubjectProgress =
   | { status: 'discovered' }
@@ -49,14 +46,6 @@ const incomingRelations: Record<SubjectConnectionKind, string> = {
   related_to: 'Related to',
 }
 
-export const masteryDescriptions: Record<MasteryLevel, string> = {
-  unfamiliar: 'Unfamiliar',
-  learning: 'Learning',
-  familiar: 'Familiar',
-  proficient: 'Proficient',
-  mastered: 'Mastered',
-}
-
 export const knowledgeOverview = ref<KnowledgeOverview>()
 
 export async function reloadKnowledgeOverview() {
@@ -71,6 +60,10 @@ export function findCategoryPath(overview: KnowledgeOverview, categoryId: string
   return category.parent_category_id === null
     ? [category]
     : [...findCategoryPath(overview, category.parent_category_id), category]
+}
+
+export function describeCategoryPath(path: Category[]): string {
+  return path.map(({ name }) => name).join(' › ')
 }
 
 export function findRelatedSubjects(

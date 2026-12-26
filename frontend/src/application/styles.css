@@ -43,17 +43,13 @@
     @apply min-h-control-height rounded-control border px-control-x py-control-y;
   }
 
-  .text-field {
-    @apply min-w-0 border-border bg-surface;
-  }
-
   .button,
   .primary-button {
     @apply cursor-pointer disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .text-field {
-    @apply disabled:cursor-not-allowed disabled:opacity-60;
+    @apply min-w-0 border-border bg-surface disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .button {

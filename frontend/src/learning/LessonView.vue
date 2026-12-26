@@ -24,13 +24,14 @@ defineEmits<{ delete: [] }>()
 
 const route = useRoute()
 const { state, runAction, cancelAction } = useServerAction()
+const { state: mediaState, runAction: runMediaAction } = useServerAction()
 const media = ref<MediaItem[]>([])
 const questionForm = useTemplateRef('questionForm')
 const orderedInquiries = computed(() => orderInquiriesByChain(props.subject.inquiries))
 const selectedInquiryId = ref(orderedInquiries.value.at(-1)?.inquiry.id ?? null)
 
 onMounted(async () => {
-  await runAction(reloadMedia)
+  await runMediaAction(reloadMedia)
   const linkedInquiryId = route.hash.slice(1)
   if (props.subject.inquiries.some(({ id }) => id === linkedInquiryId)) {
     await showInquiry(linkedInquiryId)
@@ -104,6 +105,7 @@ async function showInquiry(inquiryId: string) {
 <template>
   <div class="flex flex-1 flex-col">
     <div class="page flex-1">
+      <ActionFeedback v-if="mediaState.status === 'failed'" :state="mediaState" running-message="" />
       <p v-if="orderedInquiries.length === 0">{{ subject.summary }}</p>
       <InquiryItem
         v-for="{ inquiry, level } in orderedInquiries"
@@ -116,7 +118,7 @@ async function showInquiry(inquiryId: string) {
         <MediaGallery
           :inquiry-id="inquiry.id"
           :media="media.filter(({ inquiry_id }) => inquiry_id === inquiry.id)"
-          @changed="runAction(reloadMedia)"
+          :reload-media="reloadMedia"
         />
       </InquiryItem>
       <RelatedSubjectList :related-subjects="relatedSubjects" />

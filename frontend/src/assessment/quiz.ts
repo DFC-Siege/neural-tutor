@@ -1,4 +1,4 @@
-import type { Mastery } from '../knowledge_graph/knowledge_overview'
+import type { Mastery } from '../knowledge_graph/mastery'
 import { sendRequest } from '../server/request'
 
 export type QuizQuestion =

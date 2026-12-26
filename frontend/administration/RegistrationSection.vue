@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import type { RegistrationPolicy } from '../src/accounts/account'
 import { useServerAction } from '../src/server/server_action'
 import ActionFeedback from '../src/user_interface/ActionFeedback.vue'
 import {
   changeRegistrationPolicy,
   loadRegistrationPolicy,
-  type RegistrationPolicy,
 } from './administration'
 
 const policyDescriptions: Record<RegistrationPolicy, string> = {
@@ -43,7 +43,7 @@ function choosePolicy(policy: RegistrationPolicy) {
         name="registration_policy"
         class="accent-accent"
         :checked="policy === selectedPolicy"
-        @change="choosePolicy(policy)"
+        @click.prevent="choosePolicy(policy)"
       />
       {{ description }}
     </label>

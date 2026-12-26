@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import type { Credentials } from '../src/accounts/account'
 import { onUnauthorizedResponse, ServerError } from '../src/server/request'
 import { useServerAction } from '../src/server/server_action'
 import ActionFeedback from '../src/user_interface/ActionFeedback.vue'
@@ -8,7 +9,6 @@ import {
   logIn,
   logOut,
   type Administrator,
-  type Credentials,
 } from './administration'
 import AdministratorSection from './AdministratorSection.vue'
 import CredentialsForm from './CredentialsForm.vue'
@@ -60,6 +60,7 @@ function endSession() {
         <button type="button" class="button text-content" @click="endSession">Log out</button>
       </div>
     </header>
+    <ActionFeedback :state="state" running-message="One moment…" />
     <RegistrationSection />
     <UserSection />
     <AdministratorSection :current-administrator="session.administrator" />

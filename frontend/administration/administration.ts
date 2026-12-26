@@ -1,12 +1,9 @@
+import type { Credentials, RegistrationPolicy } from '../src/accounts/account'
 import { sendRequest } from '../src/server/request'
-
-export type Credentials = { email: string; password: string }
 
 export type Administrator = { id: string; email: string }
 
 export type ManagedUser = { id: string; email: string; created_at: string; subject_count: number }
-
-export type RegistrationPolicy = 'open' | 'closed'
 
 export function loadCurrentAdministrator() {
   return sendRequest<Administrator>('GET', '/session')

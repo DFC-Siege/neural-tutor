@@ -1,15 +1,12 @@
 import type { StylesheetJson } from 'cytoscape'
-
-export function readColor(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-}
+import { readColor } from '../appearance/color'
 
 export function buildGraphStyles(): StylesheetJson {
-  const accentColor = readColor('--color-accent')
-  const textColor = readColor('--color-content')
-  const mutedColor = readColor('--color-muted')
-  const highlightColor = readColor('--color-highlight')
-  const surfaceColor = readColor('--color-surface')
+  const accentColor = readColor('accent')
+  const textColor = readColor('content')
+  const mutedColor = readColor('muted')
+  const highlightColor = readColor('highlight')
+  const surfaceColor = readColor('surface')
 
   return [
     {

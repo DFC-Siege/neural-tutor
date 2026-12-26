@@ -45,21 +45,35 @@ function confirmDeletion(noteId: string) {
 
 <template>
   <section class="grid gap-6">
-    <article v-for="note in notes" :key="note.id" class="rounded-control border border-border bg-surface p-content">
+    <article v-for="note in notes" :key="note.id" class="min-w-0 rounded-control border border-border bg-surface p-content">
       <NoteEditor
         v-if="note.id === editedNoteId"
         :initial-content="note.content"
+        :is-disabled="state.status === 'running'"
+        :cancel="() => (editedNoteId = undefined)"
         :save="(content) => change(note.id, content)"
       />
       <template v-else>
         <div class="prose max-w-none prose-theme wrap-anywhere" v-html="renderMarkdown(note.content)"></div>
         <div class="mt-3 flex gap-2 text-sm">
-          <button type="button" class="icon-button" @click="editedNoteId = note.id">Edit</button>
+          <button
+            v-if="editedNoteId === undefined"
+            type="button"
+            class="icon-button"
+            @click="editedNoteId = note.id"
+          >
+            Edit
+          </button>
           <button type="button" class="icon-button" @click="confirmDeletion(note.id)">Delete</button>
         </div>
       </template>
     </article>
-    <NoteEditor initial-content="" :save="add" />
+    <NoteEditor
+      v-if="editedNoteId === undefined"
+      initial-content=""
+      :is-disabled="state.status === 'running'"
+      :save="add"
+    />
     <ActionFeedback :state="state" running-message="One moment…" />
   </section>
 </template>

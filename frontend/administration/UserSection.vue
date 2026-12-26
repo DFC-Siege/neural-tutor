@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import type { Credentials } from '../src/accounts/account'
 import { useServerAction } from '../src/server/server_action'
 import ActionFeedback from '../src/user_interface/ActionFeedback.vue'
 import {
@@ -7,15 +8,15 @@ import {
   changeUserPassword,
   deleteUser,
   loadUsers,
-  type Credentials,
   type ManagedUser,
 } from './administration'
 import CredentialsForm from './CredentialsForm.vue'
 
+type PasswordForm = { status: 'closed' } | { status: 'open'; userId: string; password: string }
+
 const { state, runAction } = useServerAction()
 const users = ref<ManagedUser[]>([])
-const userWithNewPassword = ref<ManagedUser>()
-const newPassword = ref('')
+const passwordForm = ref<PasswordForm>({ status: 'closed' })
 
 onMounted(() => runAction(reloadUsers))
 
@@ -30,16 +31,15 @@ function add(credentials: Credentials) {
   })
 }
 
-function savePassword(user: ManagedUser) {
+function savePassword(userId: string, password: string) {
   return runAction(async () => {
-    await changeUserPassword(user.id, newPassword.value)
+    await changeUserPassword(userId, password)
     closePasswordForm()
   })
 }
 
 function closePasswordForm() {
-  userWithNewPassword.value = undefined
-  newPassword.value = ''
+  passwordForm.value = { status: 'closed' }
 }
 
 function confirmDeletion(user: ManagedUser) {
@@ -70,17 +70,21 @@ function confirmDeletion(user: ManagedUser) {
             {{ user.subject_count }} subjects
           </small>
         </div>
-        <button type="button" class="icon-button" @click="userWithNewPassword = user">
+        <button
+          type="button"
+          class="icon-button"
+          @click="passwordForm = { status: 'open', userId: user.id, password: '' }"
+        >
           Reset password
         </button>
         <button type="button" class="icon-button" @click="confirmDeletion(user)">Delete</button>
         <form
-          v-if="userWithNewPassword?.id === user.id"
+          v-if="passwordForm.status === 'open' && passwordForm.userId === user.id"
           class="flex w-full gap-2"
-          @submit.prevent="savePassword(user)"
+          @submit.prevent="savePassword(user.id, passwordForm.password)"
         >
           <input
-            v-model="newPassword"
+            v-model="passwordForm.password"
             type="password"
             class="text-field min-w-0 flex-1"
             placeholder="New password, at least 12 characters"

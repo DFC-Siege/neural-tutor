@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { masteryDescriptions } from '../knowledge_graph/knowledge_overview'
+import { masteryDescriptions } from '../knowledge_graph/mastery'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import {
@@ -8,7 +8,6 @@ import {
   submitAnswers,
   type Quiz,
   type QuizAnswer,
-  type QuizQuestion,
   type QuizResult,
   type Verdict,
 } from './quiz'
@@ -16,10 +15,16 @@ import {
 const props = defineProps<{ subjectId: string }>()
 const emit = defineEmits<{ completed: [] }>()
 
+type AnsweredQuiz = {
+  quiz: Quiz
+  selectedOptions: Record<number, number>
+  openAnswers: Record<number, string>
+}
+
 type QuizProgress =
   | { status: 'not_started' }
-  | { status: 'answering'; quiz: Quiz }
-  | { status: 'graded'; quiz: Quiz; result: QuizResult }
+  | { status: 'answering'; answeredQuiz: AnsweredQuiz }
+  | { status: 'graded'; answeredQuiz: AnsweredQuiz; result: QuizResult }
 
 const verdictTexts: Record<Verdict, string> = {
   correct: '✓ Correct',
@@ -29,8 +34,6 @@ const verdictTexts: Record<Verdict, string> = {
 
 const { state, runAction, cancelAction } = useServerAction()
 const progress = ref<QuizProgress>({ status: 'not_started' })
-const selectedOptions = ref<Record<number, number>>({})
-const openAnswers = ref<Record<number, string>>({})
 
 onMounted(start)
 onBeforeUnmount(cancelAction)
@@ -38,22 +41,31 @@ onBeforeUnmount(cancelAction)
 function start() {
   return runAction(async (cancellation) => {
     const quiz = await startQuiz(props.subjectId, cancellation)
-    selectedOptions.value = {}
-    openAnswers.value = {}
-    progress.value = { status: 'answering', quiz }
+    progress.value = {
+      status: 'answering',
+      answeredQuiz: { quiz, selectedOptions: {}, openAnswers: {} },
+    }
   })
 }
 
-function buildAnswer(question: QuizQuestion, index: number): QuizAnswer {
-  return question.kind === 'multiple_choice'
-    ? { kind: 'multiple_choice', selected_option: selectedOptions.value[index] ?? 0 }
-    : { kind: 'open', answer: openAnswers.value[index] ?? '' }
+function buildAnswers({ quiz, selectedOptions, openAnswers }: AnsweredQuiz): QuizAnswer[] {
+  return quiz.questions.map((question, index) => {
+    if (question.kind === 'open') {
+      return { kind: 'open', answer: openAnswers[index] ?? '' }
+    }
+    const selectedOption = selectedOptions[index]
+    if (selectedOption === undefined) {
+      throw new Error(`Question ${index + 1} has no answer`)
+    }
+    return { kind: 'multiple_choice', selected_option: selectedOption }
+  })
 }
 
-function submit(quiz: Quiz) {
+function submit(answeredQuiz: AnsweredQuiz) {
   return runAction(async (cancellation) => {
-    const result = await submitAnswers(quiz.id, quiz.questions.map(buildAnswer), cancellation)
-    progress.value = { status: 'graded', quiz, result }
+    const answers = buildAnswers(answeredQuiz)
+    const result = await submitAnswers(answeredQuiz.quiz.id, answers, cancellation)
+    progress.value = { status: 'graded', answeredQuiz, result }
     emit('completed')
   })
 }
@@ -64,10 +76,10 @@ function submit(quiz: Quiz) {
     <form
       v-if="progress.status !== 'not_started'"
       class="grid gap-8"
-      @submit.prevent="submit(progress.quiz)"
+      @submit.prevent="submit(progress.answeredQuiz)"
     >
       <fieldset
-        v-for="(question, index) in progress.quiz.questions"
+        v-for="(question, index) in progress.answeredQuiz.quiz.questions"
         :key="index"
         class="grid gap-2"
         :disabled="progress.status === 'graded' || state.status === 'running'"
@@ -80,7 +92,7 @@ function submit(quiz: Quiz) {
             class="flex cursor-pointer items-center gap-3 rounded-control border border-border bg-surface px-control-x py-control-y has-checked:border-accent"
           >
             <input
-              v-model="selectedOptions[index]"
+              v-model="progress.answeredQuiz.selectedOptions[index]"
               type="radio"
               class="accent-accent"
               :name="`question-${index}`"
@@ -92,7 +104,7 @@ function submit(quiz: Quiz) {
         </template>
         <textarea
           v-else
-          v-model="openAnswers[index]"
+          v-model="progress.answeredQuiz.openAnswers[index]"
           class="text-field"
           rows="3"
           aria-label="Your answer"
