@@ -10,6 +10,8 @@ export type Expression = {
 
 const constants: VariableValues = { pi: Math.PI, e: Math.E }
 
+const operators = ['+', '-', '*', '/', '^']
+
 const functions: Record<string, (value: number) => number> = {
   sin: Math.sin,
   cos: Math.cos,
@@ -30,10 +32,15 @@ const functions: Record<string, (value: number) => number> = {
   abs: Math.abs,
 }
 
-export function parseExpression(text: string): Expression {
+export function parseExpression(text: string, ownVariables: string[] = []): Expression {
   const root = parse(text)
   const variables = new Set<string>()
-  root.traverse((node, path) => collectVariable(node, path, variables))
+  root.traverse((node, path) => {
+    checkNode(node)
+    if (isVariable(node, path, ownVariables)) {
+      variables.add(node.toString())
+    }
+  })
   const compiledExpression = root.compile()
   return {
     variables: [...variables],
@@ -42,25 +49,31 @@ export function parseExpression(text: string): Expression {
   }
 }
 
-function collectVariable(node: MathNode, path: string, variables: Set<string>) {
+function checkNode(node: MathNode) {
+  if (node.type === 'FunctionNode' && !('fn' in node && Object.hasOwn(functions, String(node.fn)))) {
+    throw new Error('Unknown function. Write a multiplication as a * (x + 1)')
+  }
+  if (!isSupported(node)) {
+    throw new Error('Only numbers, letters, + - * / ^ and functions can be used')
+  }
+}
+
+function isSupported(node: MathNode): boolean {
   switch (node.type) {
     case 'ConstantNode':
+      return 'value' in node && typeof node.value === 'number'
     case 'OperatorNode':
-    case 'ParenthesisNode':
-      return
-    case 'FunctionNode':
-      if (!('fn' in node) || !(String(node.fn) in functions)) {
-        throw new Error('Unknown function. Write a multiplication as a * (x + 1)')
-      }
-      return
-    case 'SymbolNode': {
-      const name = node.toString()
-      if (path !== 'fn' && !(name in constants)) {
-        variables.add(name)
-      }
-      return
-    }
+      return 'op' in node && operators.includes(String(node.op))
     default:
-      throw new Error('Only numbers, letters, + - * / ^ and functions can be used')
+      return ['ParenthesisNode', 'FunctionNode', 'SymbolNode'].includes(node.type)
   }
+}
+
+function isVariable(node: MathNode, path: string, ownVariables: string[]): boolean {
+  const name = node.toString()
+  return (
+    node.type === 'SymbolNode' &&
+    path !== 'fn' &&
+    (!Object.hasOwn(constants, name) || ownVariables.includes(name))
+  )
 }

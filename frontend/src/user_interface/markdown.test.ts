@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { renderMarkdown } from './markdown'
+import { renderInlineMarkdown, renderMarkdown } from './markdown'
 
 test('markdown is rendered', () => {
   expect(renderMarkdown('**heat**')).toBe('<p><strong>heat</strong></p>\n')
@@ -13,6 +13,10 @@ test('unsafe content is not rendered', () => {
 
 test('formulas and chemical equations are rendered', () => {
   expect(renderMarkdown('$E = mc^2$')).toContain('class="katex"')
-  expect(renderMarkdown('$\\ce{2H2 + O2 -> 2H2O}$')).not.toContain('ce{')
+  expect(renderMarkdown('$\\ce{2H2 + O2 -> 2H2O}$')).not.toContain('katex-error')
   expect(renderMarkdown('It costs $5 or $6.')).not.toContain('katex')
+})
+
+test('formulas can be read aloud', () => {
+  expect(renderInlineMarkdown('$a < "b"$')).toContain('aria-label="a &lt; &quot;b&quot;"')
 })

@@ -7,7 +7,7 @@ export function parseMatrix(text: string): Matrix {
     .replace(/^\s*\[|\]\s*$/g, '')
     .split(/;|\n/)
     .filter((row) => row.trim() !== '')
-    .map((row) => row.trim().split(/\s*,\s*|\s+/).map(Number))
+    .map((row) => row.trim().split(/\s*,\s*|\s+/).map(parseValue))
   const columnCount = rows[0]?.length ?? 0
   const isValid = rows.every(
     (row) => row.length === columnCount && row.every((value) => Number.isFinite(value)),
@@ -19,6 +19,10 @@ export function parseMatrix(text: string): Matrix {
     throw new Error(`Use at most ${maximumSize} rows and columns`)
   }
   return rows
+}
+
+function parseValue(text: string): number {
+  return text === '' ? Number.NaN : Number(text)
 }
 
 export function multiplyMatrices(first: Matrix, second: Matrix): Matrix {

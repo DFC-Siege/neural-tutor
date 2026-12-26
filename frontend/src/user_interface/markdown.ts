@@ -5,7 +5,16 @@ import MarkdownIt from 'markdown-it'
 
 const markdownRenderer = new MarkdownIt({ html: false, linkify: false })
   .disable('image')
-  .use(formulaPlugin, { output: 'html', throwOnError: false })
+  .use(formulaPlugin, { output: 'html', throwOnError: false, maxSize: 20 })
+
+for (const ruleName of ['math_inline', 'math_block']) {
+  const renderFormula = markdownRenderer.renderer.rules[ruleName]
+  markdownRenderer.renderer.rules[ruleName] = (tokens, index, ...context) => {
+    const label = markdownRenderer.utils.escapeHtml(tokens[index]?.content.trim() ?? '')
+    const formula = renderFormula?.(tokens, index, ...context) ?? ''
+    return `<span role="math" aria-label="${label}">${formula}</span>`
+  }
+}
 
 export function renderMarkdown(markdown: string): string {
   return markdownRenderer.render(markdown)

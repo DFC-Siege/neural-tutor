@@ -2,16 +2,20 @@
 import { computed, ref } from 'vue'
 import InlineMarkdown from '../../user_interface/InlineMarkdown.vue'
 import { attempt } from '../attempt'
+import type { SettingsOf } from '../lesson_tool'
 import { formatNumber } from '../number'
 import { parseFormula, parseKnownValues, solveFormula } from './formula'
 
-const props = defineProps<{ inputs: string[] }>()
+const props = defineProps<{ settings: SettingsOf<'formula'> }>()
 
-const formulaText = ref(props.inputs[0] ?? '')
-const enteredValues = ref<Record<string, number | ''>>(parseKnownValues(props.inputs.slice(1)))
+const givenValues = parseKnownValues(props.settings.known_values)
+const formulaText = ref(props.settings.equation)
+const enteredValues = ref<Record<string, number | ''>>({ ...givenValues })
 const chosenUnknown = ref<string>()
 
-const formula = computed(() => attempt(() => parseFormula(formulaText.value)))
+const formula = computed(() => 
+  attempt(() => parseFormula(formulaText.value, Object.keys(givenValues))),
+)
 const variables = computed(() =>
   formula.value.status === 'succeeded' ? formula.value.value.variables : [],
 )

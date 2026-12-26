@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import InteractiveTool from './InteractiveTool.vue'
-import { exampleInputs, toolNames, type LessonTool, type LessonToolKind } from './lesson_tool'
+import { exampleSettings, toolNames, type LessonTool, type ToolKind } from './lesson_tool'
 
 const props = defineProps<{ lessonTools: LessonTool[] }>()
 
-const toolKinds = Object.keys(toolNames) as LessonToolKind[]
-const selectedKind = ref<LessonToolKind>(props.lessonTools[0]?.kind ?? 'function_plot')
+const toolKinds = Object.keys(toolNames) as ToolKind[]
+const selectedKind = ref<ToolKind>(props.lessonTools[0]?.kind ?? 'function_plot')
 
-const inputs = computed(
+const settings = computed(
   () =>
-    props.lessonTools.find(({ kind }) => kind === selectedKind.value)?.inputs ??
-    exampleInputs[selectedKind.value],
+    props.lessonTools.find(({ kind }) => kind === selectedKind.value) ??
+    exampleSettings[selectedKind.value],
 )
 </script>
 
@@ -30,7 +30,7 @@ const inputs = computed(
       </button>
     </div>
     <KeepAlive>
-      <InteractiveTool :key="selectedKind" :kind="selectedKind" :inputs="inputs" />
+      <InteractiveTool :key="JSON.stringify(settings)" :settings="settings" />
     </KeepAlive>
   </div>
 </template>

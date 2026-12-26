@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { defineAsyncComponent, type Component } from 'vue'
-import type { LessonToolKind } from './lesson_tool'
+import type { ToolKind, ToolSettings } from './lesson_tool'
 
-defineProps<{ kind: LessonToolKind; inputs: string[] }>()
+defineProps<{ settings: ToolSettings }>()
 
-const components: Record<LessonToolKind, Component> = {
+const components: Record<ToolKind, Component> = {
   function_plot: defineAsyncComponent(() => import('./expressions/FunctionPlot.vue')),
   formula: defineAsyncComponent(() => import('./expressions/FormulaCalculator.vue')),
   matrix_multiplication: defineAsyncComponent(() => import('./matrices/MatrixMultiplication.vue')),
@@ -13,5 +13,5 @@ const components: Record<LessonToolKind, Component> = {
 </script>
 
 <template>
-  <component :is="components[kind]" :inputs="inputs" />
+  <component :is="components[settings.kind]" :settings="settings" />
 </template>

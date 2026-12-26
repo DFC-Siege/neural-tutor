@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
 import { masteryDescriptions } from '../knowledge_graph/mastery'
+import { ReadableError } from '../server/request'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import InlineMarkdown from '../user_interface/InlineMarkdown.vue'
@@ -44,7 +45,7 @@ function completeAnswers({ drafts }: AnsweredQuiz) {
   return drafts.map((draft, index) => {
     const answer = completeAnswer(draft)
     if (answer === undefined) {
-      throw new Error(`Question ${index + 1} has no complete answer`)
+      throw new ReadableError(`Question ${index + 1} has no complete answer`)
     }
     return answer
   })

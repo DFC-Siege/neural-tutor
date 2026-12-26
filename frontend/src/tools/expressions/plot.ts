@@ -4,26 +4,45 @@ const sampleCount = 400
 
 export function describeCurve(
   calculate: (x: number) => number,
-  { left, right, bottom, top }: PlotArea,
+  area: PlotArea,
   width: number,
   height: number,
 ): string {
-  const margin = (top - bottom) * 2
-  let isDrawing = false
+  const { left, right, bottom, top } = area
+  const margin = top - bottom
+  let previousX: number | undefined
   let path = ''
   for (let sample = 0; sample <= sampleCount; sample += 1) {
     const x = left + ((right - left) * sample) / sampleCount
     const y = calculate(x)
-    if (!Number.isFinite(y) || y > top + margin || y < bottom - margin) {
-      isDrawing = false
+    if (!Number.isFinite(y)) {
+      previousX = undefined
       continue
     }
+    const isConnected = previousX !== undefined && !hasGap(calculate, area, previousX, x)
+    const visibleY = Math.min(Math.max(y, bottom - margin), top + margin)
     const horizontal = ((x - left) / (right - left)) * width
-    const vertical = ((top - y) / (top - bottom)) * height
-    path += `${isDrawing ? 'L' : 'M'}${horizontal.toFixed(1)} ${vertical.toFixed(1)}`
-    isDrawing = true
+    const vertical = ((top - visibleY) / (top - bottom)) * height
+    path += `${isConnected ? 'L' : 'M'}${horizontal.toFixed(1)} ${vertical.toFixed(1)}`
+    previousX = x
   }
   return path
+}
+
+function hasGap(
+  calculate: (x: number) => number,
+  { bottom, top }: PlotArea,
+  start: number,
+  end: number,
+): boolean {
+  const [startY, middleY, endY] = [start, (start + end) / 2, end].map(calculate) as [
+    number,
+    number,
+    number,
+  ]
+  const [lowest, highest] = [Math.min(startY, endY), Math.max(startY, endY)]
+  const crossesArea = lowest < bottom && highest > top
+  return crossesArea && !(middleY >= lowest && middleY <= highest)
 }
 
 export function listGridLines(start: number, end: number): number[] {

@@ -69,7 +69,7 @@ fn answer_correctly(quiz: &Value) -> Value {
         .unwrap();
     json!({ "answers": [
         { "kind": "multiple_choice", "selected_option": selected_option },
-        { "kind": "short_answer", "answer": "j / k" },
+        { "kind": "short_answer", "answer": "J / K" },
         { "kind": "matching", "matches": ["Named entropy", "Counted arrangements"] },
         { "kind": "ordering", "items": ["Ice", "Water", "Steam"] },
         { "kind": "calculation", "value": 2.01 },

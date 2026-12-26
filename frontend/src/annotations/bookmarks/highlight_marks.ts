@@ -49,6 +49,8 @@ function markBookmark(container: HTMLElement, bookmark: Bookmark) {
     mark.dataset.bookmarkId = bookmark.id
     if (isFirstMark) {
       mark.id = describeMarkId(bookmark.id)
+      mark.tabIndex = 0
+      mark.role = 'button'
       isFirstMark = false
     }
     const range = document.createRange()

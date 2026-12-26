@@ -7,7 +7,7 @@ use axum::{
 use serde::Serialize;
 
 use super::{
-    connection::LanguageModelConnectionSummary,
+    connection::{LanguageModelConnection, LanguageModelConnectionSummary},
     connection_request::LanguageModelConnectionRequest,
     saved_connection::{
         ConnectionId, ConnectionSelection, SavedConnection, delete_connection, find_connection,
@@ -140,6 +140,15 @@ async fn choose_web_search(
     Path(connection_id): Path<ConnectionId>,
 ) -> ApplicationResult<StatusCode> {
     let user_id = authenticated_user.user_id;
+    let encryption_key = &state.configuration.encryption_key;
+    let saved_connection = find_connection(&state.database, encryption_key, user_id, connection_id)
+        .await?
+        .ok_or(ApplicationError::NotFound)?;
+    if let LanguageModelConnection::Ollama { .. } = saved_connection.connection {
+        return Err(ApplicationError::InvalidInput(
+            "Ollama cannot search the web",
+        ));
+    }
     match select_web_search_connection(&state.database, user_id, connection_id).await? {
         ConnectionSelection::Selected => Ok(StatusCode::NO_CONTENT),
         ConnectionSelection::NotFound => Err(ApplicationError::NotFound),

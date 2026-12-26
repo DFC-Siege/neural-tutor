@@ -81,7 +81,8 @@ async fn favorites_belong_to_the_owner_of_the_subject(database: PgPool) {
     let path = format!("/api/subjects/{subject_id}/favorite");
     let mut stranger = TestClient::registered(database, "stranger@example.com").await;
 
-    stranger.send(Method::PUT, &path, json!(null)).await;
+    let refusal = stranger.send(Method::PUT, &path, json!(null)).await;
+    assert_eq!(refusal.status, StatusCode::NOT_FOUND);
     assert_eq!(client.get("/api/favorites").await.body, json!([]));
     for _ in 0..2 {
         client.send(Method::PUT, &path, json!(null)).await;

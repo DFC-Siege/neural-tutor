@@ -71,10 +71,9 @@ pub async fn find_or_insert_category_path(
 }
 
 fn split_into_names(category_path: &[String]) -> Vec<&str> {
-    let has_separator = |name: &&String| name.contains(PATH_SEPARATORS);
-    let relevant_path = match category_path.last().filter(has_separator) {
-        Some(complete_path) => std::slice::from_ref(complete_path),
-        None => category_path,
+    let relevant_path = match category_path {
+        [first, .., last] if starts_with_name(last, first) => std::slice::from_ref(last),
+        _ => category_path,
     };
     let mut names: Vec<&str> = Vec::new();
     for name in relevant_path
@@ -88,6 +87,11 @@ fn split_into_names(category_path: &[String]) -> Vec<&str> {
     }
     names.truncate(MAXIMUM_CATEGORY_LEVELS);
     names
+}
+
+fn starts_with_name(path: &str, name: &str) -> bool {
+    let first_name = path.split(PATH_SEPARATORS).next().unwrap_or_default();
+    first_name.trim().eq_ignore_ascii_case(name.trim())
 }
 
 async fn find_or_insert_category(
@@ -131,6 +135,10 @@ mod tests {
             ),
             (
                 vec!["Science > Physics", "Quantum mechanics"],
+                vec!["Science", "Physics", "Quantum mechanics"],
+            ),
+            (
+                vec!["Science", "Physics > Quantum mechanics"],
                 vec!["Science", "Physics", "Quantum mechanics"],
             ),
             (vec![" "], vec![]),

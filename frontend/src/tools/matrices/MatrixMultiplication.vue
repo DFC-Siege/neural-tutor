@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { attempt } from '../attempt'
+import type { SettingsOf } from '../lesson_tool'
 import { formatNumber } from '../number'
 import { calculateDeterminant, multiplyMatrices, parseMatrix, type Matrix } from './matrix'
 import MatrixTable from './MatrixTable.vue'
 
-const props = defineProps<{ inputs: string[] }>()
+const props = defineProps<{ settings: SettingsOf<'matrix_multiplication'> }>()
 
-const firstText = ref(splitRows(props.inputs[0]))
-const secondText = ref(splitRows(props.inputs[1]))
+const firstText = ref(splitRows(props.settings.first))
+const secondText = ref(splitRows(props.settings.second))
 const selectedCell = ref({ row: 0, column: 0 })
 
 const calculation = computed(() =>
@@ -43,7 +44,7 @@ const determinants = computed(() => {
   return [describeDeterminant('first', first), describeDeterminant('second', second)].flat()
 })
 
-function splitRows(text = '') {
+function splitRows(text: string) {
   return text.split(/\s*;\s*/).join('\n')
 }
 

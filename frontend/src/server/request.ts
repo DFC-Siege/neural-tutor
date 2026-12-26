@@ -1,6 +1,8 @@
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE'
 
-export class ServerError extends Error {
+export class ReadableError extends Error {}
+
+export class ServerError extends ReadableError {
   constructor(
     readonly status: number,
     message: string,
@@ -39,7 +41,7 @@ export async function sendRequest<ResponseBody>(
 }
 
 export function describeError(error: unknown): string {
-  return error instanceof ServerError ? error.message : 'The server could not be reached'
+  return error instanceof ReadableError ? error.message : 'The server could not be reached'
 }
 
 async function readErrorMessage(response: Response): Promise<string> {

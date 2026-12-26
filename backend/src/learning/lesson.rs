@@ -1,7 +1,7 @@
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use super::{citation::ProposedCitation, inquiry::InquiryDepth, lesson_tool::LessonTool};
+use super::{citation::ProposedCitation, inquiry::InquiryDepth, lesson_tool::LessonToolDraft};
 use crate::{
     knowledge_graph::connection::SubjectConnectionKind, practice::practice_card::NewPracticeCard,
 };
@@ -17,7 +17,7 @@ pub struct Lesson {
     pub category_path: Vec<String>,
     pub related_subjects: Vec<RelatedSubject>,
     pub practice_cards: Vec<NewPracticeCard>,
-    pub tools: Vec<LessonTool>,
+    pub tools: Vec<LessonToolDraft>,
 }
 
 #[derive(Deserialize, JsonSchema)]

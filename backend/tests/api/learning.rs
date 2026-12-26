@@ -186,8 +186,12 @@ async fn interactive_tools_are_kept_with_their_answer(database: PgPool) {
         "inputs": ["a * log(x)"],
         "task": "Change a and see how the curve stretches.",
     });
-    let empty_tool = json!({ "kind": "formula", "inputs": [], "task": "Nothing" });
-    lesson["tools"] = json!([empty_tool, plot]);
+    let single_matrix = json!({
+        "kind": "matrix_multiplication",
+        "inputs": ["1, 2; 3, 4"],
+        "task": "Multiply",
+    });
+    lesson["tools"] = json!([single_matrix, plot]);
     let language_model = FakeLanguageModel::answering(lesson.to_string()).await;
     let mut client = TestClient::registered(database, "learner@example.com").await;
     client
@@ -198,5 +202,10 @@ async fn interactive_tools_are_kept_with_their_answer(database: PgPool) {
         .get(&format!("/api/subjects/{subject_id}"))
         .await
         .body;
-    assert_eq!(subject["inquiries"][0]["tools"], json!([plot]));
+    let saved_plot = json!({
+        "kind": "function_plot",
+        "expressions": ["a * log(x)"],
+        "task": "Change a and see how the curve stretches.",
+    });
+    assert_eq!(subject["inquiries"][0]["tools"], json!([saved_plot]));
 }

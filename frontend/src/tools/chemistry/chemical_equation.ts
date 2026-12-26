@@ -4,7 +4,12 @@ export type ChemicalEquation = { reactants: string[]; products: string[] }
 
 export type ElementBalance = { element: string; before: number; after: number }
 
+const chargePattern = /[⁺⁻^]|[^\s+]\+(\s|$)/
+
 export function parseEquation(text: string): ChemicalEquation {
+  if (chargePattern.test(text)) {
+    throw new Error('Charges are not supported, use neutral molecules')
+  }
   const sides = text.normalize('NFKC').split(/->|→|⟶|=/)
   const [reactants, products] = sides.map((side) =>
     side

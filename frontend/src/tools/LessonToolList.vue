@@ -14,6 +14,6 @@ defineProps<{ tools: LessonTool[] }>()
     :aria-label="toolNames[tool.kind]"
   >
     <p><strong>Try it:</strong> <InlineMarkdown :text="tool.task" /></p>
-    <InteractiveTool :kind="tool.kind" :inputs="tool.inputs" />
+    <InteractiveTool :settings="tool" />
   </section>
 </template>

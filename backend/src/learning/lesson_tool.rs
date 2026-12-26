@@ -10,15 +10,15 @@ use crate::{accounts::user::UserId, knowledge_graph::subject::SubjectId};
 
 const MAXIMUM_TOOLS: usize = 2;
 
-#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct LessonTool {
+pub struct LessonToolDraft {
     pub kind: LessonToolKind,
     pub inputs: Vec<String>,
     pub task: String,
 }
 
-#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum LessonToolKind {
     FunctionPlot,
@@ -27,14 +27,68 @@ pub enum LessonToolKind {
     ChemicalEquation,
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+pub struct LessonTool {
+    pub task: String,
+    #[serde(flatten)]
+    pub settings: ToolSettings,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ToolSettings {
+    FunctionPlot {
+        expressions: Vec<String>,
+    },
+    MatrixMultiplication {
+        first: String,
+        second: String,
+    },
+    Formula {
+        equation: String,
+        known_values: Vec<String>,
+    },
+    ChemicalEquation {
+        equation: String,
+    },
+}
+
+impl LessonToolDraft {
+    fn to_tool(&self) -> Option<LessonTool> {
+        let settings = match (&self.kind, self.inputs.as_slice()) {
+            (LessonToolKind::FunctionPlot, expressions @ [_, ..]) => ToolSettings::FunctionPlot {
+                expressions: expressions.to_vec(),
+            },
+            (LessonToolKind::MatrixMultiplication, [first, second]) => {
+                ToolSettings::MatrixMultiplication {
+                    first: first.clone(),
+                    second: second.clone(),
+                }
+            }
+            (LessonToolKind::Formula, [equation, known_values @ ..]) => ToolSettings::Formula {
+                equation: equation.clone(),
+                known_values: known_values.to_vec(),
+            },
+            (LessonToolKind::ChemicalEquation, [equation]) => ToolSettings::ChemicalEquation {
+                equation: equation.clone(),
+            },
+            _ => return None,
+        };
+        Some(LessonTool {
+            task: self.task.clone(),
+            settings,
+        })
+    }
+}
+
 pub async fn insert_tools(
     database: &mut PgConnection,
     user_id: UserId,
     inquiry_id: InquiryId,
-    tools: &[LessonTool],
+    drafts: &[LessonToolDraft],
 ) -> sqlx::Result<()> {
-    let usable_tools = tools.iter().filter(|tool| !tool.inputs.is_empty());
-    for tool in usable_tools.take(MAXIMUM_TOOLS) {
+    let tools = drafts.iter().filter_map(LessonToolDraft::to_tool);
+    for tool in tools.take(MAXIMUM_TOOLS) {
         sqlx::query!(
             "INSERT INTO lesson_tools (id, user_id, inquiry_id, tool) VALUES ($1, $2, $3, $4)",
             Uuid::now_v7(),

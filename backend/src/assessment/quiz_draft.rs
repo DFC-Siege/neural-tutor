@@ -186,7 +186,7 @@ impl OrderingDraft {
     fn into_question(self) -> Option<QuizQuestion> {
         has_distinct_texts(self.ordered_items.iter()).then(|| QuizQuestion::Ordering {
             question: self.question,
-            shuffled_items: shuffled(self.ordered_items.clone()),
+            shuffled_items: shuffled_differently(&self.ordered_items),
             ordered_items: self.ordered_items,
             explanation: self.explanation,
         })
@@ -223,7 +223,8 @@ impl OpenDraft {
 }
 
 fn mentions(question: &str, answer: &str) -> bool {
-    let is_boundary = |character: Option<char>| character.is_none_or(|c| !c.is_alphanumeric());
+    let is_boundary =
+        |character: Option<char>| character.is_none_or(|character| !character.is_alphanumeric());
     answer.chars().count() > 1
         && question.match_indices(answer).any(|(start, _)| {
             is_boundary(question[..start].chars().next_back())
@@ -234,6 +235,15 @@ fn mentions(question: &str, answer: &str) -> bool {
 fn has_distinct_texts<'a>(texts: impl ExactSizeIterator<Item = &'a String>) -> bool {
     let count = texts.len();
     count >= 2 && texts.collect::<HashSet<_>>().len() == count
+}
+
+fn shuffled_differently(distinct_texts: &[String]) -> Vec<String> {
+    loop {
+        let shuffled_texts = shuffled(distinct_texts.to_vec());
+        if shuffled_texts != distinct_texts {
+            return shuffled_texts;
+        }
+    }
 }
 
 fn shuffled(mut texts: Vec<String>) -> Vec<String> {

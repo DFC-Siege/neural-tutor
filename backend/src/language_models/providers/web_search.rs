@@ -44,8 +44,12 @@ pub async fn search_web(
             let answer: FoundPages = claude_code::request_answer(model_name, prompt, tools).await?;
             answer.urls
         }
-        LanguageModelConnection::Ollama { .. }
-        | LanguageModelConnection::OpenAiCompatible { .. } => {
+        LanguageModelConnection::Ollama { .. } => {
+            return Err(LanguageModelError::Rejected(
+                "Ollama cannot search the web".to_owned(),
+            ));
+        }
+        LanguageModelConnection::OpenAiCompatible { .. } => {
             let answer: FoundPages = request_structured_answer(connection, access, prompt).await?;
             answer.urls
         }

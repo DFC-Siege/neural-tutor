@@ -39,9 +39,11 @@ The frontend uses Tailwind. Change the defaults in `frontend/src/application/the
 2. A whole sentence is first turned into the name of its subject.
 3. The subject is looked up on Wikipedia, and on the web when the learner chose a model that searches. The best passages are selected.
 4. The tutor receives the passages, the why chain so far, the known subjects and the known categories.
-5. It answers with a lesson: an explanation, how deep it goes, a summary, a category path, related subjects and cards to practice. The request decides how it teaches, so languages work like any other subject.
+5. It answers with a lesson: an explanation, how deep it goes, a summary, a category path, related subjects, cards to practice and tools to try out. The request decides how it teaches, so languages work like any other subject.
 6. Citations are kept only when their quote is literally in the source.
 7. The lesson is saved in one transaction. Related subjects appear in the graph as discovered.
+
+The tools (graphs, matrices, formulas, chemical equations) calculate in the browser, in `frontend/src/tools`. The language model only chooses the inputs.
 
 An inquiry either goes deeper or reaches a foundation: a definition, axiom, empirical fact or open question.
 

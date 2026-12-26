@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        INSERT INTO subject_sources (user_id, subject_id, source_id, purpose)\n        VALUES ($1, $2, $3, $4)\n        ON CONFLICT DO NOTHING\n        ",
+  "query": "\n        INSERT INTO subject_sources (user_id, subject_id, source_id, purpose)\n        VALUES ($1, $2, $3, $4)\n        ON CONFLICT (subject_id, source_id) DO UPDATE SET purpose = excluded.purpose\n        WHERE excluded.purpose = 'explanation'\n        ",
   "describe": {
     "columns": [],
     "parameters": {
@@ -23,5 +23,5 @@
     },
     "nullable": []
   },
-  "hash": "2790c098db0a876bf0733c23bb4fed63a211a758c01163203174cff8c67d4a5f"
+  "hash": "450df5a32166fcef555c48e68b7c6e74180c6da14db112be9cd6cf5c97b86ecc"
 }

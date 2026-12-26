@@ -7,6 +7,7 @@ use super::{
 };
 
 const ALLOWED_RELATIVE_DEVIATION: f64 = 0.01;
+const MINIMUM_WORD_CHARACTERS: usize = 4;
 
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -64,8 +65,12 @@ pub fn check_answer(question: &QuizQuestion, answer: &QuizAnswer) -> Option<Chec
             },
             QuizAnswer::Calculation { value },
         ) => {
-            let deviation = (value - correct_value).abs();
-            let is_close = deviation <= correct_value.abs() * ALLOWED_RELATIVE_DEVIATION;
+            let is_exact = unit.trim().is_empty() && correct_value.fract() == 0.0;
+            let allowed_deviation = match is_exact {
+                true => 0.0,
+                false => correct_value.abs() * ALLOWED_RELATIVE_DEVIATION,
+            };
+            let is_close = (value - correct_value).abs() <= allowed_deviation;
             let correct_answer = format!("{correct_value} {unit}");
             Some(grade(judge(is_close), correct_answer.trim(), solution))
         }
@@ -105,18 +110,20 @@ pub fn check_answer(question: &QuizQuestion, answer: &QuizAnswer) -> Option<Chec
 }
 
 fn normalize(answer: &str) -> String {
-    answer
+    let answer: String = answer
         .nfkc()
-        .flat_map(char::to_lowercase)
-        .map(|character| match character {
-            '→' | '⟶' | '⇒' => '>',
-            character => character,
-        })
-        .filter(|character| {
-            !character.is_whitespace()
-                && !matches!(character, '-' | '=' | '.' | '!' | '?' | '¿' | '¡')
-        })
-        .collect()
+        .filter(|character| !character.is_whitespace())
+        .collect();
+    let answer = answer.replace("->", "→").replace(['⟶', '⇒'], "→");
+    let answer = answer
+        .trim_start_matches(['¿', '¡'])
+        .trim_end_matches(['.', '!', '?']);
+    let is_word = answer.chars().all(char::is_alphabetic)
+        && answer.chars().count() >= MINIMUM_WORD_CHARACTERS;
+    match is_word {
+        true => answer.to_lowercase(),
+        false => answer.to_owned(),
+    }
 }
 
 fn judge(is_correct: bool) -> Verdict {
@@ -169,11 +176,14 @@ mod tests {
         for (first, second) in [
             ("2 H₂ + O₂ → 2 H₂O", "2H2+O2->2H2O"),
             ("Mizu ", "mizu"),
-            ("ＡＢＣ", "abc"),
+            ("ＡＢＣ", "ABC"),
+            ("¿Cómo estás?", "cómo estás"),
         ] {
             assert_eq!(normalize(first), normalize(second));
         }
-        assert_ne!(normalize("Co"), normalize("CO2"));
+        for (first, second) in [("Co", "CO"), ("15", "1.5"), ("-5", "5"), ("Cl-", "Cl")] {
+            assert_ne!(normalize(first), normalize(second));
+        }
     }
 
     #[test]
@@ -195,19 +205,24 @@ mod tests {
     }
 
     #[test]
-    fn rounded_calculations_are_correct() {
-        let question = QuizQuestion::Calculation {
-            question: "How much?".to_owned(),
-            solution: "Divide.".to_owned(),
-            correct_value: 18.015,
-            unit: "g".to_owned(),
-        };
-        let find_verdict = |value| match check_answer(&question, &QuizAnswer::Calculation { value })
-        {
-            Some(CheckedAnswer::Graded(grade)) => Some(grade.verdict),
-            _ => None,
-        };
-        assert_eq!(find_verdict(18.0), Some(Verdict::Correct));
-        assert_eq!(find_verdict(20.0), Some(Verdict::Incorrect));
+    fn only_measured_values_may_be_rounded() {
+        for (correct_value, unit, value, expected) in [
+            (18.015, "g", 18.0, Verdict::Correct),
+            (18.015, "g", 20.0, Verdict::Incorrect),
+            (30.0, "g", 29.94, Verdict::Correct),
+            (1003.0, "", 1003.0, Verdict::Correct),
+            (1003.0, "", 1000.0, Verdict::Incorrect),
+        ] {
+            let question = QuizQuestion::Calculation {
+                question: "How much?".to_owned(),
+                solution: "Divide.".to_owned(),
+                correct_value,
+                unit: unit.to_owned(),
+            };
+            match check_answer(&question, &QuizAnswer::Calculation { value }) {
+                Some(CheckedAnswer::Graded(grade)) => assert_eq!(grade.verdict, expected),
+                _ => panic!("calculations are graded without a language model"),
+            }
+        }
     }
 }

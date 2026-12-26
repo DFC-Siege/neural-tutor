@@ -13,7 +13,8 @@ use crate::{
     server::{application_error::ApplicationResult, application_state::ApplicationState},
 };
 
-const MAXIMUM_PAGES: usize = 3;
+const MAXIMUM_OPENED_PAGES: usize = 8;
+const MAXIMUM_KEPT_PAGES: usize = 3;
 const MINIMUM_PAGE_CHARACTERS: usize = 500;
 
 pub async fn search_sources(
@@ -31,6 +32,7 @@ pub async fn search_sources(
         .search_web(request)
         .await?
         .into_iter()
+        .take(MAXIMUM_OPENED_PAGES)
         .enumerate()
     {
         readers.spawn(async move { (position, read_webpage(url).await) });
@@ -48,7 +50,7 @@ pub async fn search_sources(
     pages.sort_by_key(|(position, _)| *position);
 
     let mut source_ids = Vec::new();
-    for (_, page) in pages.into_iter().take(MAXIMUM_PAGES) {
+    for (_, page) in pages.into_iter().take(MAXIMUM_KEPT_PAGES) {
         source_ids.push(find_or_insert_source(&state.database, user_id, &page).await?);
     }
     Ok(source_ids)

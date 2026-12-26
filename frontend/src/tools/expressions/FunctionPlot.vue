@@ -1,16 +1,26 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { attempt } from '../attempt'
+import type { SettingsOf } from '../lesson_tool'
 import { formatNumber } from '../number'
 import { curveClasses, type Curve } from './curve'
 import { parseExpression } from './expression'
-import { fitPlotArea, listGridLines, zoomPlotArea } from './plot'
+import { fitPlotArea, listGridLines, movePlotArea, zoomPlotArea } from './plot'
 import PlotCanvas from './PlotCanvas.vue'
 
-const props = defineProps<{ inputs: string[] }>()
+const props = defineProps<{ settings: SettingsOf<'function_plot'> }>()
+
+const directions = [
+  { name: 'left', symbol: '←', horizontal: -1, vertical: 0 },
+  { name: 'right', symbol: '→', horizontal: 1, vertical: 0 },
+  { name: 'up', symbol: '↑', horizontal: 0, vertical: 1 },
+  { name: 'down', symbol: '↓', horizontal: 0, vertical: -1 },
+]
 
 const expressionTexts = ref(
-  props.inputs.slice(0, curveClasses.length).map((text) => text.replace(/^\s*(y|f\(x\))\s*=/, '')),
+  props.settings.expressions
+    .slice(0, curveClasses.length)
+    .map((text) => text.replace(/^\s*(y|f\(x\))\s*=/, '')),
 )
 const sliderValues = ref<Record<string, number>>({})
 
@@ -42,6 +52,13 @@ const area = ref(fitCurves())
 function fitCurves() {
   const calculations = curves.value.map(({ calculate }) => calculate)
   return fitPlotArea(calculations, -10, 10)
+}
+
+function move(horizontalSteps: number, verticalSteps: number) {
+  const { left, right, bottom, top } = area.value
+  const distanceX = ((right - left) / 8) * horizontalSteps
+  const distanceY = ((top - bottom) / 8) * verticalSteps
+  area.value = movePlotArea(area.value, distanceX, distanceY)
 }
 
 function readSlider(name: string) {
@@ -86,6 +103,16 @@ function readSlider(name: string) {
       <button type="button" class="button" @click="area = zoomPlotArea(area, 0.5)">Zoom in</button>
       <button type="button" class="button" @click="area = zoomPlotArea(area, 2)">Zoom out</button>
       <button type="button" class="button" @click="area = fitCurves()">Fit</button>
+      <button
+        v-for="{ name, symbol, horizontal, vertical } in directions"
+        :key="name"
+        type="button"
+        class="button"
+        :aria-label="`Move ${name}`"
+        @click="move(horizontal, vertical)"
+      >
+        {{ symbol }}
+      </button>
       <button
         v-if="expressionTexts.length < curveClasses.length"
         type="button"

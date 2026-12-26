@@ -18,7 +18,7 @@ use super::{
 };
 use crate::{
     accounts::authenticated_user::AuthenticatedUser,
-    knowledge_graph::subject::SubjectId,
+    knowledge_graph::subject::{SubjectId, find_subject_by_id},
     learning::inquiry::InquiryId,
     server::{
         application_error::{ApplicationError, ApplicationResult},
@@ -69,7 +69,11 @@ async fn add_favorite(
     authenticated_user: AuthenticatedUser,
     Path(subject_id): Path<SubjectId>,
 ) -> ApplicationResult<StatusCode> {
-    insert_favorite(&state.database, authenticated_user.user_id, subject_id).await?;
+    let user_id = authenticated_user.user_id;
+    find_subject_by_id(&state.database, user_id, subject_id)
+        .await?
+        .ok_or(ApplicationError::NotFound)?;
+    insert_favorite(&state.database, user_id, subject_id).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

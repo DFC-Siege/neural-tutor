@@ -122,7 +122,8 @@ pub async fn link_source_to_subject(
         r#"
         INSERT INTO subject_sources (user_id, subject_id, source_id, purpose)
         VALUES ($1, $2, $3, $4)
-        ON CONFLICT DO NOTHING
+        ON CONFLICT (subject_id, source_id) DO UPDATE SET purpose = excluded.purpose
+        WHERE excluded.purpose = 'explanation'
         "#,
         user_id.0,
         subject_id.0,

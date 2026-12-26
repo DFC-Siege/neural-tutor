@@ -2,13 +2,14 @@
 import { computed, ref, watch } from 'vue'
 import InlineMarkdown from '../../user_interface/InlineMarkdown.vue'
 import { attempt } from '../attempt'
+import type { SettingsOf } from '../lesson_tool'
 import { formatNumber } from '../number'
 import { balanceEquation, compareAtoms, parseEquation } from './chemical_equation'
 import { calculateMolarMass } from './molecule'
 
-const props = defineProps<{ inputs: string[] }>()
+const props = defineProps<{ settings: SettingsOf<'chemical_equation'> }>()
 
-const equationText = ref(props.inputs[0] ?? '')
+const equationText = ref(props.settings.equation)
 const coefficients = ref<number[]>([])
 
 const calculation = computed(() =>
@@ -26,8 +27,10 @@ const elementBalances = computed(() =>
     ? compareAtoms(calculation.value.value.equation, coefficients.value)
     : [],
 )
-const isBalanced = computed(() =>
-  elementBalances.value.every(({ before, after }) => before === after && before > 0),
+const isBalanced = computed(
+  () =>
+    coefficients.value.every((coefficient) => Number.isInteger(coefficient) && coefficient > 0) &&
+    elementBalances.value.every(({ before, after }) => before === after),
 )
 
 watch(

@@ -65,7 +65,7 @@ function showSelection() {
   }
 }
 
-function selectBookmark(event: MouseEvent) {
+function selectBookmark(event: Event) {
   const mark = event.target instanceof Element ? event.target.closest('mark') : null
   const bookmarkId = mark?.dataset.bookmarkId
   const isSelectingText = window.getSelection()?.isCollapsed === false
@@ -118,6 +118,7 @@ function removeHighlight(bookmarkId: string) {
       ref="textContainer"
       class="prose max-w-none prose-theme wrap-anywhere prose-pre:rounded-control prose-code:before:content-none prose-code:after:content-none"
       @click="selectBookmark"
+      @keydown.enter="selectBookmark"
     ></div>
     <div
       v-if="toolbar.status !== 'hidden'"
