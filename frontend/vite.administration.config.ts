@@ -4,6 +4,7 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   root: 'administration',
+  cacheDir: '../node_modules/.vite-administration',
   plugins: [vue(), tailwindcss()],
   build: { outDir: '../dist-administration', emptyOutDir: true },
   server: {
