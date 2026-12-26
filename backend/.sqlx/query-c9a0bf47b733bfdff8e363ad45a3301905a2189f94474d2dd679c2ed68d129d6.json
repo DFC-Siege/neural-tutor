@@ -1,0 +1,66 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH RECURSIVE chain AS (\n            SELECT id, parent_inquiry_id, question, explanation, depth, 0 AS distance\n            FROM inquiries\n            WHERE user_id = $1 AND subject_id = $2 AND id = $3\n            UNION ALL\n            SELECT\n                parent.id,\n                parent.parent_inquiry_id,\n                parent.question,\n                parent.explanation,\n                parent.depth,\n                chain.distance + 1\n            FROM inquiries AS parent\n            JOIN chain ON parent.id = chain.parent_inquiry_id\n        )\n        SELECT\n            id AS \"id!: InquiryId\",\n            parent_inquiry_id AS \"parent_inquiry_id: InquiryId\",\n            question AS \"question!\",\n            explanation AS \"explanation!\",\n            depth AS \"depth!: InquiryDepth\"\n        FROM chain\n        ORDER BY distance DESC\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!: InquiryId",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "parent_inquiry_id: InquiryId",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "question!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "explanation!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "depth!: InquiryDepth",
+        "type_info": {
+          "Custom": {
+            "name": "inquiry_depth",
+            "kind": {
+              "Enum": [
+                "goes_deeper",
+                "definition",
+                "axiom",
+                "empirical_fact",
+                "open_question"
+              ]
+            }
+          }
+        },
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "c9a0bf47b733bfdff8e363ad45a3301905a2189f94474d2dd679c2ed68d129d6"
+}

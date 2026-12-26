@@ -1,0 +1,34 @@
+name: graph-learning-production
+
+services:
+  database:
+    image: docker.io/library/postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: graph_learning
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in .env}
+      POSTGRES_DB: graph_learning
+    volumes:
+      - database_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U graph_learning"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  application:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://graph_learning:${DATABASE_PASSWORD}@database:5432/graph_learning
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY in .env}
+      LANGUAGE_MODEL_NETWORK_ACCESS: ${LANGUAGE_MODEL_NETWORK_ACCESS:-public-only}
+      SESSION_COOKIE_SECURITY: ${SESSION_COOKIE_SECURITY:-https-only}
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      database:
+        condition: service_healthy
+
+volumes:
+  database_data:

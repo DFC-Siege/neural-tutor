@@ -1,0 +1,124 @@
+:root {
+  color-scheme: light dark;
+  --background-color: #f6f5f1;
+  --surface-color: #ffffff;
+  --text-color: #22271f;
+  --muted-color: #676d63;
+  --border-color: #d9d8d0;
+  --accent-color: #2f6b4a;
+  --accent-text-color: #ffffff;
+  --error-color: #a83226;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background-color: #171a17;
+    --surface-color: #20241f;
+    --text-color: #e6e8e1;
+    --muted-color: #a0a79b;
+    --border-color: #383e36;
+    --accent-color: #7cc49b;
+    --accent-text-color: #10180f;
+    --error-color: #f0988c;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background-color);
+  color: var(--text-color);
+}
+
+a {
+  color: var(--accent-color);
+}
+
+input,
+select,
+button {
+  min-height: 2.5rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--surface-color);
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button[type='submit'],
+.primary-button {
+  border-color: var(--accent-color);
+  background: var(--accent-color);
+  color: var(--accent-text-color);
+}
+
+button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+small {
+  color: var(--muted-color);
+}
+
+.link-button {
+  border: none;
+  background: none;
+  color: var(--accent-color);
+  text-decoration: underline;
+}
+
+.feedback {
+  margin: 0;
+  color: var(--muted-color);
+}
+
+.feedback.failed {
+  color: var(--error-color);
+  overflow-wrap: anywhere;
+}
+
+.form-page {
+  max-width: 26rem;
+  margin: 0 auto;
+  padding: 12vh 1.25rem 2rem;
+}
+
+.form-page h1 {
+  margin: 0;
+}
+
+.form-page form,
+.form-page label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+}
+
+.form-page .checkbox-label {
+  display: flex;
+  align-items: center;
+}
+
+.checkbox-label input {
+  min-height: 0;
+}
+
+.form-page form {
+  gap: 1rem;
+}

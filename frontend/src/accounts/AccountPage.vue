@@ -1,0 +1,69 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import ActionFeedback from '../user_interface/ActionFeedback.vue'
+import { useServerAction } from '../server/server_action'
+import { logIn, register } from './account'
+
+type AccountForm = 'log_in' | 'register'
+
+const router = useRouter()
+const { state, runAction } = useServerAction()
+const selectedForm = ref<AccountForm>('log_in')
+const email = ref('')
+const password = ref('')
+
+const formTexts = {
+  log_in: { title: 'Log in', alternative: 'Create an account', autocomplete: 'current-password' },
+  register: {
+    title: 'Create account',
+    alternative: 'I already have an account',
+    autocomplete: 'new-password',
+  },
+} as const
+const texts = computed(() => formTexts[selectedForm.value])
+
+function switchForm() {
+  selectedForm.value = selectedForm.value === 'log_in' ? 'register' : 'log_in'
+}
+
+function submit() {
+  return runAction(async () => {
+    const credentials = { email: email.value, password: password.value }
+    if (selectedForm.value === 'log_in') {
+      await logIn(credentials)
+      await router.push({ name: 'knowledge_graph' })
+    } else {
+      await register(credentials)
+      await router.push({ name: 'language_model' })
+    }
+  })
+}
+</script>
+
+<template>
+  <main class="form-page">
+    <h1>Graph Learning</h1>
+    <p>Pick a subject, keep asking why, and watch your knowledge grow.</p>
+    <form @submit.prevent="submit">
+      <label>
+        Email
+        <input v-model="email" type="email" autocomplete="email" required autofocus />
+      </label>
+      <label>
+        Password
+        <input
+          v-model="password"
+          type="password"
+          :autocomplete="texts.autocomplete"
+          minlength="12"
+          required
+        />
+        <small v-if="selectedForm === 'register'">At least 12 characters</small>
+      </label>
+      <button type="submit" :disabled="state.status === 'running'">{{ texts.title }}</button>
+      <button type="button" class="link-button" @click="switchForm">{{ texts.alternative }}</button>
+      <ActionFeedback :state="state" running-message="One moment…" />
+    </form>
+  </main>
+</template>

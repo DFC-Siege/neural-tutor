@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO subject_connections (user_id, from_subject_id, to_subject_id, kind)\n        VALUES ($1, $2, $3, $4)\n        ON CONFLICT DO NOTHING\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        {
+          "Custom": {
+            "name": "subject_connection_kind",
+            "kind": {
+              "Enum": [
+                "prerequisite",
+                "explained_by",
+                "part_of",
+                "related_to"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "aa27961072e34861297917a0a0c289213b520b302ea950e009bd778dd56858cd"
+}

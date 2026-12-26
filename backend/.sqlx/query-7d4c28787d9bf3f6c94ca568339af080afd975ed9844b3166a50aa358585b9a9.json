@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            from_subject_id AS \"from_subject_id: SubjectId\",\n            to_subject_id AS \"to_subject_id: SubjectId\",\n            kind AS \"kind: SubjectConnectionKind\"\n        FROM subject_connections\n        WHERE user_id = $1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "from_subject_id: SubjectId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "subject_connections",
+            "name": "from_subject_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "to_subject_id: SubjectId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "subject_connections",
+            "name": "to_subject_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "kind: SubjectConnectionKind",
+        "type_info": {
+          "Custom": {
+            "name": "subject_connection_kind",
+            "kind": {
+              "Enum": [
+                "prerequisite",
+                "explained_by",
+                "part_of",
+                "related_to"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "subject_connections",
+            "name": "kind"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "7d4c28787d9bf3f6c94ca568339af080afd975ed9844b3166a50aa358585b9a9"
+}

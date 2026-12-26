@@ -1,0 +1,123 @@
+use axum::http::{Method, StatusCode};
+use serde_json::{Value, json};
+use sqlx::PgPool;
+
+use crate::support::{fake_language_model::FakeLanguageModel, test_client::TestClient};
+
+async fn introduce_entropy(client: &mut TestClient) -> String {
+    let response = client
+        .send(Method::POST, "/api/subjects", json!({ "title": "Entropy" }))
+        .await;
+    assert_eq!(response.status, StatusCode::OK, "{}", response.body);
+    response.body["subject_id"].as_str().unwrap().to_owned()
+}
+
+fn find_subject<'a>(overview: &'a Value, title: &str) -> &'a Value {
+    overview["subjects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|subject| subject["title"] == title)
+        .unwrap()
+}
+
+#[sqlx::test]
+async fn introducing_a_subject_builds_the_graph(database: PgPool) {
+    let language_model = FakeLanguageModel::teaching_entropy().await;
+    let mut client = TestClient::registered(database, "learner@example.com").await;
+    client
+        .connect_language_model(&language_model.base_url)
+        .await;
+    introduce_entropy(&mut client).await;
+
+    let overview = client.get("/api/knowledge-overview").await.body;
+    assert_eq!(overview["subjects"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        find_subject(&overview, "Entropy")["progress"],
+        json!({ "status": "explored", "inquiry_count": 1 })
+    );
+    assert_eq!(
+        find_subject(&overview, "Probability")["progress"],
+        json!({ "status": "discovered" })
+    );
+    assert_eq!(overview["connections"].as_array().unwrap().len(), 1);
+    assert_eq!(overview["connections"][0]["kind"], "explained_by");
+
+    let categories = overview["categories"].as_array().unwrap();
+    let physics = categories
+        .iter()
+        .find(|category| category["name"] == "Physics")
+        .unwrap();
+    let science = categories
+        .iter()
+        .find(|category| category["name"] == "Science")
+        .unwrap();
+    assert_eq!(physics["parent_category_id"], science["id"]);
+}
+
+#[sqlx::test]
+async fn introducing_a_known_subject_does_not_ask_again(database: PgPool) {
+    let language_model = FakeLanguageModel::teaching_entropy().await;
+    let mut client = TestClient::registered(database, "learner@example.com").await;
+    client
+        .connect_language_model(&language_model.base_url)
+        .await;
+
+    let subject_id = introduce_entropy(&mut client).await;
+    let response = client
+        .send(
+            Method::POST,
+            "/api/subjects",
+            json!({ "title": " entropy " }),
+        )
+        .await;
+    assert_eq!(response.body["subject_id"], subject_id);
+    assert_eq!(language_model.received_requests().len(), 1);
+}
+
+#[sqlx::test]
+async fn asking_why_continues_the_chain(database: PgPool) {
+    let language_model = FakeLanguageModel::teaching_entropy().await;
+    let mut client = TestClient::registered(database, "learner@example.com").await;
+    client
+        .connect_language_model(&language_model.base_url)
+        .await;
+
+    let subject_id = introduce_entropy(&mut client).await;
+    let subject_path = format!("/api/subjects/{subject_id}");
+    let first_inquiry_id = client.get(&subject_path).await.body["inquiries"][0]["id"].clone();
+
+    let inquiry = json!({ "question": "Why is that?", "parent_inquiry_id": first_inquiry_id });
+    let response = client
+        .send(Method::POST, &format!("{subject_path}/inquiries"), inquiry)
+        .await;
+    assert_eq!(response.status, StatusCode::CREATED);
+
+    let inquiries = client.get(&subject_path).await.body["inquiries"].clone();
+    assert_eq!(inquiries[1]["parent_inquiry_id"], first_inquiry_id);
+    assert_eq!(inquiries[1]["question"], "Why is that?");
+
+    let requests = language_model.received_requests();
+    let message = requests[1]["messages"][1]["content"].as_str().unwrap();
+    assert!(message.contains("Entropy counts the possible arrangements."));
+    assert!(message.contains("Science > Physics > Thermodynamics"));
+}
+
+#[sqlx::test]
+async fn deleting_a_subject_removes_it_from_the_graph(database: PgPool) {
+    let language_model = FakeLanguageModel::teaching_entropy().await;
+    let mut client = TestClient::registered(database, "learner@example.com").await;
+    client
+        .connect_language_model(&language_model.base_url)
+        .await;
+
+    let subject_path = format!("/api/subjects/{}", introduce_entropy(&mut client).await);
+    let response = client
+        .send(Method::DELETE, &subject_path, json!(null))
+        .await;
+    assert_eq!(response.status, StatusCode::NO_CONTENT);
+    assert_eq!(
+        client.get(&subject_path).await.status,
+        StatusCode::NOT_FOUND
+    );
+}

@@ -1,0 +1,85 @@
+use serde::Serialize;
+use sqlx::PgPool;
+use uuid::Uuid;
+
+use super::{credentials::EmailAddress, password::PasswordHash};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, sqlx::Type)]
+#[sqlx(transparent)]
+pub struct UserId(pub Uuid);
+
+#[derive(Serialize)]
+pub struct User {
+    pub id: UserId,
+    pub email: String,
+}
+
+pub struct UserWithPassword {
+    pub user: User,
+    pub password_hash: PasswordHash,
+}
+
+pub enum UserInsertion {
+    Inserted(User),
+    EmailAlreadyRegistered,
+}
+
+pub async fn insert_user(
+    database: &PgPool,
+    email: &EmailAddress,
+    password_hash: &PasswordHash,
+) -> sqlx::Result<UserInsertion> {
+    let inserted_user = sqlx::query_as!(
+        User,
+        r#"
+        INSERT INTO users (id, email, password_hash)
+        VALUES ($1, $2, $3)
+        ON CONFLICT DO NOTHING
+        RETURNING id AS "id: UserId", email
+        "#,
+        Uuid::now_v7(),
+        email.as_str(),
+        password_hash.as_str(),
+    )
+    .fetch_optional(database)
+    .await?;
+
+    Ok(match inserted_user {
+        Some(user) => UserInsertion::Inserted(user),
+        None => UserInsertion::EmailAlreadyRegistered,
+    })
+}
+
+pub async fn find_user_by_id(database: &PgPool, user_id: UserId) -> sqlx::Result<Option<User>> {
+    sqlx::query_as!(
+        User,
+        r#"SELECT id AS "id: UserId", email FROM users WHERE id = $1"#,
+        user_id.0,
+    )
+    .fetch_optional(database)
+    .await
+}
+
+pub async fn find_user_with_password_by_email(
+    database: &PgPool,
+    email: &EmailAddress,
+) -> sqlx::Result<Option<UserWithPassword>> {
+    let row = sqlx::query!(
+        r#"
+        SELECT id AS "id: UserId", email, password_hash
+        FROM users
+        WHERE lower(email) = lower($1)
+        "#,
+        email.as_str(),
+    )
+    .fetch_optional(database)
+    .await?;
+
+    Ok(row.map(|row| UserWithPassword {
+        user: User {
+            id: row.id,
+            email: row.email,
+        },
+        password_hash: PasswordHash::from_stored_value(row.password_hash),
+    }))
+}
