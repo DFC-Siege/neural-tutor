@@ -137,6 +137,25 @@ pub async fn find_inquiries_of_subject(
     .await
 }
 
+pub async fn find_chapter_lesson(
+    database: &mut PgConnection,
+    user_id: UserId,
+    chapter_id: ChapterId,
+) -> sqlx::Result<Option<InquiryId>> {
+    sqlx::query_scalar!(
+        r#"
+        SELECT id AS "id: InquiryId"
+        FROM inquiries
+        WHERE user_id = $1 AND chapter_id = $2 AND parent_inquiry_id IS NULL
+        LIMIT 1
+        "#,
+        user_id.0,
+        chapter_id.0,
+    )
+    .fetch_optional(database)
+    .await
+}
+
 pub async fn find_recent_questions(
     database: &PgPool,
     user_id: UserId,

@@ -13,6 +13,7 @@ export type InquiryDepth =
 export type Inquiry = {
   id: string
   parent_inquiry_id: string | null
+  chapter_id: string | null
   question: string
   explanation: string
   depth: InquiryDepth

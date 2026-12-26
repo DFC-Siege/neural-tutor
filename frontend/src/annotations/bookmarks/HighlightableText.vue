@@ -116,7 +116,7 @@ function removeHighlight(bookmarkId: string) {
   <div ref="root" class="relative">
     <div
       ref="textContainer"
-      class="prose max-w-none prose-theme wrap-anywhere prose-pre:rounded-control prose-code:before:content-none prose-code:after:content-none"
+      class="prose max-w-none prose-theme prose-headings:mt-6 prose-headings:mb-2 prose-headings:text-lg wrap-anywhere prose-pre:rounded-control prose-code:before:content-none prose-code:after:content-none"
       @click="selectBookmark"
       @keydown.enter="selectBookmark"
     ></div>

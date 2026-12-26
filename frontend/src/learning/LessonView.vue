@@ -3,40 +3,43 @@ import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import { bookmarks } from '../annotations/bookmarks/bookmark'
 import { describeMarkId } from '../annotations/bookmarks/highlight_marks'
-import type { RelatedSubject } from '../knowledge_graph/knowledge_overview'
 import { loadMedia, type MediaItem } from '../media/media'
 import MediaGallery from '../media/MediaGallery.vue'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import { useKeyboardShortcuts } from '../user_interface/keyboard_shortcuts'
 import InquiryItem from './inquiries/InquiryItem.vue'
-import { WHY_QUESTION } from './inquiries/inquiry'
-import { orderInquiriesByChain } from './inquiries/inquiry_tree'
+import { WHY_QUESTION, type Inquiry } from './inquiries/inquiry'
+import { findInquiryPath, orderVisibleInquiries } from './inquiries/inquiry_tree'
 import QuestionForm from './inquiries/QuestionForm.vue'
-import RelatedSubjectList from './RelatedSubjectList.vue'
-import { askAboutSubject, introduceSubject, type SubjectDetails } from './subject'
+import { askAboutSubject } from './subject'
 
 const props = defineProps<{
-  subject: SubjectDetails
+  subjectId: string
+  inquiries: Inquiry[]
   isVisible: boolean
-  relatedSubjects: RelatedSubject[]
   reloadSubject: () => Promise<void>
+  startLabel: string
+  start: (cancellation: AbortSignal) => Promise<void>
 }>()
-defineEmits<{ delete: [] }>()
 
 const route = useRoute()
 const { state, runAction, cancelAction } = useServerAction()
 const { state: mediaState, runAction: runMediaAction } = useServerAction()
 const media = ref<MediaItem[]>([])
 const questionForm = useTemplateRef('questionForm')
-const orderedInquiries = computed(() => orderInquiriesByChain(props.subject.inquiries))
-const selectedInquiryId = ref(orderedInquiries.value.at(-1)?.inquiry.id ?? null)
+const lastMainInquiryId = computed(
+  () => props.inquiries.findLast(({ parent_inquiry_id }) => parent_inquiry_id === null)?.id ?? null,
+)
+const selectedInquiryId = ref(lastMainInquiryId.value)
+const openInquiryIds = ref(new Set(lastMainInquiryId.value === null ? [] : [lastMainInquiryId.value]))
+const visibleInquiries = computed(() => orderVisibleInquiries(props.inquiries, openInquiryIds.value))
 
 onMounted(async () => {
   await runMediaAction(reloadMedia)
   const linkedBookmark = bookmarks.value.find(({ id }) => route.hash === `#${describeMarkId(id)}`)
   if (linkedBookmark !== undefined) {
-    selectedInquiryId.value = linkedBookmark.inquiry_id
+    openInquiry(linkedBookmark.inquiry_id)
     await scrollTo(describeMarkId(linkedBookmark.id), 'center')
   }
 })
@@ -57,7 +60,7 @@ function whenVisible(action: () => void) {
 }
 
 async function reloadMedia() {
-  media.value = await loadMedia(props.subject.id)
+  media.value = await loadMedia(props.subjectId)
 }
 
 function askWhy() {
@@ -70,7 +73,7 @@ function askQuestion(question: string) {
   const parentInquiryId = selectedInquiryId.value
   return runAction(async (cancellation) => {
     const { inquiry_id } = await askAboutSubject(
-      props.subject.id,
+      props.subjectId,
       question,
       parentInquiryId,
       cancellation,
@@ -80,26 +83,44 @@ function askQuestion(question: string) {
   })
 }
 
-function startExploring() {
+function startLesson() {
   return runAction(async (cancellation) => {
-    await introduceSubject(props.subject.title, cancellation)
+    await props.start(cancellation)
     await props.reloadSubject()
-    selectedInquiryId.value = orderedInquiries.value.at(-1)?.inquiry.id ?? null
+    if (lastMainInquiryId.value !== null) {
+      openInquiry(lastMainInquiryId.value)
+    }
   })
 }
 
 function selectNeighbor(offset: number) {
-  const currentIndex = orderedInquiries.value.findIndex(
+  const currentIndex = visibleInquiries.value.findIndex(
     ({ inquiry }) => inquiry.id === selectedInquiryId.value,
   )
-  const neighbor = orderedInquiries.value[currentIndex + offset]
+  const neighbor = visibleInquiries.value[currentIndex + offset]
   if (neighbor !== undefined) {
     showInquiry(neighbor.inquiry.id)
   }
 }
 
-async function showInquiry(inquiryId: string) {
+function openInquiry(inquiryId: string) {
+  for (const id of findInquiryPath(props.inquiries, inquiryId)) {
+    openInquiryIds.value.add(id)
+  }
   selectedInquiryId.value = inquiryId
+}
+
+function toggleInquiry({ id, parent_inquiry_id }: Inquiry) {
+  if (id !== selectedInquiryId.value || !openInquiryIds.value.has(id)) {
+    openInquiry(id)
+    return
+  }
+  openInquiryIds.value.delete(id)
+  selectedInquiryId.value = parent_inquiry_id ?? id
+}
+
+async function showInquiry(inquiryId: string) {
+  openInquiry(inquiryId)
   await scrollTo(inquiryId, 'start')
 }
 
@@ -113,14 +134,15 @@ async function scrollTo(elementId: string, block: ScrollLogicalPosition) {
   <div class="flex flex-1 flex-col">
     <div class="page flex-1">
       <ActionFeedback v-if="mediaState.status === 'failed'" :state="mediaState" running-message="" />
-      <p v-if="orderedInquiries.length === 0">{{ subject.summary }}</p>
+      <slot name="introduction"></slot>
       <InquiryItem
-        v-for="{ inquiry, level } in orderedInquiries"
+        v-for="{ inquiry, level } in visibleInquiries"
         :key="inquiry.id"
         :inquiry="inquiry"
         :level="level"
+        :is-open="openInquiryIds.has(inquiry.id)"
         :is-selected="inquiry.id === selectedInquiryId"
-        @select="selectedInquiryId = inquiry.id"
+        @select="toggleInquiry(inquiry)"
       >
         <MediaGallery
           :inquiry-id="inquiry.id"
@@ -128,17 +150,14 @@ async function scrollTo(elementId: string, block: ScrollLogicalPosition) {
           :reload-media="reloadMedia"
         />
       </InquiryItem>
-      <RelatedSubjectList :related-subjects="relatedSubjects" />
-      <button type="button" class="icon-button text-sm" @click="$emit('delete')">
-        Delete this subject
-      </button>
+      <slot></slot>
     </div>
 
     <footer class="sticky bottom-0 border-t border-border bg-surface">
       <div class="mx-auto grid max-w-reading gap-2 px-content py-bar-y">
         <ActionFeedback :state="state" running-message="Thinking…" :cancel="cancelAction" />
         <QuestionForm
-          v-if="orderedInquiries.length > 0"
+          v-if="inquiries.length > 0"
           ref="questionForm"
           :is-disabled="state.status === 'running'"
           :ask-question="askQuestion"
@@ -148,9 +167,9 @@ async function scrollTo(elementId: string, block: ScrollLogicalPosition) {
           type="button"
           class="primary-button"
           :disabled="state.status === 'running'"
-          @click="startExploring"
+          @click="startLesson"
         >
-          Teach me this
+          {{ startLabel }}
         </button>
       </div>
     </footer>

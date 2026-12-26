@@ -2,14 +2,16 @@ use sqlx::PgPool;
 
 use super::{
     chapter::replace_unopened_chapters,
-    learning_plan::{LearningWish, find_learning_plan, insert_or_update_learning_plan},
+    learning_plan::{
+        LearningPlan, LearningWish, find_learning_plan, insert_or_update_learning_plan,
+    },
     plan_draft::{PlanContext, PlanDraft, build_plan_prompt},
 };
 use crate::{
     accounts::user::UserId,
     knowledge_graph::{
         category::find_category_paths,
-        subject::{SubjectId, SubjectTitle, find_or_insert_subject},
+        subject::{SubjectId, SubjectTitle, find_or_insert_subject, find_subject_by_id},
     },
     language_models::language_model::LanguageModel,
     learning::{
@@ -27,7 +29,13 @@ use crate::{
     },
 };
 
-pub async fn plan_subject(
+struct PlanTopic<'a> {
+    request: &'a SubjectTitle,
+    title: &'a SubjectTitle,
+    current_plan: Option<LearningPlan>,
+}
+
+pub async fn plan_requested_subject(
     state: &ApplicationState,
     user_id: UserId,
     request: &SubjectTitle,
@@ -37,15 +45,59 @@ pub async fn plan_subject(
     let language_model = LanguageModel::of_user(state, user_id).await?;
     let RequestedSubject { title, subject } =
         find_requested_subject(database, user_id, &language_model, request).await?;
-    let current_plan = match &subject {
-        Some(subject) => find_learning_plan(database, user_id, subject.id).await?,
-        None => None,
+    if let Some(subject) = subject
+        && find_learning_plan(database, user_id, subject.id)
+            .await?
+            .is_some()
+    {
+        return Ok(subject.id);
+    }
+    let topic = PlanTopic {
+        request,
+        title: &title,
+        current_plan: None,
     };
-    let research = research_curriculum(state, user_id, &title).await?;
+    create_plan(state, user_id, &language_model, topic, wish).await
+}
+
+pub async fn plan_subject_again(
+    state: &ApplicationState,
+    user_id: UserId,
+    subject_id: SubjectId,
+    wish: &LearningWish,
+) -> ApplicationResult<()> {
+    let database = &state.database;
+    let subject = find_subject_by_id(database, user_id, subject_id)
+        .await?
+        .ok_or(ApplicationError::NotFound)?;
+    let language_model = LanguageModel::of_user(state, user_id).await?;
+    let topic = PlanTopic {
+        request: &subject.title,
+        title: &subject.title,
+        current_plan: find_learning_plan(database, user_id, subject_id).await?,
+    };
+    create_plan(state, user_id, &language_model, topic, wish).await?;
+    Ok(())
+}
+
+async fn create_plan(
+    state: &ApplicationState,
+    user_id: UserId,
+    language_model: &LanguageModel,
+    topic: PlanTopic<'_>,
+    wish: &LearningWish,
+) -> ApplicationResult<SubjectId> {
+    let database = &state.database;
+    let PlanTopic {
+        request,
+        title,
+        current_plan,
+    } = topic;
+    let research = research_curriculum(state, user_id, title).await?;
     let prompt = build_plan_prompt(PlanContext {
         request: request.as_str(),
         wish: wish.as_str(),
-        subject_title: &title,
+        subject_title: title,
         current_plan: current_plan.as_ref(),
         known_category_paths: &find_category_paths(database, user_id).await?,
         curriculum_passages: &research.passages,
@@ -57,7 +109,7 @@ pub async fn plan_subject(
             "The language model did not plan any new chapters".to_owned(),
         ));
     }
-    Ok(save_plan(database, user_id, &title, wish, &draft, &research).await?)
+    Ok(save_plan(database, user_id, title, wish, &draft, &research).await?)
 }
 
 async fn save_plan(

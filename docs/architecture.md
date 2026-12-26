@@ -12,13 +12,13 @@ A Rust backend with PostgreSQL, and a Vue frontend that shows the graph.
 | `assessment` | Quizzes, mastery and when to review |
 | `knowledge_graph` | Subjects, their connections and nested categories |
 | `language_models` | The connections each user added, and the providers |
-| `learning` | Inquiries, the why chain and saving lessons into the graph |
+| `learning` | Inquiries, the why chain, learning plans and saving lessons into the graph |
 | `mcp` | Tools that let another assistant use the graph |
 | `media` | Diagrams, videos and images with a lesson |
 | `overview` | Everything the homepage shows at once |
 | `practice` | Cards from lessons and when to review them |
 | `server` | Configuration, encryption, errors and shared state |
-| `sources` | Wikipedia articles, web pages and published tests, split into passages |
+| `sources` | Wikipedia articles, web pages, curricula and published tests, split into passages |
 
 Dependencies point one way:
 
@@ -46,6 +46,8 @@ The frontend uses Tailwind. Change the defaults in `frontend/src/application/the
 The tools (graphs, matrices, formulas, chemical equations) calculate in the browser, in `frontend/src/tools`. The language model only chooses the inputs.
 
 An inquiry either goes deeper or reaches a foundation: a definition, axiom, empirical fact or open question.
+
+A learner can also start with a plan. The planner compares published curricula with what the learner wants, and outlines chapters in an order that leads to understanding. A chapter is taught when it is opened, with the plan and earlier questions as context. The plan is a guide: chapters can be opened in any order, edited or removed, and changing the wish only replaces chapters that were never opened. Passing the test of a chapter marks it as understood.
 
 ## Database changes
 

@@ -9,9 +9,9 @@ use crate::{
     server::application_error::{ApplicationError, ApplicationResult},
 };
 
-const MAXIMUM_CHAPTERS: usize = 50;
-const MAXIMUM_TITLE_CHARACTERS: usize = 200;
-const MAXIMUM_GOAL_CHARACTERS: usize = 1_000;
+pub const MAXIMUM_CHAPTERS: usize = 50;
+pub const MAXIMUM_TITLE_CHARACTERS: usize = 200;
+pub const MAXIMUM_GOAL_CHARACTERS: usize = 1_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[sqlx(transparent)]
@@ -23,6 +23,11 @@ pub struct ChapterId(pub Uuid);
 pub enum ChapterState {
     Open,
     Understood,
+}
+
+pub enum ChapterChange {
+    Changed,
+    NotFound,
 }
 
 #[derive(Serialize)]
@@ -160,19 +165,24 @@ pub async fn save_edited_chapters(
     Ok(())
 }
 
-pub async fn mark_chapter_understood(
+pub async fn change_chapter_state(
     database: &mut PgConnection,
     user_id: UserId,
     chapter_id: ChapterId,
-) -> sqlx::Result<()> {
-    sqlx::query!(
-        "UPDATE chapters SET state = 'understood' WHERE user_id = $1 AND id = $2",
+    state: ChapterState,
+) -> sqlx::Result<ChapterChange> {
+    let result = sqlx::query!(
+        "UPDATE chapters SET state = $3 WHERE user_id = $1 AND id = $2",
         user_id.0,
         chapter_id.0,
+        state as ChapterState,
     )
     .execute(database)
     .await?;
-    Ok(())
+    Ok(match result.rows_affected() {
+        0 => ChapterChange::NotFound,
+        _ => ChapterChange::Changed,
+    })
 }
 
 async fn insert_chapter(

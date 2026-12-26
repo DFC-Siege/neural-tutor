@@ -4,7 +4,9 @@ use sqlx::{PgConnection, PgPool};
 
 use super::{
     citation::{insert_citations, remove_unverified_markers, verify_citations},
-    inquiry::{InquiryId, InquiryPlacement, NewInquiry, Question, insert_inquiry},
+    inquiry::{
+        InquiryId, InquiryPlacement, NewInquiry, Question, find_chapter_lesson, insert_inquiry,
+    },
     lesson::{Lesson, RelatedSubject},
     lesson_tool::insert_tools,
 };
@@ -66,6 +68,14 @@ pub async fn save_lesson(
     )
     .await?;
     let subject_id = subject.id;
+    if let InquiryPlacement::Chapter(chapter_id) = placement
+        && let Some(inquiry_id) = find_chapter_lesson(&mut transaction, user_id, chapter_id).await?
+    {
+        return Ok(SavedLesson {
+            subject_id,
+            inquiry_id,
+        });
+    }
     if subject.category_id.is_none() || placement == InquiryPlacement::Introduction {
         save_category(&mut transaction, user_id, subject_id, &lesson.category_path).await?;
     }

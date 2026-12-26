@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE chapters SET state = $3 WHERE user_id = $1 AND id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        {
+          "Custom": {
+            "name": "chapter_state",
+            "kind": {
+              "Enum": [
+                "open",
+                "understood"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1b00307719b77312579eeb2d56526e92bf79adfb724973998d1fd5b79fda15c5"
+}

@@ -23,10 +23,16 @@ export type QuizAnswer =
 
 export type Verdict = 'correct' | 'partly_correct' | 'incorrect'
 
-export type QuizResult = { grades: { verdict: Verdict; feedback: string }[]; mastery: Mastery }
+export type QuizResult = { grades: { verdict: Verdict; feedback: string }[]; mastery: Mastery | null }
 
-export function startQuiz(subjectId: string, cancellation: AbortSignal) {
-  return sendRequest<Quiz>('POST', `/subjects/${subjectId}/quizzes`, undefined, cancellation)
+export function startQuiz(
+  subjectId: string,
+  chapterId: string | undefined,
+  cancellation: AbortSignal,
+) {
+  const chapterPath = chapterId === undefined ? '' : `/chapters/${chapterId}`
+  const path = `/subjects/${subjectId}${chapterPath}/quizzes`
+  return sendRequest<Quiz>('POST', path, undefined, cancellation)
 }
 
 export function submitAnswers(quizId: string, answers: QuizAnswer[], cancellation: AbortSignal) {

@@ -128,7 +128,14 @@ async fn a_changed_wish_only_replaces_unopened_chapters(database: PgPool) {
     let chapters = learner.load_chapters().await;
     learner.open_chapter(&chapters[0]).await;
 
-    learner.request_plan("Space instead of engines").await;
+    learner.request_plan("").await;
+    assert_eq!(learner.load_chapters().await.len(), 3);
+
+    let plan_path = format!("{}/learning-plan", learner.subject_path);
+    let request = json!({ "wish": "Space instead of engines" });
+    let client = &mut learner.client;
+    let response = client.send(Method::PUT, &plan_path, request).await;
+    assert_eq!(response.status, StatusCode::NO_CONTENT);
     let changed_chapters = learner.load_chapters().await;
     assert_eq!(list_titles(&changed_chapters), ["Mixing", "Black holes"]);
     assert_eq!(changed_chapters[0]["id"], chapters[0]["id"]);
@@ -188,7 +195,7 @@ async fn passing_the_test_of_a_chapter_marks_it_understood(database: PgPool) {
         "matchings": [],
         "open_questions": [],
     });
-    let mut learner = Learner::with_plan(database, &[entropy_lesson(), quiz]).await;
+    let mut learner = Learner::with_plan(database.clone(), &[entropy_lesson(), quiz]).await;
     let chapters = learner.load_chapters().await;
     let describe_quiz_path = |chapter: &Value| {
         let chapter_id = chapter["id"].as_str().unwrap();
@@ -209,6 +216,7 @@ async fn passing_the_test_of_a_chapter_marks_it_understood(database: PgPool) {
     let answers_path = format!("/api/quizzes/{quiz_id}/answers");
     let result = client.send(Method::POST, &answers_path, answers).await;
     assert_eq!(result.status, StatusCode::OK, "{}", result.body);
+    assert_eq!(result.body["mastery"], json!(null));
 
     let states: Vec<Value> = learner
         .load_chapters()
@@ -217,4 +225,17 @@ async fn passing_the_test_of_a_chapter_marks_it_understood(database: PgPool) {
         .map(|chapter| chapter["state"].clone())
         .collect();
     assert_eq!(states, ["understood", "open", "open"]);
+
+    let state_path = format!(
+        "/api/chapters/{}/state",
+        chapters[0]["id"].as_str().unwrap()
+    );
+    let request = json!({ "state": "open" });
+    let mut stranger = TestClient::registered(database, "stranger@example.com").await;
+    let response = stranger
+        .send(Method::PUT, &state_path, request.clone())
+        .await;
+    assert_eq!(response.status, StatusCode::NOT_FOUND);
+    learner.client.send(Method::PUT, &state_path, request).await;
+    assert_eq!(learner.load_chapters().await[0]["state"], "open");
 }

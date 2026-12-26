@@ -61,8 +61,8 @@ function remove(sourceId: string) {
           {{ source.title }}
         </a>
         <span v-else>{{ source.title }}</span>
-        <small v-if="source.purpose === 'practice_test'" class="ml-auto shrink-0 text-muted">
-          Published test
+        <small v-if="source.purpose !== 'explanation'" class="ml-auto shrink-0 text-muted">
+          {{ source.purpose === 'practice_test' ? 'Published test' : 'Curriculum' }}
         </small>
         <button type="button" class="icon-button" @click="remove(source.id)">Remove</button>
       </li>

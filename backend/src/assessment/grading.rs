@@ -10,7 +10,7 @@ use super::{
 use crate::{
     accounts::user::UserId,
     language_models::{language_model::LanguageModel, providers::LanguageModelPrompt},
-    learning::plan::chapter::mark_chapter_understood,
+    learning::plan::chapter::{ChapterState, change_chapter_state},
     server::{
         application_error::{ApplicationError, ApplicationResult},
         application_state::ApplicationState,
@@ -28,7 +28,7 @@ question.";
 #[derive(Serialize)]
 pub struct QuizResult {
     pub grades: Vec<Grade>,
-    pub mastery: Mastery,
+    pub mastery: Option<Mastery>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -59,12 +59,16 @@ pub async fn grade_quiz(
             "This quiz was already completed",
         ));
     }
-    if let Some(chapter_id) = quiz.chapter_id
-        && is_passed(&grades)
-    {
-        mark_chapter_understood(&mut transaction, user_id, chapter_id).await?;
-    }
-    let mastery = update_mastery(&mut transaction, user_id, quiz.subject_id, &grades).await?;
+    let mastery = match quiz.chapter_id {
+        Some(chapter_id) => {
+            if is_passed(&grades) {
+                let state = ChapterState::Understood;
+                change_chapter_state(&mut transaction, user_id, chapter_id, state).await?;
+            }
+            None
+        }
+        None => Some(update_mastery(&mut transaction, user_id, quiz.subject_id, &grades).await?),
+    };
     transaction.commit().await?;
     Ok(QuizResult { grades, mastery })
 }

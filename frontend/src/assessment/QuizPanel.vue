@@ -11,8 +11,8 @@ import { completeAnswer, createAnswerDraft, type AnswerDraft } from './questions
 import QuestionField from './questions/QuestionField.vue'
 import { startQuiz, submitAnswers, type Quiz, type QuizResult, type Verdict } from './quiz'
 
-const props = defineProps<{ subjectId: string }>()
-const emit = defineEmits<{ completed: [] }>()
+const props = defineProps<{ subjectId: string; chapterId?: string }>()
+const emit = defineEmits<{ completed: [difficultQuestions: string[]] }>()
 
 type AnsweredQuiz = { quiz: Quiz; drafts: AnswerDraft[] }
 
@@ -34,7 +34,7 @@ onBeforeUnmount(cancelAction)
 
 function start() {
   return runAction(async (cancellation) => {
-    const quiz = await startQuiz(props.subjectId, cancellation)
+    const quiz = await startQuiz(props.subjectId, props.chapterId, cancellation)
     progress.value = {
       status: 'answering',
       answeredQuiz: { quiz, drafts: quiz.questions.map(createAnswerDraft) },
@@ -57,7 +57,13 @@ function submit(answeredQuiz: AnsweredQuiz) {
     const answers = completeAnswers(answeredQuiz)
     const result = await submitAnswers(answeredQuiz.quiz.id, answers, cancellation)
     progress.value = { status: 'graded', answeredQuiz, result }
-    emit('completed')
+    const difficultQuestions = answeredQuiz.quiz.questions.filter(
+      (_, index) => result.grades[index]?.verdict !== 'correct',
+    )
+    emit(
+      'completed',
+      difficultQuestions.map(({ question }) => question),
+    )
   })
 }
 </script>
@@ -115,7 +121,7 @@ function submit(answeredQuiz: AnsweredQuiz) {
         <a class="text-link" :href="url" target="_blank" rel="noreferrer">{{ title }}</a>
       </template>
     </p>
-    <p v-if="progress.status === 'graded'" class="section-title">
+    <p v-if="progress.status === 'graded' && progress.result.mastery" class="section-title">
       Your level: {{ masteryDescriptions[progress.result.mastery.level] }}
     </p>
     <ActionFeedback

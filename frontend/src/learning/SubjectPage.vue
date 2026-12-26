@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { bookmarks, reloadBookmarks } from '../annotations/bookmarks/bookmark'
+import { describeMarkId } from '../annotations/bookmarks/highlight_marks'
 import { reloadFavorites } from '../annotations/favorite'
 import FavoriteButton from '../annotations/FavoriteButton.vue'
 import NoteList from '../annotations/NoteList.vue'
@@ -18,11 +19,11 @@ import { useServerAction } from '../server/server_action'
 import SourceList from '../sources/SourceList.vue'
 import ToolWorkbench from '../tools/ToolWorkbench.vue'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
-import LessonView from './LessonView.vue'
 import PracticePanel from './PracticePanel.vue'
 import { deleteSubject, loadSubject, type SubjectDetails } from './subject'
+import SubjectLesson from './SubjectLesson.vue'
 
-const props = defineProps<{ subjectId: string }>()
+const props = defineProps<{ subjectId: string; chapterId?: string }>()
 
 const viewLabels = {
   lesson: 'Lesson',
@@ -61,7 +62,12 @@ const visibleViews = computed(() =>
   ),
 )
 
-onMounted(() => runAction(reload))
+onMounted(() =>
+  runAction(async () => {
+    await reload()
+    await openLinkedChapter()
+  }),
+)
 
 async function reload() {
   const [loadedSubject] = await Promise.all([
@@ -72,6 +78,19 @@ async function reload() {
     reloadFavorites(),
   ])
   subject.value = loadedSubject
+}
+
+async function openLinkedChapter() {
+  const linkedBookmark = bookmarks.value.find(({ id }) => route.hash === `#${describeMarkId(id)}`)
+  const linkedInquiry = subject.value?.inquiries.find(({ id }) => id === linkedBookmark?.inquiry_id)
+  const chapterId = linkedInquiry?.chapter_id ?? null
+  if (chapterId !== null && chapterId !== props.chapterId) {
+    await router.replace({
+      name: 'chapter',
+      params: { subjectId: props.subjectId, chapterId },
+      hash: route.hash,
+    })
+  }
 }
 
 function confirmDeletion(title: string) {
@@ -121,9 +140,10 @@ function confirmDeletion(title: string) {
     </div>
 
     <template v-if="subject">
-      <LessonView
+      <SubjectLesson
         v-show="selectedView === 'lesson'"
         :subject="subject"
+        :chapter-id="chapterId"
         :is-visible="selectedView === 'lesson'"
         :related-subjects="relatedSubjects"
         :reload-subject="reload"

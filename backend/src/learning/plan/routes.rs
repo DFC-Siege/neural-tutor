@@ -2,26 +2,42 @@ use axum::{
     Json, Router,
     extract::{Path, State},
     http::StatusCode,
-    routing::{delete, post, put},
+    routing::{post, put},
 };
 use serde::Deserialize;
 
 use super::{
-    chapter::{ChapterEdit, ChapterId, save_edited_chapters},
+    chapter::{
+        ChapterChange, ChapterEdit, ChapterId, ChapterState, change_chapter_state,
+        save_edited_chapters,
+    },
     learning_plan::{LearningWish, delete_learning_plan},
-    planning::plan_subject,
+    planning::{plan_requested_subject, plan_subject_again},
 };
 use crate::{
     accounts::authenticated_user::AuthenticatedUser,
     knowledge_graph::subject::{SubjectId, SubjectTitle},
     learning::{exploration::open_chapter, routes::SubjectReference},
-    server::{application_error::ApplicationResult, application_state::ApplicationState},
+    server::{
+        application_error::{ApplicationError, ApplicationResult},
+        application_state::ApplicationState,
+    },
 };
 
 #[derive(Deserialize)]
 struct PlanRequest {
     title: String,
     wish: String,
+}
+
+#[derive(Deserialize)]
+struct WishRequest {
+    wish: String,
+}
+
+#[derive(Deserialize)]
+struct StateRequest {
+    state: ChapterState,
 }
 
 #[derive(Deserialize)]
@@ -32,7 +48,11 @@ struct ChaptersRequest {
 pub fn learning_plan_routes() -> Router<ApplicationState> {
     Router::new()
         .route("/learning-plans", post(create_plan))
-        .route("/subjects/{subject_id}/learning-plan", delete(remove_plan))
+        .route(
+            "/subjects/{subject_id}/learning-plan",
+            put(change_plan).delete(remove_plan),
+        )
+        .route("/chapters/{chapter_id}/state", put(change_state))
         .route(
             "/subjects/{subject_id}/learning-plan/chapters",
             put(edit_chapters),
@@ -50,8 +70,34 @@ async fn create_plan(
 ) -> ApplicationResult<Json<SubjectReference>> {
     let title = SubjectTitle::parse(&request.title)?;
     let wish = LearningWish::parse(&request.wish)?;
-    let subject_id = plan_subject(&state, authenticated_user.user_id, &title, &wish).await?;
+    let user_id = authenticated_user.user_id;
+    let subject_id = plan_requested_subject(&state, user_id, &title, &wish).await?;
     Ok(Json(SubjectReference { subject_id }))
+}
+
+async fn change_plan(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+    Path(subject_id): Path<SubjectId>,
+    Json(request): Json<WishRequest>,
+) -> ApplicationResult<StatusCode> {
+    let wish = LearningWish::parse(&request.wish)?;
+    plan_subject_again(&state, authenticated_user.user_id, subject_id, &wish).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn change_state(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+    Path(chapter_id): Path<ChapterId>,
+    Json(request): Json<StateRequest>,
+) -> ApplicationResult<StatusCode> {
+    let user_id = authenticated_user.user_id;
+    let mut database = state.database.acquire().await?;
+    match change_chapter_state(&mut database, user_id, chapter_id, request.state).await? {
+        ChapterChange::Changed => Ok(StatusCode::NO_CONTENT),
+        ChapterChange::NotFound => Err(ApplicationError::NotFound),
+    }
 }
 
 async fn remove_plan(

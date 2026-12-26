@@ -13,6 +13,12 @@ export const router = createRouter({
     { path: '/account', name: 'account', component: AccountPage },
     { path: '/', name: 'home', component: HomePage },
     { path: '/subjects/:subjectId', name: 'subject', component: SubjectPage, props: true },
+    {
+      path: '/subjects/:subjectId/chapters/:chapterId',
+      name: 'chapter',
+      component: SubjectPage,
+      props: true,
+    },
     { path: '/bookmarks', name: 'bookmarks', component: BookmarksPage },
     { path: '/settings', name: 'settings', component: SettingsPage },
     { path: '/:unknownPath(.*)', redirect: { name: 'home' } },

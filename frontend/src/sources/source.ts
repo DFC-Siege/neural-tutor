@@ -5,7 +5,7 @@ export type SourceOrigin =
   | { kind: 'webpage'; url: string }
   | { kind: 'text' }
 
-export type SourcePurpose = 'explanation' | 'practice_test'
+export type SourcePurpose = 'explanation' | 'practice_test' | 'curriculum'
 
 export type Source = { id: string; title: string; origin: SourceOrigin; purpose: SourcePurpose }
 

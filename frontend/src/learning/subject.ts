@@ -1,10 +1,12 @@
 import { sendRequest } from '../server/request'
 import type { Inquiry } from './inquiries/inquiry'
+import type { LearningPlan } from './plan/learning_plan'
 
 export type SubjectDetails = {
   id: string
   title: string
   summary: string
+  plan: LearningPlan | null
   inquiries: Inquiry[]
 }
 
