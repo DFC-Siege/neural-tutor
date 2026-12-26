@@ -1,8 +1,18 @@
-use super::inquiry::{Inquiry, Question};
+use super::{
+    inquiry::{Inquiry, Question},
+    lesson::LessonKind,
+};
 use crate::{
     knowledge_graph::subject::SubjectTitle, language_models::providers::LanguageModelPrompt,
     sources::passage::Passage,
 };
+
+const HUMAN_LANGUAGE_REMINDER: &str = "
+
+\
+This is a practical language lesson. Teach the words and phrases themselves: write them in the \
+language being learned with a translation, explain when to use each one, and end with one small \
+exercise. Fill vocabulary with three to eight of those words or phrases.";
 
 pub struct LessonContext<'a> {
     pub instructions: String,
@@ -12,6 +22,7 @@ pub struct LessonContext<'a> {
     pub known_subject_titles: &'a [String],
     pub known_category_paths: &'a [String],
     pub passages: &'a [Passage],
+    pub lesson_kind: LessonKind,
 }
 
 pub fn build_lesson_prompt(context: LessonContext) -> LanguageModelPrompt {
@@ -38,10 +49,15 @@ pub fn build_lesson_prompt(context: LessonContext) -> LanguageModelPrompt {
         })
         .collect();
 
+    let reminder = match context.lesson_kind {
+        LessonKind::Explanation => "",
+        LessonKind::HumanLanguage => HUMAN_LANGUAGE_REMINDER,
+    };
+
     let message = format!(
         "Known subjects:\n{}\n\nKnown categories:\n{}\n\nPrevious inquiries:\n{}\n\
          Source passages:\n{}\n\
-         Subject: {}\nQuestion: {}",
+         Subject: {}\nQuestion: {}{reminder}",
         context.known_subject_titles.join("\n"),
         context.known_category_paths.join("\n"),
         previous_inquiries,

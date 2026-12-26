@@ -50,6 +50,14 @@ async fn complete_chat(
     State(state): State<FakeLanguageModelState>,
     Json(request): Json<Value>,
 ) -> Json<Value> {
+    let request_text = request.to_string();
+    if request_text.contains("teaches_human_language") {
+        let interpretation = json!({
+            "subject_title": "Entropy",
+            "teaches_human_language": request_text.contains("\"content\":\"Spanish"),
+        });
+        return answer_chat(&interpretation.to_string());
+    }
     let mut received_requests = state.received_requests.lock().unwrap();
     let answer = state
         .answers
@@ -57,6 +65,10 @@ async fn complete_chat(
         .or(state.answers.last())
         .unwrap();
     received_requests.push(request);
+    answer_chat(answer)
+}
+
+fn answer_chat(answer: &str) -> Json<Value> {
     Json(json!({ "choices": [{ "message": { "content": answer } }] }))
 }
 

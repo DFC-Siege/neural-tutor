@@ -2,10 +2,7 @@ use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use crate::support::{
-    fake_language_model::{FakeLanguageModel, entropy_lesson},
-    test_client::TestClient,
-};
+use crate::support::{fake_language_model::FakeLanguageModel, test_client::TestClient};
 
 fn find_subject<'a>(overview: &'a Value, title: &str) -> &'a Value {
     overview["subjects"]
@@ -139,11 +136,7 @@ async fn related_subjects_are_categorized_immediately(database: PgPool) {
 
 #[sqlx::test]
 async fn a_sentence_becomes_a_question_about_its_subject(database: PgPool) {
-    let language_model = FakeLanguageModel::answering_in_turn(vec![
-        json!({ "subject_title": "Entropy" }).to_string(),
-        entropy_lesson().to_string(),
-    ])
-    .await;
+    let language_model = FakeLanguageModel::teaching_entropy().await;
     let mut client = TestClient::registered(database, "learner@example.com").await;
     client
         .connect_language_model(&language_model.base_url)

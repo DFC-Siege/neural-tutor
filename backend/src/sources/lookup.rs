@@ -13,13 +13,23 @@ use crate::{
 
 const MAXIMUM_PASSAGES: i64 = 5;
 
+pub struct LookupTopic<'a> {
+    pub title: &'a SubjectTitle,
+    pub subject: Option<&'a Subject>,
+    pub question: &'a str,
+}
+
 pub async fn gather_passages(
     state: &ApplicationState,
     user_id: UserId,
-    title: &SubjectTitle,
-    subject: Option<&Subject>,
-    question: &str,
+    topic: LookupTopic<'_>,
+    automatic_sources: AutomaticSources,
 ) -> sqlx::Result<Vec<Passage>> {
+    let LookupTopic {
+        title,
+        subject,
+        question,
+    } = topic;
     let mut source_ids: Vec<SourceId> = match subject {
         Some(subject) => find_sources_of_subject(&state.database, user_id, subject.id)
             .await?
@@ -28,7 +38,7 @@ pub async fn gather_passages(
             .collect(),
         None => Vec::new(),
     };
-    if source_ids.is_empty() {
+    if source_ids.is_empty() && automatic_sources == AutomaticSources::Wikipedia {
         source_ids.extend(find_automatic_source(state, user_id, title).await?);
     }
     let query = format!("{} {question}", title.as_str());
@@ -47,9 +57,6 @@ async fn find_automatic_source(
     user_id: UserId,
     title: &SubjectTitle,
 ) -> sqlx::Result<Option<SourceId>> {
-    if state.configuration.automatic_sources == AutomaticSources::Disabled {
-        return Ok(None);
-    }
     let language = &state.configuration.wikipedia_language;
     match find_wikipedia_article(language, title.as_str()).await {
         Ok(Some(article)) => find_or_insert_source(&state.database, user_id, &article)

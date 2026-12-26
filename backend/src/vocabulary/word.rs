@@ -106,6 +106,20 @@ pub async fn find_words(database: &PgPool, user_id: UserId) -> sqlx::Result<Vec<
     .await
 }
 
+pub async fn count_words_of_subject(
+    database: &PgPool,
+    user_id: UserId,
+    subject_id: SubjectId,
+) -> sqlx::Result<i64> {
+    sqlx::query_scalar!(
+        r#"SELECT count(*) AS "count!" FROM vocabulary WHERE user_id = $1 AND subject_id = $2"#,
+        user_id.0,
+        subject_id.0,
+    )
+    .fetch_one(database)
+    .await
+}
+
 pub async fn find_word_level(
     database: &PgPool,
     user_id: UserId,

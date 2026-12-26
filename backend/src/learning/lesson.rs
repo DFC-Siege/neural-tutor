@@ -4,6 +4,12 @@ use serde::Deserialize;
 use super::{citation::ProposedCitation, inquiry::InquiryDepth};
 use crate::{knowledge_graph::connection::SubjectConnectionKind, vocabulary::word::NewWord};
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum LessonKind {
+    Explanation,
+    HumanLanguage,
+}
+
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Lesson {

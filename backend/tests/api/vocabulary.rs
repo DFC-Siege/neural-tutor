@@ -48,3 +48,24 @@ async fn lesson_words_can_be_practiced(database: PgPool) {
     client.send(Method::DELETE, &word_path, json!(null)).await;
     assert_eq!(client.get("/api/vocabulary").await.body, json!([]));
 }
+
+#[sqlx::test]
+async fn language_subjects_get_a_practical_language_lesson(database: PgPool) {
+    let language_model = FakeLanguageModel::teaching_entropy().await;
+    let mut client = TestClient::registered(database, "learner@example.com").await;
+    client
+        .connect_language_model(&language_model.base_url)
+        .await;
+    for title in ["Entropy", "Spanish greetings"] {
+        client
+            .send(Method::POST, "/api/subjects", json!({ "title": title }))
+            .await;
+    }
+
+    let requests = language_model.received_requests();
+    let is_language_lesson: Vec<bool> = requests
+        .iter()
+        .map(|request| request.to_string().contains("practical language lesson"))
+        .collect();
+    assert_eq!(is_language_lesson, [false, true]);
+}
