@@ -5,16 +5,14 @@ use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
-use super::plan::chapter::ChapterId;
+use super::{plan::chapter::ChapterId, question::Question};
 use crate::{
     accounts::user::UserId,
-    knowledge_graph::subject::{SubjectId, SubjectTitle},
+    knowledge_graph::subject::SubjectId,
     server::application_error::{ApplicationError, ApplicationResult},
 };
 
-const MAXIMUM_QUESTION_CHARACTERS: usize = 2_000;
 const MAXIMUM_RECENT_QUESTIONS: i64 = 20;
-const INTRODUCTION_QUESTION: &str = "Where do I start?";
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema, sqlx::Type,
@@ -40,8 +38,6 @@ pub enum InquiryPlacement {
     FollowUp(InquiryId),
 }
 
-pub struct Question(String);
-
 #[derive(Serialize)]
 pub struct Inquiry {
     pub id: InquiryId,
@@ -63,30 +59,6 @@ pub struct NewInquiry<'a> {
 impl From<Option<InquiryId>> for InquiryPlacement {
     fn from(parent_inquiry_id: Option<InquiryId>) -> Self {
         parent_inquiry_id.map_or(Self::Introduction, Self::FollowUp)
-    }
-}
-
-impl Question {
-    pub fn parse(question: &str) -> ApplicationResult<Self> {
-        let question = question.trim();
-        let has_valid_length =
-            (1..=MAXIMUM_QUESTION_CHARACTERS).contains(&question.chars().count());
-        has_valid_length
-            .then(|| Self(question.to_owned()))
-            .ok_or(ApplicationError::InvalidInput(
-                "Use a question of 1 to 2000 characters",
-            ))
-    }
-
-    pub fn from_request(request: &SubjectTitle, subject_title: &SubjectTitle) -> Self {
-        match subject_title.is_same_title_as(request) {
-            true => Self(INTRODUCTION_QUESTION.to_owned()),
-            false => Self(request.as_str().to_owned()),
-        }
-    }
-
-    pub fn as_str(&self) -> &str {
-        &self.0
     }
 }
 
@@ -192,6 +164,24 @@ pub async fn find_inquiry(
             question,
             explanation,
             depth AS "depth: InquiryDepth"
+        FROM inquiries
+        WHERE user_id = $1 AND id = $2
+        "#,
+        user_id.0,
+        inquiry_id.0,
+    )
+    .fetch_optional(database)
+    .await
+}
+
+pub async fn find_subject_of_inquiry(
+    database: &PgPool,
+    user_id: UserId,
+    inquiry_id: InquiryId,
+) -> sqlx::Result<Option<SubjectId>> {
+    sqlx::query_scalar!(
+        r#"
+        SELECT subject_id AS "subject_id: SubjectId"
         FROM inquiries
         WHERE user_id = $1 AND id = $2
         "#,

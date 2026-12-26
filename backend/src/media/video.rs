@@ -7,6 +7,10 @@ const VIDEO_ID_CHARACTERS: usize = 11;
 pub struct YoutubeVideoId(String);
 
 impl YoutubeVideoId {
+    pub fn watch_address(&self) -> String {
+        format!("https://www.youtube.com/watch?v={}", self.0)
+    }
+
     pub fn parse(address: &str) -> Option<Self> {
         let url = Url::parse(address.trim()).ok()?;
         let mut path_segments = url.path_segments()?;

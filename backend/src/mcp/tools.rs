@@ -11,9 +11,10 @@ use crate::{
     accounts::user::UserId,
     knowledge_graph::subject::{SubjectId, SubjectTitle, find_subject_by_title},
     learning::{
-        inquiry::{InquiryId, Question, find_previous_inquiries},
-        lesson::Lesson,
-        saved_lesson::{AnsweredQuestion, save_lesson},
+        inquiry::{InquiryId, find_previous_inquiries},
+        lessons::lesson::Lesson,
+        lessons::saved_lesson::{AnsweredQuestion, save_lesson},
+        question::Question,
         subject_details::load_subject_details,
     },
     overview::knowledge_overview::load_knowledge_overview,

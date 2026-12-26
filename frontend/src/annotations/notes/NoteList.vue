@@ -1,34 +1,33 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { renderMarkdown } from '../user_interface/markdown'
-import { useServerAction } from '../server/server_action'
-import ActionFeedback from '../user_interface/ActionFeedback.vue'
+import { ref } from 'vue'
+import type { RouteLocationAsRelativeGeneric } from 'vue-router'
+import { renderMarkdown } from '../../user_interface/markdown'
+import { useServerAction } from '../../server/server_action'
+import ActionFeedback from '../../user_interface/ActionFeedback.vue'
+import { describeMarkId } from '../passages/passage_marks'
+import { addNote, changeNote, deleteNote, reloadNotes, subjectNotes } from './note'
 import NoteEditor from './NoteEditor.vue'
-import { addNote, changeNote, deleteNote, loadNotes, type Note } from './note'
 
-const props = defineProps<{ subjectId: string }>()
+const props = defineProps<{
+  subjectId: string
+  locateInquiry: (inquiryId: string) => RouteLocationAsRelativeGeneric
+}>()
 
 const { state, runAction } = useServerAction()
-const notes = ref<Note[]>([])
 const editedNoteId = ref<string>()
 
-onMounted(() => runAction(reloadNotes))
-
-async function reloadNotes() {
-  notes.value = await loadNotes(props.subjectId)
-}
-
-function add(content: string) {
-  return runAction(async () => {
-    await addNote(props.subjectId, content)
-    await reloadNotes()
-  })
+async function add(content: string) {
+  const outcome = await runAction(() => addNote(props.subjectId, content))
+  if (outcome === 'succeeded') {
+    await runAction(() => reloadNotes(props.subjectId))
+  }
+  return outcome
 }
 
 function change(noteId: string, content: string) {
   return runAction(async () => {
     await changeNote(noteId, content)
-    await reloadNotes()
+    await reloadNotes(props.subjectId)
     editedNoteId.value = undefined
   })
 }
@@ -37,7 +36,7 @@ function confirmDeletion(noteId: string) {
   if (window.confirm('Delete this note?')) {
     return runAction(async () => {
       await deleteNote(noteId)
-      await reloadNotes()
+      await reloadNotes(props.subjectId)
     })
   }
 }
@@ -45,7 +44,18 @@ function confirmDeletion(noteId: string) {
 
 <template>
   <section class="grid gap-6">
-    <article v-for="note in notes" :key="note.id" class="min-w-0 rounded-control border border-border bg-surface p-content">
+    <article v-for="note in subjectNotes" :key="note.id" class="min-w-0 rounded-control border border-border bg-surface p-content">
+      <RouterLink
+        v-if="note.passage"
+        class="mb-3 line-clamp-3 border-l-3 border-accent pl-3 text-sm text-muted wrap-anywhere hover:text-accent"
+        title="Open in the lesson"
+        :to="{
+          ...locateInquiry(note.passage.inquiry_id),
+          hash: `#${describeMarkId('note', note.id)}`,
+        }"
+      >
+        {{ note.passage.quote }}
+      </RouterLink>
       <NoteEditor
         v-if="note.id === editedNoteId"
         :initial-content="note.content"

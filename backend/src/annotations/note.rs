@@ -2,7 +2,10 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::{accounts::user::UserId, knowledge_graph::subject::SubjectId};
+use super::passage::SelectedPassage;
+use crate::{
+    accounts::user::UserId, knowledge_graph::subject::SubjectId, learning::inquiry::InquiryId,
+};
 
 const MAXIMUM_NOTE_CHARACTERS: usize = 20_000;
 
@@ -14,6 +17,15 @@ pub struct NoteId(pub Uuid);
 pub struct Note {
     pub id: NoteId,
     pub content: String,
+    pub passage: Option<NotePassage>,
+}
+
+#[derive(Serialize)]
+pub struct NotePassage {
+    pub inquiry_id: InquiryId,
+    pub start_position: i32,
+    pub end_position: i32,
+    pub quote: String,
 }
 
 pub struct NoteContent(String);
@@ -45,10 +57,15 @@ pub async fn find_notes(
     user_id: UserId,
     subject_id: SubjectId,
 ) -> sqlx::Result<Vec<Note>> {
-    sqlx::query_as!(
-        Note,
+    let rows = sqlx::query!(
         r#"
-        SELECT id AS "id: NoteId", content
+        SELECT
+            id AS "id: NoteId",
+            content,
+            inquiry_id AS "inquiry_id: InquiryId",
+            start_position,
+            end_position,
+            quote
         FROM notes
         WHERE user_id = $1 AND subject_id = $2
         ORDER BY created_at
@@ -57,7 +74,33 @@ pub async fn find_notes(
         subject_id.0,
     )
     .fetch_all(database)
-    .await
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| {
+            let passage = match (
+                row.inquiry_id,
+                row.start_position,
+                row.end_position,
+                row.quote,
+            ) {
+                (Some(inquiry_id), Some(start_position), Some(end_position), Some(quote)) => {
+                    Some(NotePassage {
+                        inquiry_id,
+                        start_position,
+                        end_position,
+                        quote,
+                    })
+                }
+                _ => None,
+            };
+            Note {
+                id: row.id,
+                content: row.content,
+                passage,
+            }
+        })
+        .collect())
 }
 
 pub async fn insert_note(
@@ -75,6 +118,35 @@ pub async fn insert_note(
         user_id.0,
         subject_id.0,
         content.0,
+    )
+    .execute(database)
+    .await?;
+    Ok(NoteChange::from_changed_rows(result.rows_affected()))
+}
+
+pub async fn insert_passage_note(
+    database: &PgPool,
+    user_id: UserId,
+    inquiry_id: InquiryId,
+    passage: &SelectedPassage,
+    content: &NoteContent,
+) -> sqlx::Result<NoteChange> {
+    let result = sqlx::query!(
+        r#"
+        INSERT INTO notes (
+            id, user_id, subject_id, content, inquiry_id, start_position, end_position, quote
+        )
+        SELECT $1, user_id, subject_id, $4, id, $5, $6, $7
+        FROM inquiries
+        WHERE user_id = $2 AND id = $3
+        "#,
+        Uuid::now_v7(),
+        user_id.0,
+        inquiry_id.0,
+        content.0,
+        passage.start_position,
+        passage.end_position,
+        passage.quote,
     )
     .execute(database)
     .await?;

@@ -29,6 +29,15 @@ impl TestClient {
         Self::with_router(build_router(state))
     }
 
+    pub async fn hearing_speech(database: PgPool, speech_url: &str) -> Self {
+        let mut configuration = Self::create_configuration("unrestricted");
+        configuration.speech_url = Some(speech_url.parse().unwrap());
+        let router = build_router(ApplicationState::new(database, configuration));
+        let mut client = Self::with_router(router);
+        client.register("listener@example.com").await;
+        client
+    }
+
     pub fn for_administration(database: PgPool) -> Self {
         let state = Self::create_state(database, "unrestricted");
         Self::with_router(build_administration_router(state))
@@ -42,23 +51,30 @@ impl TestClient {
     }
 
     fn create_state(database: PgPool, network_access: &str) -> ApplicationState {
+        ApplicationState::new(database, Self::create_configuration(network_access))
+    }
+
+    fn create_configuration(network_access: &str) -> Configuration {
         let encryption_key = "ab".repeat(32);
-        let configuration = Configuration::parse_from([
+        Configuration::parse_from([
             "graph_learning",
             "--database-url=unused",
             &format!("--encryption-key={encryption_key}"),
             "--automatic-sources=disabled",
             &format!("--language-model-network-access={network_access}"),
-        ]);
-        ApplicationState::new(database, configuration)
+        ])
     }
 
     pub async fn registered(database: PgPool, email: &str) -> Self {
         let mut client = Self::new(database, "unrestricted");
-        let credentials = json!({ "email": email, "password": "a long password" });
-        let response = client.send(Method::POST, "/api/account", credentials).await;
-        assert_eq!(response.status, StatusCode::CREATED);
+        client.register(email).await;
         client
+    }
+
+    async fn register(&mut self, email: &str) {
+        let credentials = json!({ "email": email, "password": "a long password" });
+        let response = self.send(Method::POST, "/api/account", credentials).await;
+        assert_eq!(response.status, StatusCode::CREATED);
     }
 
     pub async fn connect_language_model(&mut self, base_url: &str) -> String {

@@ -8,13 +8,15 @@ use serde::Deserialize;
 
 use super::{
     bookmark::{
-        Bookmark, BookmarkId, BookmarkInsertion, Highlight, HighlightRequest, delete_bookmark,
-        find_bookmarks, replace_overlapping_bookmarks,
+        Bookmark, BookmarkId, BookmarkInsertion, delete_bookmark, find_bookmarks,
+        replace_overlapping_bookmarks,
     },
     favorite::{delete_favorite, find_favorites, insert_favorite},
     note::{
-        Note, NoteChange, NoteContent, NoteId, delete_note, find_notes, insert_note, update_note,
+        Note, NoteChange, NoteContent, NoteId, delete_note, find_notes, insert_note,
+        insert_passage_note, update_note,
     },
+    passage::{PassageRequest, SelectedPassage},
 };
 use crate::{
     accounts::authenticated_user::AuthenticatedUser,
@@ -31,12 +33,16 @@ struct NoteRequest {
     content: String,
 }
 
-impl NoteRequest {
-    fn parse_content(&self) -> ApplicationResult<NoteContent> {
-        NoteContent::parse(&self.content).ok_or(ApplicationError::InvalidInput(
-            "Write a note of 1 to 20000 characters",
-        ))
-    }
+#[derive(Deserialize)]
+struct PassageNoteRequest {
+    content: String,
+    passage: PassageRequest,
+}
+
+fn parse_note(content: &str) -> ApplicationResult<NoteContent> {
+    NoteContent::parse(content).ok_or(ApplicationError::InvalidInput(
+        "Write a note of 1 to 20000 characters",
+    ))
 }
 
 pub fn annotation_routes() -> Router<ApplicationState> {
@@ -53,6 +59,7 @@ pub fn annotation_routes() -> Router<ApplicationState> {
             "/subjects/{subject_id}/notes",
             get(show_notes).post(add_note),
         )
+        .route("/inquiries/{inquiry_id}/notes", post(add_passage_note))
         .route("/notes/{note_id}", put(change_note).delete(remove_note))
 }
 
@@ -98,9 +105,9 @@ async fn add_bookmark(
     State(state): State<ApplicationState>,
     authenticated_user: AuthenticatedUser,
     Path(inquiry_id): Path<InquiryId>,
-    Json(request): Json<HighlightRequest>,
+    Json(request): Json<PassageRequest>,
 ) -> ApplicationResult<StatusCode> {
-    let highlight = Highlight::try_from(request)?;
+    let highlight = SelectedPassage::try_from(request)?;
     let user_id = authenticated_user.user_id;
     match replace_overlapping_bookmarks(&state.database, user_id, inquiry_id, &highlight).await? {
         BookmarkInsertion::Inserted => Ok(StatusCode::CREATED),
@@ -132,9 +139,24 @@ async fn add_note(
     Path(subject_id): Path<SubjectId>,
     Json(request): Json<NoteRequest>,
 ) -> ApplicationResult<StatusCode> {
-    let content = request.parse_content()?;
+    let content = parse_note(&request.content)?;
     let user_id = authenticated_user.user_id;
     match insert_note(&state.database, user_id, subject_id, &content).await? {
+        NoteChange::Saved => Ok(StatusCode::CREATED),
+        NoteChange::NotFound => Err(ApplicationError::NotFound),
+    }
+}
+
+async fn add_passage_note(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+    Path(inquiry_id): Path<InquiryId>,
+    Json(request): Json<PassageNoteRequest>,
+) -> ApplicationResult<StatusCode> {
+    let content = parse_note(&request.content)?;
+    let passage = SelectedPassage::try_from(request.passage)?;
+    let user_id = authenticated_user.user_id;
+    match insert_passage_note(&state.database, user_id, inquiry_id, &passage, &content).await? {
         NoteChange::Saved => Ok(StatusCode::CREATED),
         NoteChange::NotFound => Err(ApplicationError::NotFound),
     }
@@ -146,7 +168,7 @@ async fn change_note(
     Path(note_id): Path<NoteId>,
     Json(request): Json<NoteRequest>,
 ) -> ApplicationResult<StatusCode> {
-    let content = request.parse_content()?;
+    let content = parse_note(&request.content)?;
     match update_note(
         &state.database,
         authenticated_user.user_id,

@@ -5,7 +5,8 @@ use url::Url;
 use super::{
     connection::LanguageModelConnection,
     providers::{
-        LanguageModelPrompt, ProviderAccess, request_structured_answer, web_search::search_web,
+        LanguageModelPrompt, ProviderAccess, request_structured_answer,
+        web_search::{SearchTarget, search_web},
     },
     saved_connection::{SavedConnection, find_connection, find_selected_connection},
     web_search_selection::find_web_search_connection_id,
@@ -60,7 +61,11 @@ impl LanguageModel {
         Ok(request_structured_answer(&self.connection, self.access, prompt).await?)
     }
 
-    pub async fn search_web(&self, request: String) -> ApplicationResult<Vec<Url>> {
-        Ok(search_web(&self.connection, self.access, request).await?)
+    pub async fn search_web(
+        &self,
+        request: String,
+        target: SearchTarget,
+    ) -> ApplicationResult<Vec<Url>> {
+        Ok(search_web(&self.connection, self.access, request, target).await?)
     }
 }

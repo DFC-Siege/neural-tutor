@@ -8,8 +8,9 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     exploration::{ask_about_subject, introduce_subject},
-    inquiry::{InquiryId, Question, find_inquiries_of_subject},
-    saved_lesson::SavedLesson,
+    inquiry::{InquiryId, find_inquiries_of_subject},
+    lessons::saved_lesson::SavedLesson,
+    question::Question,
     subject_details::{SubjectDetails, load_subject_details},
 };
 use crate::{
@@ -32,6 +33,12 @@ struct InquiryRequest {
 #[derive(Serialize)]
 pub struct SubjectReference {
     pub subject_id: SubjectId,
+}
+
+#[derive(Serialize)]
+struct IntroducedSubject {
+    subject_id: SubjectId,
+    new_inquiry_id: Option<InquiryId>,
 }
 
 #[derive(Serialize)]
@@ -63,21 +70,28 @@ async fn introduce_new_subject(
     State(state): State<ApplicationState>,
     authenticated_user: AuthenticatedUser,
     Json(request): Json<IntroductionRequest>,
-) -> ApplicationResult<Json<SubjectReference>> {
+) -> ApplicationResult<Json<IntroducedSubject>> {
     let user_id = authenticated_user.user_id;
     let title = SubjectTitle::parse(&request.title)?;
 
     if let Some(subject) = find_subject_by_title(&state.database, user_id, &title).await? {
         let inquiries = find_inquiries_of_subject(&state.database, user_id, subject.id).await?;
         if !inquiries.is_empty() {
-            return Ok(Json(SubjectReference {
+            return Ok(Json(IntroducedSubject {
                 subject_id: subject.id,
+                new_inquiry_id: None,
             }));
         }
     }
 
-    let SavedLesson { subject_id, .. } = introduce_subject(&state, user_id, &title).await?;
-    Ok(Json(SubjectReference { subject_id }))
+    let SavedLesson {
+        subject_id,
+        inquiry_id,
+    } = introduce_subject(&state, user_id, &title).await?;
+    Ok(Json(IntroducedSubject {
+        subject_id,
+        new_inquiry_id: Some(inquiry_id),
+    }))
 }
 
 async fn ask_question_about_subject(

@@ -37,6 +37,22 @@ async fn notes_and_highlights_are_private(database: PgPool) {
     let notes = client.get(&notes_path).await.body;
     assert_eq!(notes[0]["content"], "Think of cards");
 
+    let passage_notes_path = format!("/api/inquiries/{inquiry_id}/notes");
+    let passage = json!({ "start_position": 8, "end_position": 14, "quote": "counts" });
+    let passage_note = json!({ "content": "Like counting cards", "passage": passage });
+    let response = stranger
+        .send(Method::POST, &passage_notes_path, passage_note.clone())
+        .await;
+    assert_eq!(response.status, StatusCode::NOT_FOUND);
+    let response = client
+        .send(Method::POST, &passage_notes_path, passage_note)
+        .await;
+    assert_eq!(response.status, StatusCode::CREATED);
+    let notes = client.get(&notes_path).await.body;
+    assert_eq!(notes[0]["passage"], json!(null));
+    assert_eq!(notes[1]["passage"]["quote"], "counts");
+    assert_eq!(notes[1]["passage"]["inquiry_id"], inquiry_id);
+
     let highlight = |start: i32, end: i32| json!({ "start_position": start, "end_position": end, "quote": "possible arrangements" });
     let response = stranger
         .send(Method::POST, &bookmark_path, highlight(0, 10))

@@ -208,4 +208,8 @@ async fn interactive_tools_are_kept_with_their_answer(database: PgPool) {
         "task": "Change a and see how the curve stretches.",
     });
     assert_eq!(subject["inquiries"][0]["tools"], json!([saved_plot]));
+    assert_eq!(
+        subject["useful_tools"],
+        json!(["formula", "function_plot", "matrix_multiplication"])
+    );
 }

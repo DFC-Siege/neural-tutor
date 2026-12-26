@@ -15,6 +15,10 @@
     @apply cursor-pointer rounded-xs bg-highlight/30 text-inherit;
   }
 
+  mark[data-kind='note'] {
+    @apply border-b-2 border-accent bg-accent/15;
+  }
+
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-accent;
   }

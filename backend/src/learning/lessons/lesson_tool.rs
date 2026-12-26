@@ -5,8 +5,9 @@ use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool, types::Json};
 use uuid::Uuid;
 
-use super::inquiry::InquiryId;
-use crate::{accounts::user::UserId, knowledge_graph::subject::SubjectId};
+use crate::{
+    accounts::user::UserId, knowledge_graph::subject::SubjectId, learning::inquiry::InquiryId,
+};
 
 const MAXIMUM_TOOLS: usize = 2;
 
@@ -18,8 +19,9 @@ pub struct LessonToolDraft {
     pub task: String,
 }
 
-#[derive(Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema, sqlx::Type)]
 #[serde(rename_all = "snake_case")]
+#[sqlx(type_name = "text", rename_all = "snake_case")]
 pub enum LessonToolKind {
     FunctionPlot,
     MatrixMultiplication,

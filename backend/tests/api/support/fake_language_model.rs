@@ -95,5 +95,6 @@ pub fn entropy_lesson() -> Value {
         ],
         "practice_cards": [],
         "tools": [],
+        "tools_useful_for_subject": ["formula"],
     })
 }

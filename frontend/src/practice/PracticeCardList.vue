@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { masteryDescriptions } from '../knowledge_graph/mastery'
 import { useServerAction } from '../server/server_action'
+import SpeakButton from '../speech/SpeakButton.vue'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import InlineMarkdown from '../user_interface/InlineMarkdown.vue'
-import { deleteCard, type PracticeCard } from './practice_card'
-import SpeakButton from './SpeakButton.vue'
+import { deleteCard, findSpokenFront, type PracticeCard } from './practice_card'
 
 defineProps<{ cards: PracticeCard[] }>()
 
@@ -18,7 +18,7 @@ const { state, runAction } = useServerAction()
       <li v-for="card in cards" :key="card.id" class="flex items-start gap-3">
         <SpeakButton
           v-if="card.language_code"
-          :text="card.front"
+          :text="findSpokenFront(card)"
           :language-code="card.language_code"
         />
         <div class="min-w-0 flex-1 wrap-anywhere">
@@ -26,6 +26,11 @@ const { state, runAction } = useServerAction()
           · <InlineMarkdown :text="card.back" />
           <p class="text-sm text-muted">
             <span :lang="card.language_code ?? undefined">{{ card.example }}</span>
+            <SpeakButton
+              v-if="card.language_code && card.example"
+              :text="card.example"
+              :language-code="card.language_code"
+            />
             {{ card.example_translation }}
           </p>
         </div>

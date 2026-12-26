@@ -2,9 +2,10 @@ use serde::Serialize;
 use sqlx::PgPool;
 
 use super::{
-    citation::{Citation, find_citations_of_subject},
     inquiry::{Inquiry, find_inquiries_of_subject},
-    lesson_tool::{LessonTool, find_tools_of_subject},
+    lessons::citation::{Citation, find_citations_of_subject},
+    lessons::lesson_tool::{LessonTool, LessonToolKind, find_tools_of_subject},
+    lessons::useful_tool::find_useful_tools,
     plan::learning_plan::{LearningPlan, find_learning_plan},
 };
 use crate::{
@@ -18,6 +19,7 @@ pub struct SubjectDetails {
     #[serde(flatten)]
     subject: Subject,
     plan: Option<LearningPlan>,
+    useful_tools: Vec<LessonToolKind>,
     inquiries: Vec<InquiryDetails>,
 }
 
@@ -51,6 +53,7 @@ pub async fn load_subject_details(
     Ok(SubjectDetails {
         subject,
         plan: find_learning_plan(database, user_id, subject_id).await?,
+        useful_tools: find_useful_tools(database, user_id, subject_id).await?,
         inquiries,
     })
 }

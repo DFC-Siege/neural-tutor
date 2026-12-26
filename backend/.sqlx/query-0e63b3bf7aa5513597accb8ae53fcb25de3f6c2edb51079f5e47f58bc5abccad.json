@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT tool_kind AS \"tool_kind: LessonToolKind\"\n        FROM subject_tools\n        WHERE user_id = $1 AND subject_id = $2\n        ORDER BY tool_kind\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tool_kind: LessonToolKind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "subject_tools",
+            "name": "tool_kind"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "0e63b3bf7aa5513597accb8ae53fcb25de3f6c2edb51079f5e47f58bc5abccad"
+}

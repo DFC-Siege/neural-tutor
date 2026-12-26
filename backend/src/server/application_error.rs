@@ -27,6 +27,8 @@ pub enum ApplicationError {
     LanguageModelNotConnected,
     #[error("{0}")]
     LanguageModelFailed(String),
+    #[error("The voice could not be reached")]
+    SpeechFailed,
     #[error("Something went wrong")]
     Database(#[from] sqlx::Error),
     #[error("Something went wrong")]
@@ -41,7 +43,7 @@ impl ApplicationError {
             Self::EmailAlreadyRegistered | Self::LanguageModelNotConnected => StatusCode::CONFLICT,
             Self::RegistrationClosed => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
-            Self::LanguageModelFailed(_) => StatusCode::BAD_GATEWAY,
+            Self::LanguageModelFailed(_) | Self::SpeechFailed => StatusCode::BAD_GATEWAY,
             Self::Database(_) | Self::Unexpected(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }

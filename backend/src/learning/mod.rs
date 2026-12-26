@@ -1,12 +1,10 @@
-pub mod citation;
 pub mod exploration;
 pub mod inquiry;
-pub mod lesson;
-pub mod lesson_tool;
+pub mod lessons;
 pub mod plan;
 pub mod prompt;
+pub mod question;
 pub mod requested_subject;
 pub mod routes;
-pub mod saved_lesson;
 pub mod subject_details;
 pub mod tutor_instructions;

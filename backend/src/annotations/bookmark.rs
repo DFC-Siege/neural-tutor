@@ -2,14 +2,10 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use super::passage::SelectedPassage;
 use crate::{
-    accounts::user::UserId,
-    knowledge_graph::subject::SubjectId,
-    learning::inquiry::InquiryId,
-    server::application_error::{ApplicationError, ApplicationResult},
+    accounts::user::UserId, knowledge_graph::subject::SubjectId, learning::inquiry::InquiryId,
 };
-
-const MAXIMUM_QUOTE_CHARACTERS: usize = 20_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[sqlx(transparent)]
@@ -25,45 +21,9 @@ pub struct Bookmark {
     pub quote: String,
 }
 
-#[derive(Deserialize)]
-pub struct HighlightRequest {
-    start_position: i32,
-    end_position: i32,
-    quote: String,
-}
-
-pub struct Highlight {
-    start_position: i32,
-    end_position: i32,
-    quote: String,
-}
-
 pub enum BookmarkInsertion {
     Inserted,
     InquiryNotFound,
-}
-
-impl TryFrom<HighlightRequest> for Highlight {
-    type Error = ApplicationError;
-
-    fn try_from(request: HighlightRequest) -> ApplicationResult<Self> {
-        let HighlightRequest {
-            start_position,
-            end_position,
-            quote,
-        } = request;
-        let is_valid_range = 0 <= start_position && start_position < end_position;
-        let is_valid_quote =
-            !quote.trim().is_empty() && quote.chars().count() <= MAXIMUM_QUOTE_CHARACTERS;
-        if !is_valid_range || !is_valid_quote {
-            return Err(ApplicationError::InvalidInput("Select some text first"));
-        }
-        Ok(Self {
-            start_position,
-            end_position,
-            quote,
-        })
-    }
 }
 
 pub async fn find_bookmarks(database: &PgPool, user_id: UserId) -> sqlx::Result<Vec<Bookmark>> {
@@ -92,7 +52,7 @@ pub async fn replace_overlapping_bookmarks(
     database: &PgPool,
     user_id: UserId,
     inquiry_id: InquiryId,
-    highlight: &Highlight,
+    highlight: &SelectedPassage,
 ) -> sqlx::Result<BookmarkInsertion> {
     let mut transaction = database.begin().await?;
     sqlx::query!(

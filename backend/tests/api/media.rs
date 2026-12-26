@@ -61,3 +61,30 @@ async fn media_belongs_to_an_inquiry_of_the_user(database: PgPool) {
     let response = stranger.send(Method::POST, &videos_path, video).await;
     assert_eq!(response.status, StatusCode::NOT_FOUND);
 }
+
+#[sqlx::test]
+async fn video_searches_need_a_searching_model_and_may_find_nothing(database: PgPool) {
+    let no_videos = json!({ "urls": ["https://example.com/entropy"] });
+    let answers = [entropy_lesson(), no_videos].map(|answer| answer.to_string());
+    let language_model = FakeLanguageModel::answering_in_turn(answers.to_vec()).await;
+    let mut client = TestClient::registered(database.clone(), "learner@example.com").await;
+    let connection_id = client
+        .connect_language_model(&language_model.base_url)
+        .await;
+    let response = client
+        .send(Method::POST, "/api/subjects", json!({ "title": "Entropy" }))
+        .await;
+    let inquiry_id = response.body["new_inquiry_id"].as_str().unwrap();
+    let path = format!("/api/inquiries/{inquiry_id}/video-searches");
+
+    let refusal = client.send(Method::POST, &path, json!(null)).await;
+    assert_eq!(refusal.status, StatusCode::UNPROCESSABLE_ENTITY);
+    let selection_path = format!("/api/language-models/{connection_id}/web-search");
+    client.send(Method::PUT, &selection_path, json!(null)).await;
+    let result = client.send(Method::POST, &path, json!(null)).await;
+    assert_eq!(result.body, json!({ "found_count": 0 }));
+
+    let mut stranger = TestClient::registered(database, "stranger@example.com").await;
+    let response = stranger.send(Method::POST, &path, json!(null)).await;
+    assert_eq!(response.status, StatusCode::NOT_FOUND);
+}

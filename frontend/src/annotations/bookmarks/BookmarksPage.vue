@@ -6,8 +6,8 @@ import {
 } from '../../knowledge_graph/knowledge_overview'
 import { useServerAction } from '../../server/server_action'
 import ActionFeedback from '../../user_interface/ActionFeedback.vue'
+import { describeMarkId } from '../passages/passage_marks'
 import { bookmarks, deleteBookmark, groupBookmarksByCategory, reloadBookmarks } from './bookmark'
-import { describeMarkId } from './highlight_marks'
 
 const { state, runAction } = useServerAction()
 const bookmarkedCategories = computed(() =>
@@ -49,7 +49,7 @@ onMounted(() =>
                 :to="{
                   name: 'subject',
                   params: { subjectId: subject.id },
-                  hash: `#${describeMarkId(id)}`,
+                  hash: `#${describeMarkId('bookmark', id)}`,
                 }"
               >
                 {{ quote }}

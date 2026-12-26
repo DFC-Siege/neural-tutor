@@ -6,11 +6,9 @@ import {
   type SubjectOverview,
 } from '../../knowledge_graph/knowledge_overview'
 import { sendRequest } from '../../server/request'
-import type { TextRange } from './text_range'
+import type { Passage } from '../passages/text_range'
 
-export type Highlight = TextRange & { quote: string }
-
-export type Bookmark = Highlight & { id: string; inquiry_id: string; subject_id: string }
+export type Bookmark = Passage & { id: string; inquiry_id: string; subject_id: string }
 
 export type BookmarkedSubject = { subject: SubjectOverview; bookmarks: Bookmark[] }
 
@@ -22,8 +20,8 @@ export async function reloadBookmarks() {
   bookmarks.value = await sendRequest<Bookmark[]>('GET', '/bookmarks')
 }
 
-export async function addBookmark(inquiryId: string, highlight: Highlight) {
-  await sendRequest<void>('POST', `/inquiries/${inquiryId}/bookmarks`, highlight)
+export async function addBookmark(inquiryId: string, passage: Passage) {
+  await sendRequest<void>('POST', `/inquiries/${inquiryId}/bookmarks`, passage)
   await reloadBookmarks()
 }
 

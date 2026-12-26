@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { bookmarks, reloadBookmarks } from '../annotations/bookmarks/bookmark'
-import { describeMarkId } from '../annotations/bookmarks/highlight_marks'
 import { reloadFavorites } from '../annotations/favorite'
 import FavoriteButton from '../annotations/FavoriteButton.vue'
-import NoteList from '../annotations/NoteList.vue'
+import { reloadNotes } from '../annotations/notes/note'
+import NoteList from '../annotations/notes/NoteList.vue'
+import { findLinkedPassage } from '../annotations/lesson_text/linked_passage'
 import { masteryDescriptions } from '../knowledge_graph/mastery'
 import {
   describeCategoryPath,
@@ -56,10 +57,12 @@ const mastery = computed(() => {
 const relatedSubjects = computed(() =>
   knowledgeOverview.value ? findRelatedSubjects(knowledgeOverview.value, props.subjectId) : [],
 )
+const hiddenViews = computed<Partial<Record<SubjectView, boolean>>>(() => ({
+  practice: subject.value?.inquiries.length === 0,
+  tools: subject.value?.useful_tools.length === 0,
+}))
 const visibleViews = computed(() =>
-  (Object.keys(viewLabels) as SubjectView[]).filter(
-    (view) => view !== 'practice' || (subject.value?.inquiries.length ?? 0) > 0,
-  ),
+  (Object.keys(viewLabels) as SubjectView[]).filter((view) => !hiddenViews.value[view]),
 )
 
 onMounted(() =>
@@ -69,6 +72,16 @@ onMounted(() =>
   }),
 )
 
+watch(
+  () => route.hash,
+  (hash) => {
+    if (findLinkedPassage(hash) !== undefined) {
+      selectedView.value = 'lesson'
+      return openLinkedChapter()
+    }
+  },
+)
+
 async function reload() {
   const [loadedSubject] = await Promise.all([
     loadSubject(props.subjectId),
@@ -76,21 +89,25 @@ async function reload() {
     reloadPracticeCards(),
     reloadBookmarks(),
     reloadFavorites(),
+    reloadNotes(props.subjectId),
   ])
   subject.value = loadedSubject
 }
 
 async function openLinkedChapter() {
-  const linkedBookmark = bookmarks.value.find(({ id }) => route.hash === `#${describeMarkId(id)}`)
-  const linkedInquiry = subject.value?.inquiries.find(({ id }) => id === linkedBookmark?.inquiry_id)
-  const chapterId = linkedInquiry?.chapter_id ?? null
-  if (chapterId !== null && chapterId !== props.chapterId) {
-    await router.replace({
-      name: 'chapter',
-      params: { subjectId: props.subjectId, chapterId },
-      hash: route.hash,
-    })
+  const linkedPassage = findLinkedPassage(route.hash)
+  if (linkedPassage !== undefined) {
+    await router.replace({ ...locateInquiry(linkedPassage.inquiryId), hash: route.hash })
   }
+}
+
+function locateInquiry(inquiryId: string) {
+  const { subjectId } = props
+  const inquiry = subject.value?.inquiries.find(({ id }) => id === inquiryId)
+  const chapterId = inquiry?.chapter_id ?? null
+  return chapterId === null
+    ? { name: 'subject', params: { subjectId } }
+    : { name: 'chapter', params: { subjectId, chapterId } }
 }
 
 function confirmDeletion(title: string) {
@@ -158,9 +175,14 @@ function confirmDeletion(title: string) {
           />
           <ToolWorkbench
             v-else-if="selectedView === 'tools'"
+            :useful-kinds="subject.useful_tools"
             :lesson-tools="subject.inquiries.flatMap(({ tools }) => tools)"
           />
-          <NoteList v-else-if="selectedView === 'notes'" :subject-id="subjectId" />
+          <NoteList
+            v-else-if="selectedView === 'notes'"
+            :subject-id="subjectId"
+            :locate-inquiry="locateInquiry"
+          />
           <SourceList v-else-if="selectedView === 'sources'" :subject-id="subjectId" />
         </KeepAlive>
       </div>

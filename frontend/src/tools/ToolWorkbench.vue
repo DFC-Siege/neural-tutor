@@ -3,10 +3,9 @@ import { computed, ref } from 'vue'
 import InteractiveTool from './InteractiveTool.vue'
 import { exampleSettings, toolNames, type LessonTool, type ToolKind } from './lesson_tool'
 
-const props = defineProps<{ lessonTools: LessonTool[] }>()
+const props = defineProps<{ usefulKinds: ToolKind[]; lessonTools: LessonTool[] }>()
 
-const toolKinds = Object.keys(toolNames) as ToolKind[]
-const selectedKind = ref<ToolKind>(props.lessonTools[0]?.kind ?? 'function_plot')
+const selectedKind = ref<ToolKind>(props.lessonTools[0]?.kind ?? props.usefulKinds[0] ?? 'function_plot')
 
 const settings = computed(
   () =>
@@ -17,9 +16,9 @@ const settings = computed(
 
 <template>
   <div class="grid gap-5">
-    <div class="flex flex-wrap gap-2">
+    <div v-if="usefulKinds.length > 1" class="flex flex-wrap gap-2">
       <button
-        v-for="kind in toolKinds"
+        v-for="kind in usefulKinds"
         :key="kind"
         type="button"
         class="button aria-pressed:border-accent aria-pressed:text-accent"

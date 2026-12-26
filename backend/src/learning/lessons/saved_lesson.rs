@@ -4,11 +4,9 @@ use sqlx::{PgConnection, PgPool};
 
 use super::{
     citation::{insert_citations, remove_unverified_markers, verify_citations},
-    inquiry::{
-        InquiryId, InquiryPlacement, NewInquiry, Question, find_chapter_lesson, insert_inquiry,
-    },
     lesson::{Lesson, RelatedSubject},
     lesson_tool::insert_tools,
+    useful_tool::insert_useful_tools,
 };
 use crate::{
     accounts::user::UserId,
@@ -19,6 +17,10 @@ use crate::{
             SubjectId, SubjectTitle, assign_category, find_or_insert_subject,
             insert_or_update_subject,
         },
+    },
+    learning::{
+        inquiry::{InquiryId, InquiryPlacement, NewInquiry, find_chapter_lesson, insert_inquiry},
+        question::Question,
     },
     practice::practice_card::insert_cards,
     sources::{
@@ -99,6 +101,7 @@ pub async fn save_lesson(
     let inquiry_id = insert_inquiry(&mut transaction, user_id, new_inquiry).await?;
     insert_citations(&mut transaction, inquiry_id, &citations).await?;
     insert_tools(&mut transaction, user_id, inquiry_id, &lesson.tools).await?;
+    insert_useful_tools(&mut transaction, user_id, subject_id, lesson).await?;
 
     let cited_source_ids: HashSet<_> = passages
         .iter()

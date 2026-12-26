@@ -9,7 +9,7 @@ use super::{LanguageModelError, LanguageModelPrompt, REQUEST_TIMEOUT};
 use crate::language_models::connection::ModelName;
 
 const SEARCH_TOOL: &str = "WebSearch";
-const SECRET_VARIABLES: [&str; 2] = ["DATABASE_URL", "ENCRYPTION_KEY"];
+const SECRET_VARIABLES: [&str; 3] = ["DATABASE_URL", "ENCRYPTION_KEY", "SPEECH_API_KEY"];
 
 #[derive(Clone, Copy)]
 pub enum ClaudeCodeTools {

@@ -6,7 +6,7 @@ use axum::{
     response::IntoResponse,
     routing::{delete, get, post},
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::{
     diagram::draw_diagram,
@@ -16,6 +16,7 @@ use super::{
         find_media_of_subject, insert_media,
     },
     video::YoutubeVideoId,
+    video_search::add_explaining_videos,
 };
 use crate::{
     accounts::{authenticated_user::AuthenticatedUser, user::UserId},
@@ -40,11 +41,20 @@ struct VideoRequest {
     caption: String,
 }
 
+#[derive(Serialize)]
+struct VideoSearchResult {
+    found_count: usize,
+}
+
 pub fn media_routes() -> Router<ApplicationState> {
     Router::new()
         .route("/subjects/{subject_id}/media", get(show_media))
         .route("/inquiries/{inquiry_id}/diagrams", post(add_diagram))
         .route("/inquiries/{inquiry_id}/videos", post(add_video))
+        .route(
+            "/inquiries/{inquiry_id}/video-searches",
+            post(search_videos),
+        )
         .route(
             "/inquiries/{inquiry_id}/images",
             post(add_image).layer(DefaultBodyLimit::max(MAXIMUM_IMAGE_BYTES)),
@@ -86,6 +96,16 @@ async fn add_video(
     let content = NewMediaContent::YoutubeVideo { video_id };
     let user_id = authenticated_user.user_id;
     save_media(&state, user_id, inquiry_id, &request.caption, content).await
+}
+
+async fn search_videos(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+    Path(inquiry_id): Path<InquiryId>,
+) -> ApplicationResult<Json<VideoSearchResult>> {
+    let user_id = authenticated_user.user_id;
+    let found_count = add_explaining_videos(&state, user_id, inquiry_id).await?;
+    Ok(Json(VideoSearchResult { found_count }))
 }
 
 async fn add_image(

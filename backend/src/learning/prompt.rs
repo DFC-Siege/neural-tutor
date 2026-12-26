@@ -1,7 +1,4 @@
-use super::{
-    inquiry::{Inquiry, Question},
-    plan::plan_position::PlanPosition,
-};
+use super::{inquiry::Inquiry, plan::plan_position::PlanPosition, question::Question};
 use crate::{
     knowledge_graph::subject::SubjectTitle, language_models::providers::LanguageModelPrompt,
     sources::passage::Passage,

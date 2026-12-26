@@ -8,16 +8,17 @@ A Rust backend with PostgreSQL, and a Vue frontend that shows the graph.
 | --- | --- |
 | `accounts` | Users, passwords, sessions, access tokens and whether registration is open |
 | `administration` | Administrators and managing users |
-| `annotations` | Notes, favorite subjects, and bookmarks on highlighted text |
+| `annotations` | Favorite subjects, highlighted text, and notes on a subject or a piece of its text |
 | `assessment` | Quizzes, mastery and when to review |
 | `knowledge_graph` | Subjects, their connections and nested categories |
 | `language_models` | The connections each user added, and the providers |
 | `learning` | Inquiries, the why chain, learning plans and saving lessons into the graph |
 | `mcp` | Tools that let another assistant use the graph |
-| `media` | Diagrams, videos and images with a lesson |
+| `media` | Diagrams, videos and images with a lesson, and the search for videos |
 | `overview` | Everything the homepage shows at once |
 | `practice` | Cards from lessons and when to review them |
 | `server` | Configuration, encryption, errors and shared state |
+| `speech` | Reading text aloud with a voice engine |
 | `sources` | Wikipedia articles, web pages, curricula and published tests, split into passages |
 
 Dependencies point one way:
@@ -26,6 +27,8 @@ Dependencies point one way:
 router, mcp → administration, overview → assessment, media, annotations → learning
 → sources, practice → knowledge_graph, language_models → accounts → server
 ```
+
+`speech` only depends on `accounts` and `server`.
 
 The frontend follows the same domains, with `user_interface` for shared components and `application` for routing and styling.
 
@@ -43,7 +46,9 @@ The frontend uses Tailwind. Change the defaults in `frontend/src/application/the
 6. Citations are kept only when their quote is literally in the source.
 7. The lesson is saved in one transaction. Related subjects appear in the graph as discovered.
 
-The tools (graphs, matrices, formulas, chemical equations) calculate in the browser, in `frontend/src/tools`. The language model only chooses the inputs.
+The tools (graphs, matrices, formulas, chemical equations) calculate in the browser, in `frontend/src/tools`. The language model only chooses the inputs, and which tools are useful for the subject. The others stay hidden.
+
+After a new lesson, a model that searches the web looks for videos on YouTube. The application reads the title, description and length of each one from YouTube, which also shows whether it still exists. The model then keeps at most two that explain this very lesson, and often none.
 
 An inquiry either goes deeper or reaches a foundation: a definition, axiom, empirical fact or open question.
 

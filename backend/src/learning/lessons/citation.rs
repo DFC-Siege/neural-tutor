@@ -4,10 +4,10 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool, types::Json};
 
-use super::inquiry::InquiryId;
 use crate::{
     accounts::user::UserId,
     knowledge_graph::subject::SubjectId,
+    learning::inquiry::InquiryId,
     sources::{
         passage::{Passage, PassageId},
         source::SourceOrigin,

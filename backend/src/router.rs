@@ -10,7 +10,7 @@ use crate::{
     accounts, administration, annotations, assessment, knowledge_graph, language_models, learning,
     mcp, media, overview, practice,
     server::{application_error::ApplicationError, application_state::ApplicationState},
-    sources,
+    sources, speech,
 };
 
 pub fn build_router(state: ApplicationState) -> Router {
@@ -27,6 +27,7 @@ pub fn build_router(state: ApplicationState) -> Router {
         .merge(media::routes::media_routes())
         .merge(overview::routes::overview_routes())
         .merge(sources::routes::source_routes())
+        .merge(speech::routes::speech_routes())
         .merge(practice::routes::practice_routes())
         .fallback(async || ApplicationError::NotFound);
 

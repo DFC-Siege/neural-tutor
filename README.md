@@ -8,21 +8,26 @@ Learn any subject by asking why. Every subject you meet becomes a node in your o
 
 ## Development
 
-Requires Rust, Node.js and Docker or Podman with Compose.
+| Dependency | Needed for |
+| --- | --- |
+| [Rust](https://rustup.rs) | The backend |
+| [Node.js](https://nodejs.org) | The frontend |
+| [Docker](https://docs.docker.com/get-docker/) or [Podman](https://podman.io), with Compose | The database, local model and voices |
+| [Claude Code](https://claude.com/claude-code) | Optional: use it as a language model |
+| [Kokoro](docs/voices.md) | Optional: natural voices, 3.3 GB, started by the script |
+| `speech-dispatcher` and `espeak-ng` | Optional, only on Linux: basic voices for other languages, such as Dutch |
 
 ```sh
 ./start_development.sh
 ```
 
-To include a free [local model](docs/local-model.md):
+To include a free [local model](docs/local-model.md), natural [voices](docs/voices.md), or both:
 
 ```sh
-./start_development.sh local-model
+./start_development.sh local-model voices
 ```
 
-When [Claude Code](https://claude.com/claude-code) is installed, you can choose it as a language model in the settings.
-
-To hear practice cards on Linux, install `speech-dispatcher` and `espeak-ng` and restart the browser. Other systems bring their own voices.
+When Claude Code is installed, you can choose it as a language model in the settings.
 
 - Application: http://localhost:5173
 - Administration: http://localhost:5174

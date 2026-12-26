@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
-import { useRoute } from 'vue-router'
-import { bookmarks } from '../annotations/bookmarks/bookmark'
-import { describeMarkId } from '../annotations/bookmarks/highlight_marks'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { findLinkedPassage } from '../annotations/lesson_text/linked_passage'
 import { loadMedia, type MediaItem } from '../media/media'
 import MediaGallery from '../media/MediaGallery.vue'
+import { searchVideosForNewLesson, videoSearches } from '../media/video_search'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import { useKeyboardShortcuts } from '../user_interface/keyboard_shortcuts'
@@ -24,6 +24,7 @@ const props = defineProps<{
 }>()
 
 const route = useRoute()
+const router = useRouter()
 const { state, runAction, cancelAction } = useServerAction()
 const { state: mediaState, runAction: runMediaAction } = useServerAction()
 const media = ref<MediaItem[]>([])
@@ -33,16 +34,18 @@ const lastMainInquiryId = computed(
 )
 const selectedInquiryId = ref(lastMainInquiryId.value)
 const openInquiryIds = ref(new Set(lastMainInquiryId.value === null ? [] : [lastMainInquiryId.value]))
+const finishedVideoSearches = computed(
+  () => props.inquiries.filter(({ id }) => videoSearches.value[id]?.status === 'finished').length,
+)
 const visibleInquiries = computed(() => orderVisibleInquiries(props.inquiries, openInquiryIds.value))
 
 onMounted(async () => {
   await runMediaAction(reloadMedia)
-  const linkedBookmark = bookmarks.value.find(({ id }) => route.hash === `#${describeMarkId(id)}`)
-  if (linkedBookmark !== undefined) {
-    openInquiry(linkedBookmark.inquiry_id)
-    await scrollTo(describeMarkId(linkedBookmark.id), 'center')
-  }
+  await openLinkedPassage()
 })
+
+watch(() => route.hash, openLinkedPassage)
+watch(finishedVideoSearches, () => runMediaAction(reloadMedia))
 
 useKeyboardShortcuts({
   w: whenVisible(askWhy),
@@ -56,6 +59,15 @@ function whenVisible(action: () => void) {
     if (props.isVisible) {
       action()
     }
+  }
+}
+
+async function openLinkedPassage() {
+  const linkedPassage = findLinkedPassage(route.hash)
+  if (props.inquiries.some(({ id }) => id === linkedPassage?.inquiryId) && linkedPassage) {
+    openInquiry(linkedPassage.inquiryId)
+    await scrollTo(linkedPassage.markId, 'center')
+    await router.replace({ hash: '' })
   }
 }
 
@@ -89,6 +101,7 @@ function startLesson() {
     await props.reloadSubject()
     if (lastMainInquiryId.value !== null) {
       openInquiry(lastMainInquiryId.value)
+      searchVideosForNewLesson(lastMainInquiryId.value)
     }
   })
 }
@@ -138,6 +151,7 @@ async function scrollTo(elementId: string, block: ScrollLogicalPosition) {
       <InquiryItem
         v-for="{ inquiry, level } in visibleInquiries"
         :key="inquiry.id"
+        :subject-id="subjectId"
         :inquiry="inquiry"
         :level="level"
         :is-open="openInquiryIds.has(inquiry.id)"

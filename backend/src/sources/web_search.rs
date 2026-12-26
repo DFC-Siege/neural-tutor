@@ -8,7 +8,7 @@ use super::{
 };
 use crate::{
     accounts::user::UserId,
-    language_models::language_model::LanguageModel,
+    language_models::{language_model::LanguageModel, providers::web_search::SearchTarget},
     server::{application_error::ApplicationResult, application_state::ApplicationState},
 };
 
@@ -28,7 +28,7 @@ pub async fn search_sources(
     let request = format!("{}\nSubject: {}", describe_request(purpose), topic);
     let mut readers = JoinSet::new();
     for (position, url) in language_model
-        .search_web(request)
+        .search_web(request, SearchTarget::Pages)
         .await?
         .into_iter()
         .take(MAXIMUM_OPENED_PAGES)

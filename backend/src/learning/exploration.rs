@@ -1,13 +1,13 @@
 use super::{
     inquiry::{
-        Inquiry, InquiryId, InquiryPlacement, Question, find_previous_inquiries,
-        find_recent_questions,
+        Inquiry, InquiryId, InquiryPlacement, find_previous_inquiries, find_recent_questions,
     },
-    lesson::Lesson,
+    lessons::lesson::Lesson,
+    lessons::saved_lesson::{AnsweredQuestion, SavedLesson, save_lesson},
     plan::{chapter::ChapterId, learning_plan::find_learning_plan, plan_position::PlanPosition},
     prompt::{LessonContext, build_lesson_prompt},
+    question::Question,
     requested_subject::{RequestedSubject, find_requested_subject},
-    saved_lesson::{AnsweredQuestion, SavedLesson, save_lesson},
     tutor_instructions::find_tutor_instructions,
 };
 use crate::{

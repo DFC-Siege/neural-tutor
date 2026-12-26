@@ -12,3 +12,4 @@ pub mod practice;
 pub mod router;
 pub mod server;
 pub mod sources;
+pub mod speech;

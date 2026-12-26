@@ -15,8 +15,8 @@ use crate::{
     },
     language_models::language_model::LanguageModel,
     learning::{
+        lessons::saved_lesson::{lock_knowledge_graph, save_category},
         requested_subject::{RequestedSubject, find_requested_subject},
-        saved_lesson::{lock_knowledge_graph, save_category},
     },
     server::{
         application_error::{ApplicationError, ApplicationResult},

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import LanguageModelPicker from '../language_models/LanguageModelPicker.vue'
+import { searchVideosForNewLesson } from '../media/video_search'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import { useKeyboardShortcuts } from '../user_interface/keyboard_shortcuts'
@@ -32,10 +33,15 @@ onBeforeUnmount(cancelAction)
 
 function submit() {
   return runAction(async (cancellation) => {
-    const { subject_id } =
-      selectedStart.value === 'plan'
-        ? await planSubject(title.value, wish.value, cancellation)
-        : await introduceSubject(title.value, cancellation)
+    if (selectedStart.value === 'plan') {
+      const { subject_id } = await planSubject(title.value, wish.value, cancellation)
+      emit('introduced', subject_id)
+      return
+    }
+    const { subject_id, new_inquiry_id } = await introduceSubject(title.value, cancellation)
+    if (new_inquiry_id !== null) {
+      searchVideosForNewLesson(new_inquiry_id)
+    }
     emit('introduced', subject_id)
   })
 }

@@ -25,16 +25,31 @@ start_local_model() {
   "${compose[@]}" "${options[@]}" exec language_model ollama pull "$model_name"
 }
 
+start_voices() {
+  "${compose[@]}" --profile voices up -d --wait voices
+  export SPEECH_URL="${SPEECH_URL:-http://localhost:8880/v1}"
+}
+
 find_compose
 
-case "${1:-}" in
-  "") ;;
-  local-model) start_local_model "${2:-qwen3.5:4b}" ;;
-  *)
-    echo "Usage: ./start_development.sh [local-model [model name]]" >&2
-    exit 1
-    ;;
-esac
+while [ $# -gt 0 ]; do
+  case "$1" in
+    voices) start_voices ;;
+    local-model)
+      model_name="qwen3.5:4b"
+      if [ -n "${2:-}" ] && [ "$2" != voices ]; then
+        model_name="$2"
+        shift
+      fi
+      start_local_model "$model_name"
+      ;;
+    *)
+      echo "Usage: ./start_development.sh [local-model [model name]] [voices]" >&2
+      exit 1
+      ;;
+  esac
+  shift
+done
 
 "${compose[@]}" up -d --wait database database_viewer
 [ -f backend/.env ] || cp backend/.env.example backend/.env

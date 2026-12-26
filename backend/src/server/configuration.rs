@@ -1,7 +1,8 @@
 use std::{net::SocketAddr, path::PathBuf};
 
-use clap::{Parser, Subcommand, ValueEnum};
+use clap::{Parser, Subcommand, ValueEnum, builder::NonEmptyStringValueParser};
 use serde::Serialize;
+use url::Url;
 
 use super::encryption::EncryptionKey;
 
@@ -42,6 +43,18 @@ pub struct Configuration {
 
     #[arg(long, env, default_value = "en")]
     pub wikipedia_language: String,
+
+    #[arg(long, env)]
+    pub speech_url: Option<Url>,
+
+    #[arg(long, env, hide_env_values = true, value_parser = NonEmptyStringValueParser::new())]
+    pub speech_api_key: Option<String>,
+
+    #[arg(long, env, default_value = "kokoro", value_parser = NonEmptyStringValueParser::new())]
+    pub speech_model: String,
+
+    #[arg(long, env, value_parser = NonEmptyStringValueParser::new())]
+    pub speech_voice: Option<String>,
 }
 
 #[derive(Clone, Subcommand)]

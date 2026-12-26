@@ -1,8 +1,22 @@
-import type { Bookmark } from './bookmark'
 import type { TextRange } from './text_range'
 
-export function describeMarkId(bookmarkId: string): string {
-  return `bookmark-${bookmarkId}`
+export type AnnotationKind = 'bookmark' | 'note'
+
+export type Annotation = { kind: AnnotationKind; id: string }
+
+export type PassageMark = TextRange & Annotation
+
+export function describeMarkId(kind: AnnotationKind, id: string): string {
+  return `${kind}-${id}`
+}
+
+export function findAnnotationsAround(mark: HTMLElement): Annotation[] {
+  const { kind, annotationId } = mark.dataset
+  const outerMark = mark.parentElement?.closest('mark')
+  const outerAnnotations = outerMark ? findAnnotationsAround(outerMark) : []
+  return (kind === 'bookmark' || kind === 'note') && annotationId !== undefined
+    ? [{ kind, id: annotationId }, ...outerAnnotations]
+    : outerAnnotations
 }
 
 export function readSelectedRange(container: HTMLElement): TextRange | undefined {
@@ -22,9 +36,9 @@ export function readSelectedRange(container: HTMLElement): TextRange | undefined
   }
 }
 
-export function markBookmarks(container: HTMLElement, bookmarks: Bookmark[]) {
-  for (const bookmark of bookmarks) {
-    markBookmark(container, bookmark)
+export function markPassages(container: HTMLElement, marks: PassageMark[]) {
+  for (const mark of marks) {
+    markPassage(container, mark)
   }
 }
 
@@ -35,20 +49,21 @@ function measureTextBefore(container: HTMLElement, node: Node, offset: number): 
   return range.toString().length
 }
 
-function markBookmark(container: HTMLElement, bookmark: Bookmark) {
+function markPassage(container: HTMLElement, passage: PassageMark) {
   let position = 0
   let isFirstMark = true
   for (const textNode of findTextNodes(container)) {
-    const start = Math.max(bookmark.start_position - position, 0)
-    const end = Math.min(bookmark.end_position - position, textNode.length)
+    const start = Math.max(passage.start_position - position, 0)
+    const end = Math.min(passage.end_position - position, textNode.length)
     position += textNode.length
     if (start >= end || isLayoutWhitespace(textNode)) {
       continue
     }
     const mark = document.createElement('mark')
-    mark.dataset.bookmarkId = bookmark.id
+    mark.dataset.kind = passage.kind
+    mark.dataset.annotationId = passage.id
     if (isFirstMark) {
-      mark.id = describeMarkId(bookmark.id)
+      mark.id = describeMarkId(passage.kind, passage.id)
       mark.tabIndex = 0
       mark.role = 'button'
       isFirstMark = false

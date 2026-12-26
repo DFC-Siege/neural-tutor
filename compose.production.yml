@@ -26,12 +26,21 @@ services:
       AUTOMATIC_SOURCES: ${AUTOMATIC_SOURCES:-wikipedia}
       WIKIPEDIA_LANGUAGE: ${WIKIPEDIA_LANGUAGE:-en}
       SESSION_COOKIE_SECURITY: ${SESSION_COOKIE_SECURITY:-https-only}
+      SPEECH_URL:
+      SPEECH_API_KEY:
+      SPEECH_MODEL:
+      SPEECH_VOICE:
     ports:
       - "127.0.0.1:3000:3000"
       - "127.0.0.1:3001:3001"
     depends_on:
       database:
         condition: service_healthy
+
+  voices:
+    image: ghcr.io/remsky/kokoro-fastapi-cpu:v0.10.0
+    profiles: ["voices"]
+    restart: unless-stopped
 
 volumes:
   database_data:

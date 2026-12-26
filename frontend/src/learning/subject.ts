@@ -1,5 +1,6 @@
 import { sendRequest } from '../server/request'
 import type { Inquiry } from './inquiries/inquiry'
+import type { ToolKind } from '../tools/lesson_tool'
 import type { LearningPlan } from './plan/learning_plan'
 
 export type SubjectDetails = {
@@ -7,6 +8,7 @@ export type SubjectDetails = {
   title: string
   summary: string
   plan: LearningPlan | null
+  useful_tools: ToolKind[]
   inquiries: Inquiry[]
 }
 
@@ -15,7 +17,12 @@ export function loadSubject(subjectId: string) {
 }
 
 export function introduceSubject(title: string, cancellation: AbortSignal) {
-  return sendRequest<{ subject_id: string }>('POST', '/subjects', { title }, cancellation)
+  return sendRequest<{ subject_id: string; new_inquiry_id: string | null }>(
+    'POST',
+    '/subjects',
+    { title },
+    cancellation,
+  )
 }
 
 export function askAboutSubject(

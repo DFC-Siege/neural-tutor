@@ -10,4 +10,5 @@ mod media;
 mod practice;
 mod privacy;
 mod sources;
+mod speech;
 mod support;

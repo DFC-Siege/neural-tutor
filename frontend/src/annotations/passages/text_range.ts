@@ -1,5 +1,7 @@
 export type TextRange = { start_position: number; end_position: number }
 
+export type Passage = TextRange & { quote: string }
+
 export function trimRange(text: string, { start_position, end_position }: TextRange): TextRange {
   const selectedText = text.slice(start_position, end_position)
   return {

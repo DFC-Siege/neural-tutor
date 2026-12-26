@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useServerAction } from '../server/server_action'
+import SpeakButton from '../speech/SpeakButton.vue'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import InlineMarkdown from '../user_interface/InlineMarkdown.vue'
 import { useKeyboardShortcuts } from '../user_interface/keyboard_shortcuts'
-import { dueCards, reviewCard, type Recall } from './practice_card'
-import SpeakButton from './SpeakButton.vue'
+import { dueCards, findSpokenFront, reviewCard, type Recall } from './practice_card'
 
 const props = defineProps<{ subjectId: string }>()
 
@@ -49,7 +49,7 @@ function answer(recall: Recall) {
         <SpeakButton
           v-if="currentCard.language_code"
           :key="currentCard.id"
-          :text="currentCard.front"
+          :text="findSpokenFront(currentCard)"
           :language-code="currentCard.language_code"
         />
       </div>
@@ -57,8 +57,13 @@ function answer(recall: Recall) {
         <p class="text-xl"><InlineMarkdown :text="currentCard.back" /></p>
         <p v-if="currentCard.pronunciation" class="text-muted">{{ currentCard.pronunciation }}</p>
         <p v-if="currentCard.example">
-          <span :lang="currentCard.language_code ?? undefined">{{ currentCard.example }}</span
-          ><br />
+          <span :lang="currentCard.language_code ?? undefined">{{ currentCard.example }}</span>
+          <SpeakButton
+            v-if="currentCard.language_code"
+            :text="currentCard.example"
+            :language-code="currentCard.language_code"
+          />
+          <br />
           <span class="text-muted">{{ currentCard.example_translation }}</span>
         </p>
         <div class="flex gap-2">

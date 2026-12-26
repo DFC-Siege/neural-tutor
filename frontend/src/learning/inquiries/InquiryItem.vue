@@ -1,13 +1,19 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import HighlightableText from '../../annotations/bookmarks/HighlightableText.vue'
+import { computed, ref, watch } from 'vue'
+import AnnotatedText from '../../annotations/lesson_text/AnnotatedText.vue'
 import CitationList from '../../sources/CitationList.vue'
 import LessonToolList from '../../tools/LessonToolList.vue'
 import InlineMarkdown from '../../user_interface/InlineMarkdown.vue'
 import { renderMarkdown } from '../../user_interface/markdown'
 import type { Inquiry, InquiryDepth } from './inquiry'
 
-const props = defineProps<{ inquiry: Inquiry; level: number; isOpen: boolean; isSelected: boolean }>()
+const props = defineProps<{
+  subjectId: string
+  inquiry: Inquiry
+  level: number
+  isOpen: boolean
+  isSelected: boolean
+}>()
 defineEmits<{ select: [] }>()
 
 const deepestVisibleLevel = 4
@@ -19,6 +25,13 @@ const depthDescriptions: Record<InquiryDepth, string> = {
   empirical_fact: 'Foundation: observed fact',
   open_question: 'Foundation: open question',
 }
+
+const hasBeenOpened = ref(props.isOpen)
+
+watch(
+  () => props.isOpen,
+  () => (hasBeenOpened.value = true),
+)
 
 const explanation = computed(() => renderMarkdown(props.inquiry.explanation))
 const indentation = computed(() => {
@@ -47,8 +60,8 @@ const indentation = computed(() => {
         <InlineMarkdown class="whitespace-pre-line" :text="inquiry.question" />
       </button>
     </h2>
-    <template v-if="isOpen">
-      <HighlightableText :inquiry-id="inquiry.id" :html="explanation" />
+    <div v-if="hasBeenOpened" v-show="isOpen">
+      <AnnotatedText :subject-id="subjectId" :inquiry-id="inquiry.id" :html="explanation" />
       <LessonToolList :tools="inquiry.tools" />
       <CitationList :citations="inquiry.citations" />
       <small class="text-muted">
@@ -56,6 +69,6 @@ const indentation = computed(() => {
         <template v-if="inquiry.citations.length === 0">· from the model, without sources</template>
       </small>
       <slot></slot>
-    </template>
+    </div>
   </article>
 </template>

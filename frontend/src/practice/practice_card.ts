@@ -23,6 +23,18 @@ export const dueCards = computed(() =>
   practiceCards.value.filter(({ next_review_at }) => new Date(next_review_at) <= new Date()),
 )
 
+export function findTaughtLanguages(subjectId: string): string[] {
+  const languageCodes = practiceCards.value
+    .filter(({ subject_id }) => subject_id === subjectId)
+    .flatMap(({ language_code }) => (language_code === null ? [] : [language_code]))
+  return [...new Set(languageCodes)]
+}
+
+export function findSpokenFront({ front, pronunciation }: PracticeCard): string {
+  const kanaReading = pronunciation.match(/^[\p{Script=Hiragana}\p{Script=Katakana}ー]+/u)?.[0]
+  return kanaReading !== undefined && /^\p{Script=Han}+$/u.test(front) ? kanaReading : front
+}
+
 export async function reloadPracticeCards() {
   practiceCards.value = await sendRequest<PracticeCard[]>('GET', '/practice-cards')
 }

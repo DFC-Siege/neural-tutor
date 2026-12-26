@@ -1,8 +1,12 @@
+import type { SpeechOutcome } from './speech_outcome'
+
 const VOICE_LOADING_TIME_IN_MILLISECONDS = 1000
 
-export type SpeechOutcome = { status: 'spoken' } | { status: 'failed'; message: string }
-
-export async function speak(text: string, languageCode: string): Promise<SpeechOutcome> {
+export async function speakWithBrowser(
+  text: string,
+  languageCode: string,
+  cancellation: AbortSignal,
+): Promise<SpeechOutcome> {
   if (!('speechSynthesis' in window)) {
     return { status: 'failed', message: 'This browser cannot read text aloud.' }
   }
@@ -10,10 +14,12 @@ export async function speak(text: string, languageCode: string): Promise<SpeechO
   if (voice === undefined) {
     return { status: 'failed', message: describeMissingVoice(languageCode) }
   }
+  if (cancellation.aborted) {
+    return { status: 'spoken' }
+  }
   const utterance = new SpeechSynthesisUtterance(text)
   utterance.voice = voice
   utterance.lang = voice.lang
-  window.speechSynthesis.cancel()
   return new Promise((resolve) => {
     utterance.onend = () => resolve({ status: 'spoken' })
     utterance.onerror = ({ error }) =>
