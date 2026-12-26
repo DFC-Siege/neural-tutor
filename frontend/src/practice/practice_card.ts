@@ -36,10 +36,3 @@ export async function deleteCard(cardId: string) {
   await sendRequest<void>('DELETE', `/practice-cards/${cardId}`)
   await reloadPracticeCards()
 }
-
-export function speak(text: string, languageCode: string) {
-  const utterance = new SpeechSynthesisUtterance(text)
-  utterance.lang = languageCode
-  window.speechSynthesis.cancel()
-  window.speechSynthesis.speak(utterance)
-}

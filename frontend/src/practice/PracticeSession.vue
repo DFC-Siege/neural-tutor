@@ -48,6 +48,7 @@ function answer(recall: Recall) {
         </span>
         <SpeakButton
           v-if="currentCard.language_code"
+          :key="currentCard.id"
           :text="currentCard.front"
           :language-code="currentCard.language_code"
         />

@@ -22,6 +22,8 @@ To include a free [local model](docs/local-model.md):
 
 When [Claude Code](https://claude.com/claude-code) is installed, you can choose it as a language model in the settings.
 
+To hear practice cards on Linux, install `speech-dispatcher` and `espeak-ng` and restart the browser. Other systems bring their own voices.
+
 - Application: http://localhost:5173
 - Administration: http://localhost:5174
 - Database viewer: http://localhost:8081 (user, password and database: `graph_learning`)

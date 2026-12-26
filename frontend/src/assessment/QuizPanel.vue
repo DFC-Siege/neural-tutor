@@ -5,6 +5,7 @@ import { ReadableError } from '../server/request'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import InlineMarkdown from '../user_interface/InlineMarkdown.vue'
+import { mentionsJapanese } from '../user_interface/kana/kana'
 import { renderMarkdown } from '../user_interface/markdown'
 import { completeAnswer, createAnswerDraft, type AnswerDraft } from './questions/answer_draft'
 import QuestionField from './questions/QuestionField.vue'
@@ -81,6 +82,7 @@ function submit(answeredQuiz: AnsweredQuiz) {
           v-if="progress.answeredQuiz.drafts[index]"
           v-model="progress.answeredQuiz.drafts[index]"
           :question="question"
+          :offers-kana="mentionsJapanese(JSON.stringify(progress.answeredQuiz.quiz.questions))"
         />
         <div v-if="progress.status === 'graded' && progress.result.grades[index]" role="status">
           <strong
