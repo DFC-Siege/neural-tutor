@@ -1,0 +1,77 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        DELETE FROM offered_tools\n        WHERE tool_id = $1 AND version = $2\n        RETURNING\n            name,\n            description,\n            code,\n            inputs AS \"inputs: Json<Vec<ToolInput>>\",\n            example_values AS \"example_values: Json<Vec<String>>\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "offered_tools",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "offered_tools",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "offered_tools",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "inputs: Json<Vec<ToolInput>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "offered_tools",
+            "name": "inputs"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "example_values: Json<Vec<String>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "offered_tools",
+            "name": "example_values"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "95104ab2cd57694d3320ed96cb6e31122b8b3d44043cd9ce5517d147a6b6b088"
+}

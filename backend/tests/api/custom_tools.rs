@@ -57,9 +57,8 @@ pub async fn learn_with_builder(database: &PgPool, answers: Vec<Value>) -> Learn
     }
 }
 
-pub async fn build(database: &PgPool) -> BuildingProgress {
-    let state = TestClient::create_state(database.clone(), "unrestricted");
-    build_next_tool(&state).await.unwrap()
+pub async fn build(learner: &TestClient) -> BuildingProgress {
+    build_next_tool(&learner.state).await.unwrap()
 }
 
 impl Learner {
@@ -74,14 +73,14 @@ impl Learner {
         assert_eq!(response.status, StatusCode::CREATED);
     }
 
-    pub async fn fail_three_times(&mut self, database: &PgPool, status: &str) {
+    pub async fn fail_three_times(&mut self, status: &str) {
         for _ in 0..3 {
             assert_eq!(self.show_tools().await[0]["tool"]["status"], status);
-            assert_eq!(build(database).await, BuildingProgress::ToolAttempted);
-            assert_eq!(build(database).await, BuildingProgress::NothingToBuild);
+            assert_eq!(build(&self.client).await, BuildingProgress::ToolAttempted);
+            assert_eq!(build(&self.client).await, BuildingProgress::NothingToBuild);
             choose_builder(&mut self.client, &self.connection_id).await;
         }
-        assert_eq!(build(database).await, BuildingProgress::NothingToBuild);
+        assert_eq!(build(&self.client).await, BuildingProgress::NothingToBuild);
     }
 
     pub async fn report_crash(&mut self, version: i32) {
@@ -108,8 +107,14 @@ async fn a_new_tool_is_built_and_offered_to_later_lessons(database: PgPool) {
         json!({ "status": "requested" })
     );
 
-    assert_eq!(build(&database).await, BuildingProgress::ToolAttempted);
-    assert_eq!(build(&database).await, BuildingProgress::NothingToBuild);
+    assert_eq!(
+        build(&learner.client).await,
+        BuildingProgress::ToolAttempted
+    );
+    assert_eq!(
+        build(&learner.client).await,
+        BuildingProgress::NothingToBuild
+    );
     let building_request = learner.language_model.received_requests()[1].to_string();
     assert!(building_request.contains("Show particles spreading in a box."));
     assert!(!building_request.contains("31415"));
@@ -156,14 +161,14 @@ async fn a_repaired_tool_that_fails_only_stops_in_that_lesson(database: PgPool) 
         later_lesson,
     ];
     let mut learner = learn_with_builder(&database, answers).await;
-    build(&database).await;
+    build(&learner.client).await;
     learner.ask_why().await;
     learner.report_crash(2).await;
     for tool_use in learner.show_tools().await.as_array().unwrap() {
         assert_eq!(tool_use["tool"]["status"], "crashed");
     }
 
-    build(&database).await;
+    build(&learner.client).await;
     let repair_request = learner.language_model.received_requests()[3].to_string();
     assert!(repair_request.contains("wrong()"));
     assert!(repair_request.contains("x is not defined"));
@@ -178,14 +183,17 @@ async fn a_repaired_tool_that_fails_only_stops_in_that_lesson(database: PgPool) 
     assert_eq!(tools.as_array().unwrap().len(), 2);
     assert_eq!(tools[0]["tool"]["status"], "broken");
     assert_eq!(tools[1]["tool"]["status"], "usable");
-    assert_eq!(build(&database).await, BuildingProgress::NothingToBuild);
+    assert_eq!(
+        build(&learner.client).await,
+        BuildingProgress::NothingToBuild
+    );
 }
 
 #[sqlx::test]
 async fn building_pauses_after_a_failure_and_ends_after_three(database: PgPool) {
     let answers = vec![lesson_with_new_tool(), built_tool(" ")];
     let mut learner = learn_with_builder(&database, answers).await;
-    learner.fail_three_times(&database, "requested").await;
+    learner.fail_three_times("requested").await;
     assert_eq!(learner.show_tools().await[0]["tool"]["status"], "broken");
 }
 
@@ -197,9 +205,9 @@ async fn a_failed_repair_keeps_the_code_for_other_lessons(database: PgPool) {
         built_tool(" "),
     ];
     let mut learner = learn_with_builder(&database, answers).await;
-    build(&database).await;
+    build(&learner.client).await;
     learner.report_crash(2).await;
-    learner.fail_three_times(&database, "crashed").await;
+    learner.fail_three_times("crashed").await;
     let tool = learner.show_tools().await[0]["tool"].clone();
     assert_eq!(tool["status"], "usable");
     assert_eq!(tool["code"], "mostly_right()");
@@ -214,9 +222,9 @@ async fn tools_with_the_same_name_can_be_told_apart(database: PgPool) {
         built_tool("second()"),
     ];
     let mut learner = learn_with_builder(&database, answers).await;
-    build(&database).await;
+    build(&learner.client).await;
     learner.ask_why().await;
-    build(&database).await;
+    build(&learner.client).await;
     let tools = learner.show_tools().await;
     assert_eq!(tools[0]["tool"]["name"], "Particle box");
     assert_eq!(tools[1]["tool"]["name"], "Particle box 2");
@@ -227,7 +235,10 @@ async fn a_requested_tool_waits_when_the_builder_is_removed(database: PgPool) {
     let mut learner = learn_with_builder(&database, vec![lesson_with_new_tool()]).await;
     let path = "/api/language-model-purposes/tool_building";
     learner.client.send(Method::DELETE, path, json!(null)).await;
-    assert_eq!(build(&database).await, BuildingProgress::NothingToBuild);
+    assert_eq!(
+        build(&learner.client).await,
+        BuildingProgress::NothingToBuild
+    );
     let tools = learner.show_tools().await;
     assert_eq!(tools[0]["tool"]["status"], "waiting_for_model");
 }

@@ -2,7 +2,10 @@ use serde::Serialize;
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
-use crate::accounts::user::UserId;
+use crate::{
+    accounts::user::UserId,
+    privacy::{content_key::calculate_fingerprint, private::Private},
+};
 
 const MAXIMUM_CATEGORY_LEVELS: usize = 6;
 const PATH_SEPARATORS: [char; 2] = ['>', '›'];
@@ -18,42 +21,47 @@ pub struct Category {
     pub name: String,
 }
 
+pub fn fingerprint_category(name: &str) -> sqlx::Result<Vec<u8>> {
+    calculate_fingerprint("category", name)
+}
+
 pub async fn find_categories(database: &PgPool, user_id: UserId) -> sqlx::Result<Vec<Category>> {
-    sqlx::query_as!(
+    let mut categories = sqlx::query_as!(
         Category,
         r#"
         SELECT
             id AS "id: CategoryId",
             parent_category_id AS "parent_category_id: CategoryId",
-            name
+            name AS "name: Private<String>"
         FROM categories
         WHERE user_id = $1
-        ORDER BY name
         "#,
         user_id.0,
     )
     .fetch_all(database)
-    .await
+    .await?;
+    categories.sort_by(|first, second| first.name.cmp(&second.name));
+    Ok(categories)
 }
 
 pub async fn find_category_paths(database: &PgPool, user_id: UserId) -> sqlx::Result<Vec<String>> {
-    sqlx::query_scalar!(
-        r#"
-        WITH RECURSIVE category_paths AS (
-            SELECT id, name AS path
-            FROM categories
-            WHERE user_id = $1 AND parent_category_id IS NULL
-            UNION ALL
-            SELECT categories.id, category_paths.path || ' > ' || categories.name
-            FROM categories
-            JOIN category_paths ON categories.parent_category_id = category_paths.id
-        )
-        SELECT path AS "path!" FROM category_paths ORDER BY path
-        "#,
-        user_id.0,
-    )
-    .fetch_all(database)
-    .await
+    let categories = find_categories(database, user_id).await?;
+    let mut paths: Vec<String> = categories
+        .iter()
+        .map(|category| describe_path(category, &categories))
+        .collect();
+    paths.sort();
+    Ok(paths)
+}
+
+fn describe_path(category: &Category, categories: &[Category]) -> String {
+    let parent = categories
+        .iter()
+        .find(|parent| Some(parent.id) == category.parent_category_id);
+    match parent {
+        Some(parent) => format!("{} > {}", describe_path(parent, categories), category.name),
+        None => category.name.clone(),
+    }
 }
 
 pub async fn find_or_insert_category_path(
@@ -102,16 +110,17 @@ async fn find_or_insert_category(
 ) -> sqlx::Result<CategoryId> {
     sqlx::query_scalar!(
         r#"
-        INSERT INTO categories (id, user_id, parent_category_id, name)
-        VALUES ($1, $2, $3, $4)
-        ON CONFLICT (user_id, parent_category_id, lower(name))
+        INSERT INTO categories (id, user_id, parent_category_id, name, fingerprint)
+        VALUES ($1, $2, $3, $4, $5)
+        ON CONFLICT (user_id, parent_category_id, fingerprint)
         DO UPDATE SET name = categories.name
         RETURNING id AS "id: CategoryId"
         "#,
         Uuid::now_v7(),
         user_id.0,
         parent_category_id.map(|id| id.0),
-        name,
+        Private(name) as _,
+        fingerprint_category(name)?,
     )
     .fetch_one(database)
     .await

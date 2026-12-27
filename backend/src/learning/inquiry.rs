@@ -6,7 +6,10 @@ use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::{plan::chapter::ChapterId, question::Question};
-use crate::{accounts::user::UserId, knowledge_graph::subject::SubjectId};
+use crate::{
+    privacy::private::Private,
+    {accounts::user::UserId, knowledge_graph::subject::SubjectId},
+};
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema, sqlx::Type,
@@ -89,8 +92,8 @@ pub async fn find_inquiries_of_subject(
             id AS "id: InquiryId",
             parent_inquiry_id AS "parent_inquiry_id: InquiryId",
             chapter_id AS "chapter_id: ChapterId",
-            question,
-            explanation,
+            question AS "question: Private<String>",
+            explanation AS "explanation: Private<String>",
             depth AS "depth: InquiryDepth"
         FROM inquiries
         WHERE user_id = $1 AND subject_id = $2
@@ -134,8 +137,8 @@ pub async fn find_inquiry(
             id AS "id: InquiryId",
             parent_inquiry_id AS "parent_inquiry_id: InquiryId",
             chapter_id AS "chapter_id: ChapterId",
-            question,
-            explanation,
+            question AS "question: Private<String>",
+            explanation AS "explanation: Private<String>",
             depth AS "depth: InquiryDepth"
         FROM inquiries
         WHERE user_id = $1 AND id = $2
@@ -194,8 +197,8 @@ pub async fn insert_inquiry(
         inquiry.subject_id.0,
         parent_inquiry_id.map(|id| id.0),
         chapter_id.map(|id| id.0),
-        inquiry.question.as_str(),
-        inquiry.explanation,
+        Private(inquiry.question.as_str()) as _,
+        Private(inquiry.explanation) as _,
         inquiry.depth as InquiryDepth,
     )
     .fetch_one(database)
@@ -210,7 +213,7 @@ pub async fn replace_explanation(
     sqlx::query!(
         "UPDATE inquiries SET explanation = $2 WHERE id = $1",
         inquiry_id.0,
-        explanation,
+        Private(explanation) as _,
     )
     .execute(database)
     .await?;

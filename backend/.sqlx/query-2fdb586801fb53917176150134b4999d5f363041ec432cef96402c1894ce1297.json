@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        DELETE FROM offered_tools\n        USING custom_tools\n        WHERE\n            custom_tools.id = offered_tools.tool_id\n            AND custom_tools.user_id = $1\n            AND custom_tools.id = $2\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2fdb586801fb53917176150134b4999d5f363041ec432cef96402c1894ce1297"
+}

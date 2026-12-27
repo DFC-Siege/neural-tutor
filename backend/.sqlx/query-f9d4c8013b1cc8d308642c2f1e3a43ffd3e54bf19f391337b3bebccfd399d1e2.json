@@ -22,8 +22,8 @@
         "Uuid",
         "Uuid",
         "Uuid",
-        "Text",
-        "Text",
+        "Bytea",
+        "Bytea",
         {
           "Custom": {
             "name": "inquiry_depth",

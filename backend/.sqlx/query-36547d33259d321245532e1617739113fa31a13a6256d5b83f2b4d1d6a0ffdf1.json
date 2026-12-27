@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT exercise AS \"exercise: Private<Exercise>\"\n        FROM lesson_exercises\n        WHERE user_id = $1 AND id = $2\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exercise: Private<Exercise>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "lesson_exercises",
+            "name": "exercise"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "36547d33259d321245532e1617739113fa31a13a6256d5b83f2b4d1d6a0ffdf1"
+}

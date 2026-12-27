@@ -19,7 +19,7 @@ use crate::{
         credentials::{Credentials, CredentialsRequest, Password},
         password::hash_password,
         registration::{RegistrationPolicy, change_registration_policy, find_registration_policy},
-        user::{UserId, UserInsertion, insert_user},
+        user::{PasswordOrigin, UserId, UserInsertion, insert_user},
     },
     server::{
         application_error::{ApplicationError, ApplicationResult},
@@ -87,7 +87,14 @@ async fn add_user(
 ) -> ApplicationResult<StatusCode> {
     let Credentials { email, password } = request.try_into()?;
     let password_hash = hash_password(password).await?;
-    match insert_user(&state.database, &email, &password_hash).await? {
+    match insert_user(
+        &state.database,
+        &email,
+        &password_hash,
+        PasswordOrigin::GivenByAdministrator,
+    )
+    .await?
+    {
         UserInsertion::Inserted(_) => Ok(StatusCode::CREATED),
         UserInsertion::EmailAlreadyRegistered => Err(ApplicationError::EmailAlreadyRegistered),
     }
@@ -100,6 +107,7 @@ async fn change_password(
     Json(request): Json<PasswordRequest>,
 ) -> ApplicationResult<StatusCode> {
     let password_hash = hash_password(Password::parse(request.password)?).await?;
+    state.unlocked_content.forget(user_id);
     respond_to_change(replace_password(&state.database, user_id, &password_hash).await?)
 }
 
@@ -108,6 +116,7 @@ async fn remove_user(
     _: AuthenticatedAdministrator,
     Path(user_id): Path<UserId>,
 ) -> ApplicationResult<StatusCode> {
+    state.unlocked_content.forget(user_id);
     respond_to_change(delete_user(&state.database, user_id).await?)
 }
 

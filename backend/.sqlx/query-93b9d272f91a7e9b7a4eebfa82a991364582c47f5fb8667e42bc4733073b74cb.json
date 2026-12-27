@@ -1,0 +1,77 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            citations.inquiry_id AS \"inquiry_id: InquiryId\",\n            citations.number,\n            citations.quote AS \"quote: Private<String>\",\n            sources.title AS \"source_title: Private<String>\",\n            sources.origin AS \"source_origin: Private<SourceOrigin>\"\n        FROM citations\n        JOIN inquiries ON inquiries.id = citations.inquiry_id\n        JOIN source_passages ON source_passages.id = citations.passage_id\n        JOIN sources ON sources.id = source_passages.source_id\n        WHERE inquiries.user_id = $1 AND inquiries.subject_id = $2\n        ORDER BY citations.number\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "inquiry_id: InquiryId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "citations",
+            "name": "inquiry_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "citations",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "quote: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "citations",
+            "name": "quote"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "source_title: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "sources",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "source_origin: Private<SourceOrigin>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "sources",
+            "name": "origin"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "93b9d272f91a7e9b7a4eebfa82a991364582c47f5fb8667e42bc4733073b74cb"
+}

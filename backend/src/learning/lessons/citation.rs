@@ -1,13 +1,15 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use sqlx::{PgConnection, PgPool, types::Json};
+use sqlx::{PgConnection, PgPool};
+use uuid::Uuid;
 
 use crate::{
     accounts::user::UserId,
     knowledge_graph::subject::SubjectId,
     learning::inquiry::InquiryId,
+    privacy::private::Private,
     sources::{
         passage::{Passage, PassageId},
         source::SourceOrigin,
@@ -34,7 +36,7 @@ pub struct Citation {
     pub number: i32,
     pub quote: String,
     pub source_title: String,
-    pub source_origin: Json<SourceOrigin>,
+    pub source_origin: Private<SourceOrigin>,
 }
 
 pub fn verify_citations<'a>(
@@ -121,17 +123,21 @@ pub async fn insert_citations(
     inquiry_id: InquiryId,
     citations: &[VerifiedCitation<'_>],
 ) -> sqlx::Result<()> {
-    for citation in citations {
+    let mut known_quotes = HashSet::new();
+    let new_citations = citations
+        .iter()
+        .filter(|citation| known_quotes.insert((citation.passage_id, citation.quote)));
+    for citation in new_citations {
         sqlx::query!(
             r#"
-            INSERT INTO citations (inquiry_id, passage_id, number, quote)
-            VALUES ($1, $2, $3, $4)
-            ON CONFLICT DO NOTHING
+            INSERT INTO citations (id, inquiry_id, passage_id, number, quote)
+            VALUES ($1, $2, $3, $4, $5)
             "#,
+            Uuid::now_v7(),
             inquiry_id.0,
             citation.passage_id.0,
             citation.number as i32,
-            citation.quote,
+            Private(citation.quote) as _,
         )
         .execute(&mut *database)
         .await?;
@@ -149,9 +155,9 @@ pub async fn find_citations_of_subject(
         SELECT
             citations.inquiry_id AS "inquiry_id: InquiryId",
             citations.number,
-            citations.quote,
-            sources.title AS source_title,
-            sources.origin AS "source_origin: Json<SourceOrigin>"
+            citations.quote AS "quote: Private<String>",
+            sources.title AS "source_title: Private<String>",
+            sources.origin AS "source_origin: Private<SourceOrigin>"
         FROM citations
         JOIN inquiries ON inquiries.id = citations.inquiry_id
         JOIN source_passages ON source_passages.id = citations.passage_id
@@ -169,8 +175,8 @@ pub async fn find_citations_of_subject(
     for row in rows {
         citations.entry(row.inquiry_id).or_default().push(Citation {
             number: row.number,
-            quote: row.quote,
-            source_title: row.source_title,
+            quote: row.quote.0,
+            source_title: row.source_title.0,
             source_origin: row.source_origin,
         });
     }
@@ -179,8 +185,6 @@ pub async fn find_citations_of_subject(
 
 #[cfg(test)]
 mod tests {
-    use uuid::Uuid;
-
     use super::*;
     use crate::sources::source::SourceId;
 

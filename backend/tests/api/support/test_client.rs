@@ -14,6 +14,7 @@ use sqlx::PgPool;
 use tower::ServiceExt;
 
 pub struct TestClient {
+    pub state: ApplicationState,
     router: Router,
     session_cookie: Option<String>,
 }
@@ -26,31 +27,32 @@ pub struct TestResponse {
 impl TestClient {
     pub fn new(database: PgPool, network_access: &str) -> Self {
         let state = Self::create_state(database, network_access);
-        Self::with_router(build_router(state))
+        Self::with_router(state.clone(), build_router(state))
     }
 
     pub async fn hearing_speech(database: PgPool, speech_url: &str) -> Self {
         let mut configuration = Self::create_configuration("unrestricted");
         configuration.speech_url = Some(speech_url.parse().unwrap());
-        let router = build_router(ApplicationState::new(database, configuration));
-        let mut client = Self::with_router(router);
+        let state = ApplicationState::new(database, configuration);
+        let mut client = Self::with_router(state.clone(), build_router(state));
         client.register("listener@example.com").await;
         client
     }
 
     pub fn for_administration(database: PgPool) -> Self {
         let state = Self::create_state(database, "unrestricted");
-        Self::with_router(build_administration_router(state))
+        Self::with_router(state.clone(), build_administration_router(state))
     }
 
-    fn with_router(router: Router) -> Self {
+    fn with_router(state: ApplicationState, router: Router) -> Self {
         Self {
+            state,
             router,
             session_cookie: None,
         }
     }
 
-    pub fn create_state(database: PgPool, network_access: &str) -> ApplicationState {
+    fn create_state(database: PgPool, network_access: &str) -> ApplicationState {
         ApplicationState::new(database, Self::create_configuration(network_access))
     }
 

@@ -7,6 +7,7 @@ use super::{
 use crate::{
     accounts::user::UserId,
     knowledge_graph::subject::SubjectId,
+    privacy::private::Private,
     server::application_error::{ApplicationError, ApplicationResult},
 };
 
@@ -17,9 +18,9 @@ pub async fn find_recent_questions(
     user_id: UserId,
     subject_id: SubjectId,
 ) -> sqlx::Result<Vec<String>> {
-    sqlx::query_scalar!(
+    let questions = sqlx::query_scalar!(
         r#"
-        SELECT question
+        SELECT question AS "question: Private<String>"
         FROM inquiries
         WHERE user_id = $1 AND subject_id = $2 AND parent_inquiry_id IS NOT NULL
         ORDER BY created_at DESC
@@ -30,7 +31,8 @@ pub async fn find_recent_questions(
         MAXIMUM_RECENT_QUESTIONS,
     )
     .fetch_all(database)
-    .await
+    .await?;
+    Ok(questions.into_iter().map(String::from).collect())
 }
 
 pub async fn find_previous_inquiries(
@@ -78,8 +80,8 @@ async fn find_inquiry_chain(
             id AS "id!: InquiryId",
             parent_inquiry_id AS "parent_inquiry_id: InquiryId",
             chapter_id AS "chapter_id: ChapterId",
-            question AS "question!",
-            explanation AS "explanation!",
+            question AS "question!: Private<String>",
+            explanation AS "explanation!: Private<String>",
             depth AS "depth!: InquiryDepth"
         FROM chain
         ORDER BY distance DESC

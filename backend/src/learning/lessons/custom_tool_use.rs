@@ -1,7 +1,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sqlx::{PgConnection, PgPool, types::Json};
+use sqlx::{PgConnection, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
@@ -19,6 +19,7 @@ use crate::{
     },
     knowledge_graph::subject::SubjectId,
     learning::inquiry::InquiryId,
+    privacy::private::Private,
 };
 
 const MAXIMUM_REUSED_TOOLS: usize = 2;
@@ -144,8 +145,8 @@ async fn insert_use(
         user_id.0,
         inquiry_id.0,
         tool_use.tool_id.0,
-        tool_use.task,
-        Json(tool_use.input_values) as _,
+        Private(tool_use.task) as _,
+        Private(tool_use.input_values) as _,
     )
     .execute(database)
     .await?;
@@ -176,16 +177,16 @@ pub async fn find_custom_tool_uses(
                     language_model_purposes.user_id = custom_tools.user_id
                     AND language_model_purposes.purpose = 'tool_building'
             ) AS "has_builder!",
-            subjects.title AS subject_title,
-            inquiries.question,
-            custom_tool_uses.task,
-            custom_tool_uses.progress,
+            subjects.title AS "subject_title: Private<String>",
+            inquiries.question AS "question: Private<String>",
+            custom_tool_uses.task AS "task: Private<String>",
+            custom_tool_uses.progress AS "progress: Private<Value>",
             custom_tool_uses.progress_saved_at,
-            custom_tool_uses.input_values AS "input_values: Json<Vec<String>>",
+            custom_tool_uses.input_values AS "input_values: Private<Vec<String>>",
             custom_tools.state AS "state: CustomToolState",
-            custom_tools.inputs AS "inputs: Json<Vec<ToolInput>>",
-            coalesce(custom_tools.name, '') AS "name!",
-            coalesce(custom_tools.code, '') AS "code!"
+            custom_tools.inputs AS "inputs: Private<Vec<ToolInput>>",
+            custom_tools.name AS "name: Private<String>",
+            custom_tools.code AS "code: Private<String>"
         FROM custom_tool_uses
         JOIN custom_tools ON custom_tools.id = custom_tool_uses.tool_id
         JOIN inquiries ON inquiries.id = custom_tool_uses.inquiry_id
@@ -211,8 +212,8 @@ pub async fn find_custom_tool_uses(
             };
             let usable_tool = UsableTool {
                 version: row.version,
-                name: row.name,
-                code: row.code,
+                name: row.name.map(String::from).unwrap_or_default(),
+                code: row.code.map(String::from).unwrap_or_default(),
                 inputs: fill_inputs(row.inputs.0, row.input_values.0),
             };
             CustomToolUse {
@@ -220,10 +221,10 @@ pub async fn find_custom_tool_uses(
                 inquiry_id: row.inquiry_id,
                 tool_id: row.tool_id,
                 can_be_restored: row.can_be_restored,
-                subject_title: row.subject_title,
-                question: row.question,
-                task: row.task,
-                progress: row.progress,
+                subject_title: row.subject_title.0,
+                question: row.question.0,
+                task: row.task.0,
+                progress: row.progress.map(Value::from),
                 progress_saved_at: row.progress_saved_at,
                 tool: match row.has_failed {
                     true => ToolAvailability::Broken,

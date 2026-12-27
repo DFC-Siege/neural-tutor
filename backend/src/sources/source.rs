@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use sqlx::{PgConnection, PgPool, types::Json};
+use sqlx::{PgConnection, PgPool};
 use url::Url;
 use uuid::Uuid;
 
@@ -7,7 +7,10 @@ use super::{
     passage::{insert_passages, split_into_passages},
     source_purpose::SourcePurpose,
 };
-use crate::{accounts::user::UserId, knowledge_graph::subject::SubjectId};
+use crate::{
+    privacy::{content_key::calculate_fingerprint, private::Private},
+    {accounts::user::UserId, knowledge_graph::subject::SubjectId},
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, sqlx::Type)]
 #[sqlx(transparent)]
@@ -25,7 +28,7 @@ pub enum SourceOrigin {
 pub struct Source {
     pub id: SourceId,
     pub title: String,
-    pub origin: Json<SourceOrigin>,
+    pub origin: Private<SourceOrigin>,
     pub purpose: SourcePurpose,
 }
 
@@ -33,6 +36,15 @@ pub struct NewSource {
     pub title: String,
     pub origin: SourceOrigin,
     pub content: String,
+}
+
+pub fn fingerprint_origin(origin: &SourceOrigin) -> sqlx::Result<Option<Vec<u8>>> {
+    match origin {
+        SourceOrigin::Wikipedia { url } | SourceOrigin::Webpage { url } => {
+            calculate_fingerprint("source", url.as_str()).map(Some)
+        }
+        SourceOrigin::Text => Ok(None),
+    }
 }
 
 pub async fn find_sources_of_subject(
@@ -45,8 +57,8 @@ pub async fn find_sources_of_subject(
         r#"
         SELECT
             sources.id AS "id: SourceId",
-            sources.title,
-            sources.origin AS "origin: Json<SourceOrigin>",
+            sources.title AS "title: Private<String>",
+            sources.origin AS "origin: Private<SourceOrigin>",
             subject_sources.purpose AS "purpose: SourcePurpose"
         FROM sources
         JOIN subject_sources ON subject_sources.source_id = sources.id
@@ -68,15 +80,16 @@ pub async fn find_or_insert_source(
     let mut transaction = database.begin().await?;
     let inserted_id = sqlx::query_scalar!(
         r#"
-        INSERT INTO sources (id, user_id, title, origin)
-        VALUES ($1, $2, $3, $4)
+        INSERT INTO sources (id, user_id, title, origin, fingerprint)
+        VALUES ($1, $2, $3, $4, $5)
         ON CONFLICT DO NOTHING
         RETURNING id AS "id: SourceId"
         "#,
         Uuid::now_v7(),
         user_id.0,
-        source.title,
-        Json(&source.origin) as _,
+        Private(&source.title) as _,
+        Private(&source.origin) as _,
+        fingerprint_origin(&source.origin)?,
     )
     .fetch_optional(&mut *transaction)
     .await?;
@@ -102,10 +115,10 @@ async fn find_source_id_by_origin(
         r#"
         SELECT id AS "id: SourceId"
         FROM sources
-        WHERE user_id = $1 AND origin ->> 'url' = $2::jsonb ->> 'url'
+        WHERE user_id = $1 AND fingerprint = $2
         "#,
         user_id.0,
-        Json(origin) as _,
+        fingerprint_origin(origin)?,
     )
     .fetch_one(database)
     .await

@@ -1,9 +1,12 @@
 pub mod access_token;
 pub mod authenticated_user;
+pub mod content_access;
 pub mod credentials;
+pub mod fresh_start;
 pub mod language;
 pub mod log_in;
 pub mod password;
+pub mod password_routes;
 pub mod registration;
 pub mod routes;
 pub mod session;

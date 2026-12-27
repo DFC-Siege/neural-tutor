@@ -9,8 +9,8 @@
         "Uuid",
         "Uuid",
         "Int4",
-        "Text",
-        "Text",
+        "Bytea",
+        "Bytea",
         {
           "Custom": {
             "name": "chapter_state",

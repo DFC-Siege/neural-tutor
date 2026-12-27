@@ -6,6 +6,7 @@ use uuid::Uuid;
 use super::category::CategoryId;
 use crate::{
     accounts::user::UserId,
+    privacy::{content_key::calculate_fingerprint, private::Private},
     server::application_error::{ApplicationError, ApplicationResult},
 };
 
@@ -17,9 +18,15 @@ const MAXIMUM_TITLE_CHARACTERS: usize = 200;
 #[sqlx(transparent)]
 pub struct SubjectId(pub Uuid);
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, sqlx::Type)]
-#[sqlx(transparent)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
 pub struct SubjectTitle(String);
+
+impl From<Private<Self>> for SubjectTitle {
+    fn from(title: Private<Self>) -> Self {
+        title.0
+    }
+}
 
 #[derive(Serialize)]
 pub struct Subject {
@@ -54,14 +61,18 @@ impl SubjectTitle {
     }
 }
 
+pub fn fingerprint_title(title: &str) -> sqlx::Result<Vec<u8>> {
+    calculate_fingerprint("subject", title)
+}
+
 pub async fn find_subjects(database: &PgPool, user_id: UserId) -> sqlx::Result<Vec<Subject>> {
     sqlx::query_as!(
         Subject,
         r#"
         SELECT
             id AS "id: SubjectId",
-            title AS "title: SubjectTitle",
-            summary,
+            title AS "title: Private<SubjectTitle>",
+            summary AS "summary: Private<String>",
             category_id AS "category_id: CategoryId"
         FROM subjects
         WHERE user_id = $1
@@ -83,8 +94,8 @@ pub async fn find_subject_by_id(
         r#"
         SELECT
             id AS "id: SubjectId",
-            title AS "title: SubjectTitle",
-            summary,
+            title AS "title: Private<SubjectTitle>",
+            summary AS "summary: Private<String>",
             category_id AS "category_id: CategoryId"
         FROM subjects
         WHERE user_id = $1 AND id = $2
@@ -106,14 +117,14 @@ pub async fn find_subject_by_title(
         r#"
         SELECT
             id AS "id: SubjectId",
-            title AS "title: SubjectTitle",
-            summary,
+            title AS "title: Private<SubjectTitle>",
+            summary AS "summary: Private<String>",
             category_id AS "category_id: CategoryId"
         FROM subjects
-        WHERE user_id = $1 AND lower(title) = lower($2)
+        WHERE user_id = $1 AND fingerprint = $2
         "#,
         user_id.0,
-        title.as_str(),
+        fingerprint_title(title.as_str())?,
     )
     .fetch_optional(database)
     .await
@@ -124,13 +135,20 @@ pub async fn find_recent_subject_titles(
     user_id: UserId,
     maximum_count: i64,
 ) -> sqlx::Result<Vec<String>> {
-    sqlx::query_scalar!(
-        "SELECT title FROM subjects WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2",
+    let titles = sqlx::query_scalar!(
+        r#"
+        SELECT title AS "title: Private<String>"
+        FROM subjects
+        WHERE user_id = $1
+        ORDER BY created_at DESC
+        LIMIT $2
+        "#,
         user_id.0,
         maximum_count,
     )
     .fetch_all(database)
-    .await
+    .await?;
+    Ok(titles.into_iter().map(String::from).collect())
 }
 
 pub async fn find_or_insert_subject(
@@ -142,19 +160,20 @@ pub async fn find_or_insert_subject(
     sqlx::query_as!(
         Subject,
         r#"
-        INSERT INTO subjects (id, user_id, title, summary)
-        VALUES ($1, $2, $3, $4)
-        ON CONFLICT (user_id, lower(title)) DO UPDATE SET title = subjects.title
+        INSERT INTO subjects (id, user_id, title, summary, fingerprint)
+        VALUES ($1, $2, $3, $4, $5)
+        ON CONFLICT (user_id, fingerprint) DO UPDATE SET title = subjects.title
         RETURNING
             id AS "id: SubjectId",
-            title AS "title: SubjectTitle",
-            summary,
+            title AS "title: Private<SubjectTitle>",
+            summary AS "summary: Private<String>",
             category_id AS "category_id: CategoryId"
         "#,
         Uuid::now_v7(),
         user_id.0,
-        title.as_str(),
-        summary,
+        Private(title.as_str()) as _,
+        Private(summary) as _,
+        fingerprint_title(title.as_str())?,
     )
     .fetch_one(database)
     .await
@@ -169,19 +188,20 @@ pub async fn insert_or_update_subject(
     sqlx::query_as!(
         Subject,
         r#"
-        INSERT INTO subjects (id, user_id, title, summary)
-        VALUES ($1, $2, $3, $4)
-        ON CONFLICT (user_id, lower(title)) DO UPDATE SET summary = excluded.summary
+        INSERT INTO subjects (id, user_id, title, summary, fingerprint)
+        VALUES ($1, $2, $3, $4, $5)
+        ON CONFLICT (user_id, fingerprint) DO UPDATE SET summary = excluded.summary
         RETURNING
             id AS "id: SubjectId",
-            title AS "title: SubjectTitle",
-            summary,
+            title AS "title: Private<SubjectTitle>",
+            summary AS "summary: Private<String>",
             category_id AS "category_id: CategoryId"
         "#,
         Uuid::now_v7(),
         user_id.0,
-        title.as_str(),
-        summary,
+        Private(title.as_str()) as _,
+        Private(summary) as _,
+        fingerprint_title(title.as_str())?,
     )
     .fetch_one(database)
     .await

@@ -1,5 +1,5 @@
 use axum::{
-    Json, Router,
+    Extension, Json, Router,
     extract::State,
     http::StatusCode,
     routing::{get, post, put},
@@ -9,18 +9,22 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     authenticated_user::{AuthenticatedUser, SESSION_COOKIE_NAME},
+    content_access::{OpenedContent, open_content},
     credentials::{Credentials, CredentialsRequest},
     language::{Language, save_language},
-    log_in::require_correct_password,
+    log_in::find_verified_user,
     password::hash_password,
     registration::{RegistrationPolicy, find_registration_policy},
     session::{SessionToken, create_session, delete_session},
     session_cookie::create_session_cookie,
-    user::{User, UserInsertion, find_user_by_id, find_user_with_password_by_email, insert_user},
+    user::{PasswordOrigin, User, UserInsertion, find_user_by_id, insert_user},
 };
-use crate::server::{
-    application_error::{ApplicationError, ApplicationResult},
-    application_state::ApplicationState,
+use crate::{
+    privacy::recovery_code::RecoveryCode,
+    server::{
+        application_error::{ApplicationError, ApplicationResult},
+        application_state::ApplicationState,
+    },
 };
 
 pub fn account_routes() -> Router<ApplicationState> {
@@ -34,6 +38,13 @@ pub fn account_routes() -> Router<ApplicationState> {
 #[derive(Serialize)]
 struct RegistrationStatus {
     policy: RegistrationPolicy,
+}
+
+#[derive(Serialize)]
+pub struct LoggedInUser {
+    #[serde(flatten)]
+    user: User,
+    new_recovery_code: Option<RecoveryCode>,
 }
 
 #[derive(Deserialize)]
@@ -71,16 +82,24 @@ async fn register(
     State(state): State<ApplicationState>,
     cookies: CookieJar,
     Json(request): Json<CredentialsRequest>,
-) -> ApplicationResult<(StatusCode, CookieJar, Json<User>)> {
+) -> ApplicationResult<(StatusCode, CookieJar, Json<LoggedInUser>)> {
     if find_registration_policy(&state.database).await? == RegistrationPolicy::Closed {
         return Err(ApplicationError::RegistrationClosed);
     }
-    let credentials = Credentials::try_from(request)?;
-    let password_hash = hash_password(credentials.password).await?;
-    match insert_user(&state.database, &credentials.email, &password_hash).await? {
+    let Credentials { email, password } = Credentials::try_from(request)?;
+    let password_hash = hash_password(password.clone()).await?;
+    match insert_user(
+        &state.database,
+        &email,
+        &password_hash,
+        PasswordOrigin::ChosenByUser,
+    )
+    .await?
+    {
         UserInsertion::Inserted(user) => {
-            let cookies = start_session(&state, cookies, &user).await?;
-            Ok((StatusCode::CREATED, cookies, Json(user)))
+            let opened_content = open_content(&state.database, user.id, password).await?;
+            let (cookies, user) = start_session(&state, cookies, user, opened_content).await?;
+            Ok((StatusCode::CREATED, cookies, user))
         }
         UserInsertion::EmailAlreadyRegistered => Err(ApplicationError::EmailAlreadyRegistered),
     }
@@ -90,23 +109,22 @@ async fn log_in(
     State(state): State<ApplicationState>,
     cookies: CookieJar,
     Json(request): Json<CredentialsRequest>,
-) -> ApplicationResult<(CookieJar, Json<User>)> {
+) -> ApplicationResult<(CookieJar, Json<LoggedInUser>)> {
     let credentials = Credentials::try_from(request)?;
-    let (user, password_hash) =
-        find_user_with_password_by_email(&state.database, &credentials.email)
-            .await?
-            .map(|found| (found.user, found.password_hash))
-            .unzip();
-    require_correct_password(credentials.password, password_hash).await?;
-    let user = user.ok_or(ApplicationError::IncorrectCredentials)?;
-    let cookies = start_session(&state, cookies, &user).await?;
-    Ok((cookies, Json(user)))
+    let password = credentials.password.clone();
+    let user = find_verified_user(&state.database, credentials).await?;
+    let opened_content = open_content(&state.database, user.id, password).await?;
+    start_session(&state, cookies, user, opened_content).await
 }
 
 async fn log_out(
     State(state): State<ApplicationState>,
+    authenticated_user: Option<Extension<AuthenticatedUser>>,
     cookies: CookieJar,
 ) -> ApplicationResult<(StatusCode, CookieJar)> {
+    if let Some(Extension(AuthenticatedUser { user_id })) = authenticated_user {
+        state.unlocked_content.forget(user_id);
+    }
     if let Some(cookie) = cookies.get(SESSION_COOKIE_NAME) {
         let token = SessionToken::from_cookie_value(cookie.value());
         delete_session(&state.database, &token).await?;
@@ -115,12 +133,18 @@ async fn log_out(
     Ok((StatusCode::NO_CONTENT, cookies.remove(expired_cookie)))
 }
 
-async fn start_session(
+pub async fn start_session(
     state: &ApplicationState,
     cookies: CookieJar,
-    user: &User,
-) -> ApplicationResult<CookieJar> {
-    let token = create_session(&state.database, user.id).await?;
+    user: User,
+    opened_content: OpenedContent,
+) -> ApplicationResult<(CookieJar, Json<LoggedInUser>)> {
+    let token = create_session(&state.database, &opened_content.key).await?;
     let security = state.configuration.session_cookie_security;
-    Ok(cookies.add(create_session_cookie(SESSION_COOKIE_NAME, &token, security)))
+    let cookie = create_session_cookie(SESSION_COOKIE_NAME, &token, security);
+    let logged_in_user = LoggedInUser {
+        user,
+        new_recovery_code: opened_content.new_recovery_code,
+    };
+    Ok((cookies.add(cookie), Json(logged_in_user)))
 }

@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::accounts::user::UserId;
+use crate::{accounts::user::UserId, privacy::private::Private};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[sqlx(transparent)]
@@ -39,7 +39,7 @@ async fn request_repair(database: &PgPool, user_id: UserId, crash: &Crash<'_>) -
         user_id.0,
         crash.use_id.0,
         crash.version,
-        crash.message,
+        Private(crash.message) as _,
     )
     .execute(database)
     .await?;

@@ -1,0 +1,34 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE custom_tools\n        SET\n            state = $2,\n            name = $3,\n            description = $4,\n            code = $5,\n            example_values = $6,\n            previous_content = $7,\n            version = version + 1,\n            change_request = CASE state WHEN 'changing' THEN NULL ELSE change_request END\n        WHERE id = $1\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        {
+          "Custom": {
+            "name": "custom_tool_state",
+            "kind": {
+              "Enum": [
+                "requested",
+                "built",
+                "crashed",
+                "repaired",
+                "broken",
+                "changing"
+              ]
+            }
+          }
+        },
+        "Bytea",
+        "Bytea",
+        "Bytea",
+        "Bytea",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c5a76bfe996e27273781fb37185b4a0986e3956275636a2422da2cee01a24228"
+}

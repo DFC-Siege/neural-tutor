@@ -1,14 +1,15 @@
 use std::path::Path;
 
-use axum::Router;
+use axum::{Router, middleware::from_fn_with_state};
 use tower_http::{
     services::{ServeDir, ServeFile},
     trace::TraceLayer,
 };
 
 use crate::{
-    accounts, administration, annotations, assessment, custom_tools, knowledge_graph,
-    language_models, learning, lesson_review, mcp, media, overview, practice, search,
+    accounts::{self, authenticated_user::open_session},
+    administration, annotations, assessment, custom_tools, knowledge_graph, language_models,
+    learning, lesson_review, mcp, media, overview, practice, search,
     server::{application_error::ApplicationError, application_state::ApplicationState},
     sources, speech,
 };
@@ -16,6 +17,7 @@ use crate::{
 pub fn build_router(state: ApplicationState) -> Router {
     let api = Router::new()
         .merge(accounts::routes::account_routes())
+        .merge(accounts::password_routes::password_routes())
         .merge(accounts::access_token::routes::access_token_routes())
         .merge(annotations::routes::annotation_routes())
         .merge(assessment::routes::assessment_routes())
@@ -32,7 +34,8 @@ pub fn build_router(state: ApplicationState) -> Router {
         .merge(search::routes::search_routes())
         .merge(speech::routes::speech_routes())
         .merge(practice::routes::practice_routes())
-        .fallback(async || ApplicationError::NotFound);
+        .fallback(async || ApplicationError::NotFound)
+        .layer(from_fn_with_state(state.clone(), open_session));
 
     let frontend = serve_frontend(&state.configuration.frontend_directory);
     Router::new()

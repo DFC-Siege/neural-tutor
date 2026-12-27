@@ -23,6 +23,10 @@ impl FromStr for EncryptionKey {
 }
 
 impl EncryptionKey {
+    pub fn from_bytes(bytes: [u8; 32]) -> Self {
+        Self(bytes)
+    }
+
     pub fn encrypt(&self, plaintext: &[u8], owner: &[u8]) -> anyhow::Result<Vec<u8>> {
         let nonce = rand::random::<[u8; NONCE_LENGTH]>();
         let payload = Payload {

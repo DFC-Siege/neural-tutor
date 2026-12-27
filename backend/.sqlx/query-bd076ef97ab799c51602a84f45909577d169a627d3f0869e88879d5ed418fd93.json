@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            name,\n            description,\n            code,\n            inputs AS \"inputs: Json<Vec<ToolInput>>\",\n            example_values AS \"example_values: Json<Vec<String>>\"\n        FROM shared_tools\n        WHERE id = $1\n        FOR KEY SHARE\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shared_tools",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shared_tools",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shared_tools",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "inputs: Json<Vec<ToolInput>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "shared_tools",
+            "name": "inputs"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "example_values: Json<Vec<String>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "shared_tools",
+            "name": "example_values"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "bd076ef97ab799c51602a84f45909577d169a627d3f0869e88879d5ed418fd93"
+}

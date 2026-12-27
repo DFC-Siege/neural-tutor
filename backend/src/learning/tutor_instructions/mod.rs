@@ -3,7 +3,7 @@ pub mod routes;
 use serde::Serialize;
 use sqlx::PgPool;
 
-use crate::accounts::user::UserId;
+use crate::{accounts::user::UserId, privacy::private::Private};
 
 const MAXIMUM_INSTRUCTION_CHARACTERS: usize = 20_000;
 
@@ -106,14 +106,19 @@ pub async fn find_tutor_instructions(
     user_id: UserId,
 ) -> sqlx::Result<TutorInstructions> {
     let instructions = sqlx::query_scalar!(
-        "SELECT instructions FROM tutor_instructions WHERE user_id = $1",
+        r#"
+        SELECT instructions AS "instructions: Private<String>"
+        FROM tutor_instructions
+        WHERE user_id = $1
+        "#,
         user_id.0,
     )
     .fetch_optional(database)
     .await?;
-    Ok(TutorInstructions(
-        instructions.unwrap_or_else(|| DEFAULT_TUTOR_INSTRUCTIONS.to_owned()),
-    ))
+    Ok(TutorInstructions(instructions.map_or_else(
+        || DEFAULT_TUTOR_INSTRUCTIONS.to_owned(),
+        String::from,
+    )))
 }
 
 pub async fn save_tutor_instructions(
@@ -128,7 +133,7 @@ pub async fn save_tutor_instructions(
         ON CONFLICT (user_id) DO UPDATE SET instructions = excluded.instructions
         "#,
         user_id.0,
-        instructions.0,
+        Private(&instructions.0) as _,
     )
     .execute(database)
     .await?;

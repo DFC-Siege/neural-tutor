@@ -7,6 +7,7 @@ use uuid::Uuid;
 use crate::{
     accounts::user::UserId,
     knowledge_graph::{mastery_level::MasteryLevel, subject::SubjectId},
+    privacy::{content_key::calculate_fingerprint, private::Private},
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
@@ -48,6 +49,11 @@ pub enum Recall {
     Forgotten,
 }
 
+pub fn fingerprint_card(language_code: Option<&str>, front: &str) -> sqlx::Result<Vec<u8>> {
+    let language_code = language_code.unwrap_or_default();
+    calculate_fingerprint("card", &format!("{language_code}\0{front}"))
+}
+
 pub async fn insert_cards(
     database: &mut PgConnection,
     user_id: UserId,
@@ -58,25 +64,27 @@ pub async fn insert_cards(
         .iter()
         .filter(|card| !card.front.trim().is_empty() && !card.back.trim().is_empty());
     for card in complete_cards {
+        let language_code = Some(card.language_code.trim()).filter(|code| !code.is_empty());
         sqlx::query!(
             r#"
             INSERT INTO practice_cards (
                 id, user_id, subject_id, language_code, category,
-                front, back, pronunciation, example, example_translation
+                front, back, pronunciation, example, example_translation, fingerprint
             )
-            VALUES ($1, $2, $3, NULLIF($4, ''), $5, $6, $7, $8, $9, $10)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
             ON CONFLICT DO NOTHING
             "#,
             Uuid::now_v7(),
             user_id.0,
             subject_id.0,
-            card.language_code.trim(),
-            card.category.trim(),
-            card.front.trim(),
-            card.back.trim(),
-            card.pronunciation.trim(),
-            card.example.trim(),
-            card.example_translation.trim(),
+            Private(language_code) as _,
+            Private(card.category.trim()) as _,
+            Private(card.front.trim()) as _,
+            Private(card.back.trim()) as _,
+            Private(card.pronunciation.trim()) as _,
+            Private(card.example.trim()) as _,
+            Private(card.example_translation.trim()) as _,
+            fingerprint_card(language_code, card.front.trim())?,
         )
         .execute(&mut *database)
         .await?;
@@ -91,13 +99,13 @@ pub async fn find_cards(database: &PgPool, user_id: UserId) -> sqlx::Result<Vec<
         SELECT
             id AS "id: PracticeCardId",
             subject_id AS "subject_id: SubjectId",
-            language_code,
-            category,
-            front,
-            back,
-            pronunciation,
-            example,
-            example_translation,
+            language_code AS "language_code: Private<Option<String>>",
+            category AS "category: Private<String>",
+            front AS "front: Private<String>",
+            back AS "back: Private<String>",
+            pronunciation AS "pronunciation: Private<String>",
+            example AS "example: Private<String>",
+            example_translation AS "example_translation: Private<String>",
             level AS "level: MasteryLevel",
             next_review_at
         FROM practice_cards
@@ -117,7 +125,7 @@ pub async fn describe_cards_of_subject(
 ) -> sqlx::Result<Vec<String>> {
     let cards = sqlx::query!(
         r#"
-        SELECT category, front
+        SELECT category AS "category: Private<String>", front AS "front: Private<String>"
         FROM practice_cards
         WHERE user_id = $1 AND subject_id = $2
         ORDER BY created_at
@@ -129,7 +137,7 @@ pub async fn describe_cards_of_subject(
     .await?;
     Ok(cards
         .into_iter()
-        .map(|card| format!("{} ({})", card.front, card.category))
+        .map(|card| format!("{} ({})", card.front.0, card.category.0))
         .collect())
 }
 

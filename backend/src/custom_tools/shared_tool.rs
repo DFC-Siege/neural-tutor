@@ -6,7 +6,7 @@ use super::{
     custom_tool::{CustomToolId, FilledInput, ToolInput, fill_inputs},
     tool_name::pick_free_name_of_user,
 };
-use crate::accounts::user::UserId;
+use crate::{accounts::user::UserId, privacy::private::Private};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[sqlx(transparent)]
@@ -82,32 +82,44 @@ pub async fn copy_shared_tool(
     if let Some(copy_id) = find_copy(database, user_id, shared_tool_id).await? {
         return Ok(Some(copy_id));
     }
-    let shared_name = sqlx::query_scalar!(
-        "SELECT name FROM shared_tools WHERE id = $1",
-        shared_tool_id.0
+    let shared_tool = sqlx::query!(
+        r#"
+        SELECT
+            name,
+            description,
+            code,
+            inputs AS "inputs: Json<Vec<ToolInput>>",
+            example_values AS "example_values: Json<Vec<String>>"
+        FROM shared_tools
+        WHERE id = $1
+        FOR KEY SHARE
+        "#,
+        shared_tool_id.0,
     )
     .fetch_optional(&mut *database)
     .await?;
-    let Some(shared_name) = shared_name else {
+    let Some(shared_tool) = shared_tool else {
         return Ok(None);
     };
     let copy_id = CustomToolId(Uuid::now_v7());
-    let name = pick_free_name_of_user(database, user_id, copy_id, &shared_name).await?;
+    let name = pick_free_name_of_user(database, user_id, copy_id, &shared_tool.name).await?;
     sqlx::query!(
         r#"
         INSERT INTO custom_tools (
             id, user_id, purpose, inputs, state, name, description, code, example_values,
-            reviewed_version, shared_tool_id
+            shared_tool_id
         )
-        SELECT $1, $2, description, inputs, 'built', $4, description, code, example_values, 1, id
-        FROM shared_tools
-        WHERE id = $3
+        VALUES ($1, $2, $3, $4, 'built', $5, $3, $6, $7, $8)
         ON CONFLICT (user_id, shared_tool_id) DO NOTHING
         "#,
         copy_id.0,
         user_id.0,
+        Private(&shared_tool.description) as _,
+        Private(&shared_tool.inputs.0) as _,
+        Private(&name) as _,
+        Private(&shared_tool.code) as _,
+        Private(&shared_tool.example_values.0) as _,
         shared_tool_id.0,
-        name,
     )
     .execute(&mut *database)
     .await?;

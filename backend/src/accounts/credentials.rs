@@ -18,6 +18,7 @@ pub struct Credentials {
 
 pub struct EmailAddress(String);
 
+#[derive(Clone)]
 pub struct Password(String);
 
 impl EmailAddress {

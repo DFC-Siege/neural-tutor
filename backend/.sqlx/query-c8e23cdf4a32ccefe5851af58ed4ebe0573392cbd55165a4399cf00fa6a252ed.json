@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO categories (id, user_id, parent_category_id, name, fingerprint)\n        VALUES ($1, $2, $3, $4, $5)\n        ON CONFLICT (user_id, parent_category_id, fingerprint)\n        DO UPDATE SET name = categories.name\n        RETURNING id AS \"id: CategoryId\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: CategoryId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Bytea",
+        "Bytea"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "c8e23cdf4a32ccefe5851af58ed4ebe0573392cbd55165a4399cf00fa6a252ed"
+}

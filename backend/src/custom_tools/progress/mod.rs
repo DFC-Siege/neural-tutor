@@ -3,11 +3,10 @@ pub mod routes;
 use serde_json::Value;
 use sqlx::PgPool;
 
-use crate::custom_tools::{
-    crash::CustomToolUseId, custom_tool::CustomToolId, own_tool::ToolChange,
-};
 use crate::{
     accounts::user::UserId,
+    custom_tools::{crash::CustomToolUseId, custom_tool::CustomToolId, own_tool::ToolChange},
+    privacy::private::Private,
     server::application_error::{ApplicationError, ApplicationResult},
 };
 
@@ -44,7 +43,7 @@ pub async fn save_progress(
             "UPDATE custom_tools SET progress = $3 WHERE user_id = $1 AND id = $2",
             user_id.0,
             tool_id.0,
-            progress,
+            Private(progress) as _,
         ),
         ProgressPlace::Lesson(use_id) => sqlx::query!(
             r#"
@@ -54,7 +53,7 @@ pub async fn save_progress(
             "#,
             user_id.0,
             use_id.0,
-            progress,
+            Private(progress) as _,
         ),
     };
     let result = query.execute(database).await?;

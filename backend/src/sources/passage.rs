@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
-use super::source::SourceId;
-use crate::accounts::user::UserId;
+use super::{passage_ranking::take_most_relevant, source::SourceId};
+use crate::{accounts::user::UserId, privacy::private::Private};
 
 const MAXIMUM_PASSAGE_CHARACTERS: usize = 800;
 const MAXIMUM_PASSAGES_PER_SOURCE: usize = 500;
@@ -61,15 +61,20 @@ pub async fn insert_passages(
     passages: &[String],
 ) -> sqlx::Result<()> {
     let ids: Vec<Uuid> = passages.iter().map(|_| Uuid::now_v7()).collect();
+    let contents = passages
+        .iter()
+        .map(|passage| Private(passage).seal())
+        .collect::<anyhow::Result<Vec<_>>>()
+        .map_err(|error| sqlx::Error::Encode(error.into()))?;
     sqlx::query!(
         r#"
         INSERT INTO source_passages (id, source_id, position, content)
         SELECT id, $2, position, content
-        FROM unnest($1::uuid[], $3::text[]) WITH ORDINALITY AS passage (id, content, position)
+        FROM unnest($1::uuid[], $3::bytea[]) WITH ORDINALITY AS passage (id, content, position)
         "#,
         &ids,
         source_id.0,
-        passages,
+        &contents,
     )
     .execute(database)
     .await?;
@@ -100,33 +105,28 @@ pub async fn find_relevant_passages(
     user_id: UserId,
     source_ids: &[SourceId],
     query: &str,
-    maximum_count: i64,
+    maximum_count: usize,
 ) -> sqlx::Result<Vec<Passage>> {
     let source_ids: Vec<Uuid> = source_ids.iter().map(|id| id.0).collect();
-    sqlx::query_as!(
+    let passages = sqlx::query_as!(
         Passage,
         r#"
         SELECT
             source_passages.id AS "id: PassageId",
             sources.id AS "source_id: SourceId",
-            sources.title AS source_title,
-            source_passages.content
+            sources.title AS "source_title: Private<String>",
+            source_passages.content AS "content: Private<String>"
         FROM source_passages
         JOIN sources ON sources.id = source_passages.source_id
-        CROSS JOIN (
-            SELECT replace(plainto_tsquery('english', $3)::text, '&', '|')::tsquery AS any_word
-        ) AS search
         WHERE sources.user_id = $1 AND sources.id = ANY($2)
-        ORDER BY ts_rank(source_passages.search_vector, any_word) DESC, source_passages.position
-        LIMIT $4
+        ORDER BY source_passages.position, sources.id
         "#,
         user_id.0,
         &source_ids,
-        query,
-        maximum_count,
     )
     .fetch_all(database)
-    .await
+    .await?;
+    Ok(take_most_relevant(passages, query, maximum_count))
 }
 
 pub async fn find_passages_by_ids(
@@ -141,8 +141,8 @@ pub async fn find_passages_by_ids(
         SELECT
             source_passages.id AS "id: PassageId",
             sources.id AS "source_id: SourceId",
-            sources.title AS source_title,
-            source_passages.content
+            sources.title AS "source_title: Private<String>",
+            source_passages.content AS "content: Private<String>"
         FROM source_passages
         JOIN sources ON sources.id = source_passages.source_id
         WHERE sources.user_id = $1 AND source_passages.id = ANY($2)

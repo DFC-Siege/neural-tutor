@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            content_key_by_password,\n            content_key_by_recovery_code IS NOT NULL AS \"has_code!\",\n            password_is_temporary\n        FROM users\n        WHERE id = $1\n        FOR NO KEY UPDATE\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "content_key_by_password",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "content_key_by_password"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "has_code!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "password_is_temporary",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "password_is_temporary"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      null,
+      false
+    ]
+  },
+  "hash": "4498f8e7f875b8d92a78e3325025343735e4a11cc579d92b2b6f3204e6a38565"
+}

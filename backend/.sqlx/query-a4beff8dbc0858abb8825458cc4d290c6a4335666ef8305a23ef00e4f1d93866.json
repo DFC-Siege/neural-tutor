@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT instructions AS \"instructions: Private<String>\"\n        FROM tutor_instructions\n        WHERE user_id = $1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "instructions: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "tutor_instructions",
+            "name": "instructions"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a4beff8dbc0858abb8825458cc4d290c6a4335666ef8305a23ef00e4f1d93866"
+}

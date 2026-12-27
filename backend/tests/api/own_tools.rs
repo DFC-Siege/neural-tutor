@@ -20,7 +20,7 @@ async fn learn_with_tool(database: &PgPool, later_answers: Vec<Value>) -> (Learn
     let mut answers = vec![lesson_with_new_tool(), built_tool("first()")];
     answers.extend(later_answers);
     let mut learner = learn_with_builder(database, answers).await;
-    build(database).await;
+    build(&learner.client).await;
     let tools = show_own_tools(&mut learner.client).await;
     let path = format!("/api/custom-tools/{}", tools[0]["id"].as_str().unwrap());
     (learner, path)
@@ -30,6 +30,11 @@ async fn request_change(client: &mut TestClient, tool_path: &str) -> StatusCode 
     let path = format!("{tool_path}/changes");
     let change = json!({ "request": "Make it blue" });
     client.send(Method::POST, &path, change).await.status
+}
+
+async fn offer(client: &mut TestClient, tool_path: &str) -> StatusCode {
+    let path = format!("{tool_path}/offer");
+    client.send(Method::PUT, &path, json!(null)).await.status
 }
 
 async fn review(administrator: &mut TestClient, decision: &str) -> StatusCode {
@@ -57,7 +62,7 @@ async fn a_learner_can_change_a_tool_and_put_it_back(database: PgPool) {
     assert_eq!(learner.show_tools().await[0]["tool"]["status"], "changing");
     let status = request_change(&mut learner.client, &path).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
-    build(&database).await;
+    build(&learner.client).await;
     let change_prompt = learner.language_model.received_requests()[2].to_string();
     assert!(change_prompt.contains("Make it blue"));
     assert!(change_prompt.contains("first()"));
@@ -81,7 +86,7 @@ async fn a_learner_can_change_a_tool_and_put_it_back(database: PgPool) {
 async fn a_failed_change_keeps_the_tool(database: PgPool) {
     let (mut learner, path) = learn_with_tool(&database, vec![built_tool(" ")]).await;
     request_change(&mut learner.client, &path).await;
-    learner.fail_three_times(&database, "changing").await;
+    learner.fail_three_times("changing").await;
     let tools = show_own_tools(&mut learner.client).await;
     assert_eq!(tools[0]["tool"]["code"], "first()");
     assert_eq!(tools[0]["failed_change"], "Make it blue");
@@ -99,7 +104,10 @@ async fn a_requested_change_can_be_cancelled(database: PgPool) {
             .await;
         assert_eq!(response.status, expected_status);
     }
-    assert_eq!(build(&database).await, BuildingProgress::NothingToBuild);
+    assert_eq!(
+        build(&learner.client).await,
+        BuildingProgress::NothingToBuild
+    );
     let tools = show_own_tools(&mut learner.client).await;
     assert_eq!(tools[0]["tool"]["code"], "first()");
     assert_eq!(tools[0]["failed_change"], json!(null));
@@ -108,10 +116,12 @@ async fn a_requested_change_can_be_cancelled(database: PgPool) {
 #[sqlx::test]
 async fn a_removed_original_cannot_be_replaced(database: PgPool) {
     let (mut learner, path) = learn_with_tool(&database, vec![built_tool("blue()")]).await;
+    offer(&mut learner.client, &path).await;
     let mut administrator = log_in_administrator(&database).await;
     review(&mut administrator, "add_shared").await;
     request_change(&mut learner.client, &path).await;
-    build(&database).await;
+    build(&learner.client).await;
+    offer(&mut learner.client, &path).await;
     let shared_tools = administrator.get("/api/tools").await.body["shared_tools"].clone();
     let shared_path = format!(
         "/api/shared-tools/{}",
@@ -148,6 +158,7 @@ async fn only_the_owner_can_change_and_remove_a_tool(database: PgPool) {
 async fn an_accepted_tool_is_copied_when_another_learner_uses_it(database: PgPool) {
     let (mut author, author_path) = learn_with_tool(&database, vec![built_tool("blue()")]).await;
     let mut administrator = log_in_administrator(&database).await;
+    offer(&mut author.client, &author_path).await;
     let waiting = administrator.get("/api/tools").await.body["waiting_tools"].to_string();
     assert!(!waiting.contains("31415"));
     let status = review(&mut administrator, "add_shared").await;
@@ -164,10 +175,11 @@ async fn an_accepted_tool_is_copied_when_another_learner_uses_it(database: PgPoo
     let subject_id = reader.introduce_entropy().await;
     let copies = show_own_tools(&mut reader).await;
     assert_eq!(copies[0]["tool"]["code"], "first()");
-    assert_eq!(copies[0]["is_shared"], true);
+    assert_eq!(copies[0]["sharing"], "shared");
 
     request_change(&mut author.client, &author_path).await;
-    build(&database).await;
+    build(&author.client).await;
+    offer(&mut author.client, &author_path).await;
     let status = review(&mut administrator, "replace_original").await;
     assert_eq!(status, StatusCode::NO_CONTENT);
     let overview = reader.get("/api/custom-tools").await.body;
@@ -202,8 +214,8 @@ async fn an_accepted_tool_is_copied_when_another_learner_uses_it(database: PgPoo
 }
 
 #[sqlx::test]
-async fn a_private_tool_is_not_shared(database: PgPool) {
-    let (mut learner, _) = learn_with_tool(&database, vec![]).await;
+async fn only_an_offered_tool_is_shown_to_administrators(database: PgPool) {
+    let (mut learner, path) = learn_with_tool(&database, vec![]).await;
     assert_eq!(
         learner.client.get("/api/tools").await.status,
         StatusCode::NOT_FOUND
@@ -213,12 +225,35 @@ async fn a_private_tool_is_not_shared(database: PgPool) {
         visitor.get("/api/tools").await.status,
         StatusCode::UNAUTHORIZED
     );
+    let mut stranger = TestClient::registered(database.clone(), "stranger@example.com").await;
+    let offer_by_stranger = offer(&mut stranger, &path).await;
+    assert_eq!(offer_by_stranger, StatusCode::NOT_FOUND);
     let mut administrator = log_in_administrator(&database).await;
+    let nothing = json!({ "waiting_tools": [], "shared_tools": [] });
+    assert_eq!(administrator.get("/api/tools").await.body, nothing);
+
+    let status = offer(&mut learner.client, &path).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let tools = show_own_tools(&mut learner.client).await;
+    assert_eq!(tools[0]["sharing"], "offered");
+    let tools = administrator.get("/api/tools").await.body;
+    assert_eq!(tools["waiting_tools"][0]["code"], "first()");
+    let offer_path = format!("{path}/offer");
+    stranger
+        .send(Method::DELETE, &offer_path, json!(null))
+        .await;
+    assert_eq!(administrator.get("/api/tools").await.body, tools);
+    learner
+        .client
+        .send(Method::DELETE, &offer_path, json!(null))
+        .await;
+    assert_eq!(administrator.get("/api/tools").await.body, nothing);
+
+    offer(&mut learner.client, &path).await;
     review(&mut administrator, "keep_private").await;
-    assert_eq!(
-        administrator.get("/api/tools").await.body,
-        json!({ "waiting_tools": [], "shared_tools": [] })
-    );
+    assert_eq!(administrator.get("/api/tools").await.body, nothing);
+    let tools = show_own_tools(&mut learner.client).await;
+    assert_eq!(tools[0]["sharing"], "private");
 }
 
 async fn save_progress(client: &mut TestClient, path: &str, progress: Value) -> StatusCode {
@@ -249,7 +284,7 @@ async fn progress_is_kept_for_each_lesson_and_survives_a_change(database: PgPool
     }
 
     request_change(client, &path).await;
-    build(&database).await;
+    build(client).await;
     let tool_uses = client.get(&format!("{path}/uses")).await.body;
     assert_eq!(tool_uses[0]["tool"]["code"], "blue()");
     assert_eq!(tool_uses[0]["progress"], progress);
@@ -276,6 +311,7 @@ async fn progress_belongs_to_one_learner(database: PgPool) {
     let tool_uses = stranger.get(&format!("{path}/uses")).await;
     assert_eq!(tool_uses.body, json!([]));
 
+    offer(&mut learner.client, &path).await;
     let mut administrator = log_in_administrator(&database).await;
     review(&mut administrator, "add_shared").await;
     let tools = administrator.get("/api/tools").await.body.to_string();
@@ -287,7 +323,7 @@ async fn starting_over_gives_a_failed_tool_another_chance(database: PgPool) {
     let (mut learner, _) = learn_with_tool(&database, vec![]).await;
     let use_id = learner.show_tools().await[0]["id"].clone();
     let use_path = format!("/api/custom-tool-uses/{}", use_id.as_str().unwrap());
-    sqlx::raw_sql("UPDATE custom_tool_uses SET has_failed = true, progress = '7'")
+    sqlx::raw_sql("UPDATE custom_tool_uses SET has_failed = true")
         .execute(&database)
         .await
         .unwrap();
@@ -308,7 +344,7 @@ async fn a_learner_can_make_a_tool_without_a_lesson(database: PgPool) {
         .send(Method::POST, "/api/custom-tools", request)
         .await;
     assert_eq!(response.status, StatusCode::CREATED);
-    assert_eq!(build(&database).await, BuildingProgress::ToolAttempted);
+    assert_eq!(build(client).await, BuildingProgress::ToolAttempted);
     let own_tool = show_own_tools(client).await[0].clone();
     assert_eq!(own_tool["purpose"], "A row counter");
     assert_eq!(own_tool["tool"]["status"], "usable");

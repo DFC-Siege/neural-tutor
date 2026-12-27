@@ -1,5 +1,5 @@
 use axum::{
-    Json, Router,
+    Extension, Json, Router,
     extract::{Path, State},
     http::StatusCode,
     routing::{delete, get},
@@ -12,6 +12,7 @@ use super::{
 };
 use crate::{
     accounts::authenticated_user::AuthenticatedUser,
+    privacy::content_key::ContentKey,
     server::{
         application_error::{ApplicationError, ApplicationResult},
         application_state::ApplicationState,
@@ -47,14 +48,14 @@ async fn show_access_tokens(
 
 async fn add_access_token(
     State(state): State<ApplicationState>,
-    authenticated_user: AuthenticatedUser,
+    Extension(key): Extension<ContentKey>,
     Json(request): Json<AccessTokenRequest>,
 ) -> ApplicationResult<(StatusCode, Json<CreatedAccessToken>)> {
     let name = request.name.trim();
     if name.is_empty() {
         return Err(ApplicationError::InvalidInput("Give the token a name"));
     }
-    let token = create_access_token(&state.database, authenticated_user.user_id, name).await?;
+    let token = create_access_token(&state.database, &key, name).await?;
     Ok((StatusCode::CREATED, Json(CreatedAccessToken { token })))
 }
 

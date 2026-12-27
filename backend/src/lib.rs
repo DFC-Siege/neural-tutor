@@ -12,6 +12,7 @@ pub mod mcp;
 pub mod media;
 pub mod overview;
 pub mod practice;
+pub mod privacy;
 pub mod router;
 pub mod search;
 pub mod server;

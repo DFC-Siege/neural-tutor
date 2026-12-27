@@ -6,6 +6,7 @@ use super::plan_draft::ChapterDraft;
 use crate::{
     accounts::user::UserId,
     knowledge_graph::subject::SubjectId,
+    privacy::private::Private,
     server::application_error::{ApplicationError, ApplicationResult},
 };
 
@@ -57,8 +58,8 @@ pub async fn find_chapters(
         r#"
         SELECT
             id AS "id: ChapterId",
-            title,
-            goal,
+            title AS "title: Private<String>",
+            goal AS "goal: Private<String>",
             state AS "state: ChapterState",
             EXISTS (SELECT FROM inquiries WHERE chapter_id = chapters.id) AS "has_lesson!"
         FROM chapters
@@ -151,8 +152,8 @@ pub async fn save_edited_chapters(
             subject_id.0,
             id.0,
             position,
-            title,
-            goal,
+            Private(title) as _,
+            Private(goal) as _,
             chapter.state as ChapterState,
         )
         .execute(&mut *transaction)
@@ -202,8 +203,8 @@ async fn insert_chapter(
         user_id.0,
         subject_id.0,
         position,
-        title,
-        goal,
+        Private(title) as _,
+        Private(goal) as _,
     )
     .execute(database)
     .await?;

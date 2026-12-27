@@ -7,8 +7,8 @@
       "Left": [
         "Uuid",
         "Uuid",
-        "Text",
-        "Text"
+        "Bytea",
+        "Bytea"
       ]
     },
     "nullable": []

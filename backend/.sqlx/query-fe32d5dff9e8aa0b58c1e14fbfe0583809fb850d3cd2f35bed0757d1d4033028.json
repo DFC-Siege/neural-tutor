@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT previous_content AS \"previous_content!: Private<ToolContent>\"\n        FROM custom_tools\n        WHERE\n            user_id = $1\n            AND id = $2\n            AND state IN ('built', 'repaired')\n            AND previous_content IS NOT NULL\n        FOR UPDATE\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "previous_content!: Private<ToolContent>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "previous_content"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "fe32d5dff9e8aa0b58c1e14fbfe0583809fb850d3cd2f35bed0757d1d4033028"
+}

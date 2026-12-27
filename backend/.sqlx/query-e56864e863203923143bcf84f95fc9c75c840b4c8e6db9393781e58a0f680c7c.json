@@ -1,0 +1,82 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            id AS \"id: ChapterId\",\n            title AS \"title: Private<String>\",\n            goal AS \"goal: Private<String>\",\n            state AS \"state: ChapterState\",\n            EXISTS (SELECT FROM inquiries WHERE chapter_id = chapters.id) AS \"has_lesson!\"\n        FROM chapters\n        WHERE user_id = $1 AND subject_id = $2\n        ORDER BY position, id\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: ChapterId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "chapters",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "chapters",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "goal: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "chapters",
+            "name": "goal"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "state: ChapterState",
+        "type_info": {
+          "Custom": {
+            "name": "chapter_state",
+            "kind": {
+              "Enum": [
+                "open",
+                "understood"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "chapters",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "has_lesson!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "e56864e863203923143bcf84f95fc9c75c840b4c8e6db9393781e58a0f680c7c"
+}

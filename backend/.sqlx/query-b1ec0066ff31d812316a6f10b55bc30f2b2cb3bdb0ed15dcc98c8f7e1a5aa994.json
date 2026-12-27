@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT wish AS \"wish: Private<String>\", approach AS \"approach: Private<String>\"\n        FROM learning_plans\n        WHERE user_id = $1 AND subject_id = $2\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "wish: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "learning_plans",
+            "name": "wish"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "approach: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "learning_plans",
+            "name": "approach"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "b1ec0066ff31d812316a6f10b55bc30f2b2cb3bdb0ed15dcc98c8f7e1a5aa994"
+}

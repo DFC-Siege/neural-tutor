@@ -19,6 +19,7 @@ use crate::{
         subject_details::load_subject_details,
     },
     overview::knowledge_overview::load_knowledge_overview,
+    privacy::content_key::ContentKey,
     server::{
         application_error::{ApplicationError, ApplicationResult},
         application_state::ApplicationState,
@@ -30,7 +31,7 @@ use crate::{
     },
 };
 
-const MAXIMUM_SEARCH_RESULTS: i64 = 10;
+const MAXIMUM_SEARCH_RESULTS: usize = 10;
 
 #[derive(Clone)]
 pub struct LearningTools {
@@ -83,8 +84,9 @@ impl LearningTools {
         &self,
         Extension(request): Extension<Parts>,
     ) -> Result<String, ErrorData> {
-        let user_id = find_user_id(&request)?;
-        let overview = load_knowledge_overview(&self.state.database, user_id).await;
+        let key = find_key(&request)?;
+        let overview = load_knowledge_overview(&self.state.database, key.owner);
+        let overview = key.while_unlocked(overview).await;
         describe_result(overview.map_err(ApplicationError::from))
     }
 
@@ -94,9 +96,10 @@ impl LearningTools {
         Extension(request): Extension<Parts>,
         Parameters(parameters): Parameters<SubjectParameters>,
     ) -> Result<String, ErrorData> {
-        let user_id = find_user_id(&request)?;
+        let key = find_key(&request)?;
         let subject_id = parameters.subject_id;
-        describe_result(load_subject_details(&self.state.database, user_id, subject_id).await)
+        let details = load_subject_details(&self.state.database, key.owner, subject_id);
+        describe_result(key.while_unlocked(details).await)
     }
 
     #[tool(description = "Search the learner's saved sources of a subject for useful passages")]
@@ -105,8 +108,9 @@ impl LearningTools {
         Extension(request): Extension<Parts>,
         Parameters(parameters): Parameters<SearchParameters>,
     ) -> Result<String, ErrorData> {
-        let user_id = find_user_id(&request)?;
-        describe_result(self.find_passages(user_id, &parameters).await)
+        let key = find_key(&request)?;
+        let passages = self.find_passages(key.owner, &parameters);
+        describe_result(key.while_unlocked(passages).await)
     }
 
     #[tool(description = "Save a public web page or a text as a source of a subject")]
@@ -115,9 +119,10 @@ impl LearningTools {
         Extension(request): Extension<Parts>,
         Parameters(parameters): Parameters<SourceParameters>,
     ) -> Result<String, ErrorData> {
-        let user_id = find_user_id(&request)?;
+        let key = find_key(&request)?;
         let SourceParameters { subject_id, source } = parameters;
-        describe_result(add_source_to_subject(&self.state, user_id, subject_id, source).await)
+        let addition = add_source_to_subject(&self.state, key.owner, subject_id, source);
+        describe_result(key.while_unlocked(addition).await)
     }
 
     #[tool(
@@ -131,9 +136,10 @@ impl LearningTools {
         Extension(request): Extension<Parts>,
         Parameters(mut parameters): Parameters<LessonParameters>,
     ) -> Result<String, ErrorData> {
-        let user_id = find_user_id(&request)?;
+        let key = find_key(&request)?;
         parameters.lesson.new_custom_tools.clear();
-        describe_result(self.store_lesson(user_id, &parameters).await)
+        let saving = self.store_lesson(key.owner, &parameters);
+        describe_result(key.while_unlocked(saving).await)
     }
 }
 
@@ -194,11 +200,11 @@ impl LearningTools {
 #[tool_handler]
 impl ServerHandler for LearningTools {}
 
-fn find_user_id(request: &Parts) -> Result<UserId, ErrorData> {
+fn find_key(request: &Parts) -> Result<ContentKey, ErrorData> {
     request
         .extensions
         .get()
-        .copied()
+        .cloned()
         .ok_or_else(|| ErrorData::internal_error("The user is unknown", None))
 }
 

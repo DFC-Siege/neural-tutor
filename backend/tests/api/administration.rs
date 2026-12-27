@@ -55,7 +55,7 @@ async fn closed_registration_only_allows_users_added_by_an_administrator(databas
         .await;
     assert_eq!(response.status, StatusCode::CREATED);
     let response = visitor.send(Method::POST, "/api/session", user).await;
-    assert_eq!(response.status, StatusCode::OK);
+    assert_eq!(response.status, StatusCode::PRECONDITION_REQUIRED);
 }
 
 #[sqlx::test]
@@ -78,10 +78,13 @@ async fn administrators_can_reset_passwords_and_delete_users(database: PgPool) {
         user.get("/api/account").await.status,
         StatusCode::UNAUTHORIZED
     );
-    let new_credentials =
-        json!({ "email": "user@example.com", "password": "another long password" });
+    let new_credentials = json!({
+        "email": "user@example.com",
+        "password": "another long password",
+        "new_password": "my own password",
+    });
     let response = user
-        .send(Method::POST, "/api/session", new_credentials)
+        .send(Method::POST, "/api/account/fresh-start", new_credentials)
         .await;
     assert_eq!(response.status, StatusCode::OK);
     assert_eq!(user.get("/api/access-tokens").await.body, json!([]));

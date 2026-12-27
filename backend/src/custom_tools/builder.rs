@@ -5,11 +5,15 @@ use serde::Deserialize;
 use tokio::time::sleep;
 use tracing::{error, info, warn};
 
-use super::unfinished_tool::{
-    ToolContent, ToolWork, UnfinishedTool, find_unfinished_tool, give_up_on_exhausted_tools,
-    record_attempt, save_content,
+use super::{
+    tool_content::ToolContent,
+    unfinished_tool::{
+        ToolWork, UnfinishedTool, find_unfinished_tool, give_up_on_exhausted_tools, record_attempt,
+        save_content,
+    },
 };
 use crate::{
+    accounts::user::UserId,
     language_models::{
         language_model::LanguageModel,
         model_purpose::{ModelPurpose, pause_purpose},
@@ -110,9 +114,23 @@ pub async fn build_tools_continuously(state: ApplicationState) {
 }
 
 pub async fn build_next_tool(state: &ApplicationState) -> ApplicationResult<BuildingProgress> {
+    give_up_on_exhausted_tools(&state.database).await?;
+    let mut progress = BuildingProgress::NothingToBuild;
+    for key in state.unlocked_content.list_keys() {
+        let building = build_next_tool_of_user(state, key.owner);
+        if key.while_unlocked(building).await? == BuildingProgress::ToolAttempted {
+            progress = BuildingProgress::ToolAttempted;
+        }
+    }
+    Ok(progress)
+}
+
+async fn build_next_tool_of_user(
+    state: &ApplicationState,
+    user_id: UserId,
+) -> ApplicationResult<BuildingProgress> {
     let database = &state.database;
-    give_up_on_exhausted_tools(database).await?;
-    let Some(tool) = find_unfinished_tool(database).await? else {
+    let Some(tool) = find_unfinished_tool(database, user_id).await? else {
         return Ok(BuildingProgress::NothingToBuild);
     };
     record_attempt(database, tool.id).await?;
@@ -122,7 +140,7 @@ pub async fn build_next_tool(state: &ApplicationState) -> ApplicationResult<Buil
             info!("built a tool");
         }
         Err(error) => {
-            warn!(%error, "could not build a tool");
+            warn!(error = %error.describe_for_log(), "could not build a tool");
             pause_purpose(database, tool.user_id, ModelPurpose::ToolBuilding).await?;
         }
     }

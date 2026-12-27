@@ -3,6 +3,13 @@ use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};
 
 use super::user::UserId;
+use crate::{
+    privacy::{
+        content_key::ContentKey,
+        locked_key::{lock_with_secret, unlock_with_secret},
+    },
+    server::application_error::ApplicationResult,
+};
 
 pub const SESSION_DURATION: Duration = Duration::days(30);
 
@@ -26,12 +33,19 @@ impl SessionToken {
     }
 }
 
-pub async fn create_session(database: &PgPool, user_id: UserId) -> sqlx::Result<SessionToken> {
+pub async fn create_session(
+    database: &PgPool,
+    key: &ContentKey,
+) -> ApplicationResult<SessionToken> {
     let token = SessionToken::generate();
     sqlx::query!(
-        "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)",
+        r#"
+        INSERT INTO sessions (token_hash, user_id, locked_content_key, expires_at)
+        VALUES ($1, $2, $3, $4)
+        "#,
         token.calculate_hash(),
-        user_id.0,
+        key.owner.0,
+        lock_with_secret(key, token.as_str())?,
         OffsetDateTime::now_utc() + SESSION_DURATION,
     )
     .execute(database)
@@ -40,20 +54,24 @@ pub async fn create_session(database: &PgPool, user_id: UserId) -> sqlx::Result<
     Ok(token)
 }
 
-pub async fn find_user_id_by_session(
+pub async fn find_content_key_by_session(
     database: &PgPool,
     token: &SessionToken,
-) -> sqlx::Result<Option<UserId>> {
-    sqlx::query_scalar!(
+) -> ApplicationResult<Option<ContentKey>> {
+    let session = sqlx::query!(
         r#"
-        SELECT user_id AS "user_id: UserId"
+        SELECT user_id AS "user_id: UserId", locked_content_key
         FROM sessions
         WHERE token_hash = $1 AND expires_at > now()
         "#,
         token.calculate_hash(),
     )
     .fetch_optional(database)
-    .await
+    .await?;
+    let key = session.map(|session| {
+        unlock_with_secret(&session.locked_content_key, session.user_id, token.as_str())
+    });
+    Ok(key.transpose()?)
 }
 
 pub async fn delete_session(database: &PgPool, token: &SessionToken) -> sqlx::Result<()> {

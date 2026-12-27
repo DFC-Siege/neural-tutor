@@ -1,6 +1,7 @@
 pub mod curriculum_research;
 pub mod lookup;
 pub mod passage;
+mod passage_ranking;
 pub mod routes;
 pub mod source;
 pub mod source_creation;

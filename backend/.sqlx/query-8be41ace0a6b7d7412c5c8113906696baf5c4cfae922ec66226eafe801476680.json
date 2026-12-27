@@ -1,0 +1,103 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            state AS \"state: CustomToolState\",\n            name AS \"name: Private<String>\",\n            description AS \"description: Private<String>\",\n            code AS \"code: Private<String>\",\n            example_values AS \"example_values: Private<Vec<String>>\",\n            previous_content AS \"previous_content: Private<ToolContent>\"\n        FROM custom_tools\n        WHERE id = $1 AND state IN ('requested', 'crashed', 'changing') AND version = $2\n        FOR UPDATE\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "state: CustomToolState",
+        "type_info": {
+          "Custom": {
+            "name": "custom_tool_state",
+            "kind": {
+              "Enum": [
+                "requested",
+                "built",
+                "crashed",
+                "repaired",
+                "broken",
+                "changing"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "description: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "code: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "example_values: Private<Vec<String>>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "example_values"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "previous_content: Private<ToolContent>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "previous_content"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      false,
+      true
+    ]
+  },
+  "hash": "8be41ace0a6b7d7412c5c8113906696baf5c4cfae922ec66226eafe801476680"
+}

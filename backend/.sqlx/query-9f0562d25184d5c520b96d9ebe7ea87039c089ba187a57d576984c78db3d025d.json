@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT number, quote AS \"quote: Private<String>\"\n        FROM citations\n        WHERE inquiry_id = $1\n        ORDER BY number\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "citations",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "quote: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "citations",
+            "name": "quote"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "9f0562d25184d5c520b96d9ebe7ea87039c089ba187a57d576984c78db3d025d"
+}

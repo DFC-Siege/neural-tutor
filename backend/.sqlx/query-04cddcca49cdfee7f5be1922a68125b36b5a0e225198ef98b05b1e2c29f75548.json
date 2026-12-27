@@ -9,8 +9,8 @@
         "Uuid",
         "Uuid",
         "Uuid",
-        "Text",
-        "Jsonb"
+        "Bytea",
+        "Bytea"
       ]
     },
     "nullable": []

@@ -1692,6 +1692,7 @@ dependencies = [
  "dotenvy",
  "encoding_rs",
  "hex",
+ "hmac",
  "http-body-util",
  "rand",
  "reqwest",

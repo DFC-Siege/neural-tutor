@@ -8,10 +8,10 @@
         "Uuid",
         "Uuid",
         "Uuid",
-        "Text",
+        "Bytea",
         "Int4",
         "Int4",
-        "Text"
+        "Bytea"
       ]
     },
     "nullable": []

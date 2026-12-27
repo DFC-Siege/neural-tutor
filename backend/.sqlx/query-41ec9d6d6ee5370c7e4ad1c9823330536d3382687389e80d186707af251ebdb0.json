@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE shared_tools\n        SET description = $2, inputs = $3, example_values = $4, code = $5\n        FROM custom_tools\n        WHERE custom_tools.id = $1 AND shared_tools.id = custom_tools.shared_tool_id\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Jsonb",
+        "Jsonb",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "41ec9d6d6ee5370c7e4ad1c9823330536d3382687389e80d186707af251ebdb0"
+}

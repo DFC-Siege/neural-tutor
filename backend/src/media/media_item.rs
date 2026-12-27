@@ -1,10 +1,13 @@
 use serde::{Deserialize, Serialize};
-use sqlx::{PgPool, types::Json};
+use sqlx::PgPool;
 use uuid::Uuid;
 
 use super::{diagram::Diagram, image::ImageFormat, video::YoutubeVideoId};
 use crate::{
-    accounts::user::UserId, knowledge_graph::subject::SubjectId, learning::inquiry::InquiryId,
+    accounts::user::UserId,
+    knowledge_graph::subject::SubjectId,
+    learning::inquiry::InquiryId,
+    privacy::private::{Private, PrivateBytes},
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
@@ -31,7 +34,7 @@ pub struct MediaItem {
     pub id: MediaId,
     pub inquiry_id: InquiryId,
     pub caption: String,
-    pub content: Json<MediaContent>,
+    pub content: Private<MediaContent>,
 }
 
 pub struct StoredImage {
@@ -68,9 +71,9 @@ pub async fn insert_media(
         Uuid::now_v7(),
         user_id.0,
         inquiry_id.0,
-        caption.trim(),
-        Json(content) as _,
-        image_data,
+        Private(caption.trim()) as _,
+        Private(content) as _,
+        image_data.map(PrivateBytes) as _,
     )
     .execute(database)
     .await?;
@@ -91,8 +94,8 @@ pub async fn find_media_of_subject(
         SELECT
             media.id AS "id: MediaId",
             media.inquiry_id AS "inquiry_id: InquiryId",
-            media.caption,
-            media.content AS "content: Json<MediaContent>"
+            media.caption AS "caption: Private<String>",
+            media.content AS "content: Private<MediaContent>"
         FROM media
         JOIN inquiries ON inquiries.id = media.inquiry_id
         WHERE media.user_id = $1 AND inquiries.subject_id = $2
@@ -112,7 +115,7 @@ pub async fn find_image(
 ) -> sqlx::Result<Option<StoredImage>> {
     let row = sqlx::query!(
         r#"
-        SELECT content AS "content: Json<MediaContent>", image_data
+        SELECT content AS "content: Private<MediaContent>", image_data AS "image_data: PrivateBytes"
         FROM media
         WHERE user_id = $1 AND id = $2
         "#,
@@ -122,9 +125,10 @@ pub async fn find_image(
     .fetch_optional(database)
     .await?;
     Ok(row.and_then(|row| match (row.content.0, row.image_data) {
-        (MediaContent::Image { format } | MediaContent::QuestionImage { format }, Some(data)) => {
-            Some(StoredImage { format, data })
-        }
+        (
+            MediaContent::Image { format } | MediaContent::QuestionImage { format },
+            Some(PrivateBytes(data)),
+        ) => Some(StoredImage { format, data }),
         _ => None,
     }))
 }

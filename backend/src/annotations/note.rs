@@ -5,6 +5,7 @@ use uuid::Uuid;
 use super::passage::SelectedPassage;
 use crate::{
     accounts::user::UserId, knowledge_graph::subject::SubjectId, learning::inquiry::InquiryId,
+    privacy::private::Private,
 };
 
 const MAXIMUM_NOTE_CHARACTERS: usize = 20_000;
@@ -61,11 +62,11 @@ pub async fn find_notes(
         r#"
         SELECT
             id AS "id: NoteId",
-            content,
+            content AS "content: Private<String>",
             inquiry_id AS "inquiry_id: InquiryId",
             start_position,
             end_position,
-            quote
+            quote AS "quote: Private<String>"
         FROM notes
         WHERE user_id = $1 AND subject_id = $2
         ORDER BY created_at
@@ -89,14 +90,14 @@ pub async fn find_notes(
                         inquiry_id,
                         start_position,
                         end_position,
-                        quote,
+                        quote: quote.0,
                     })
                 }
                 _ => None,
             };
             Note {
                 id: row.id,
-                content: row.content,
+                content: row.content.0,
                 passage,
             }
         })
@@ -117,7 +118,7 @@ pub async fn insert_note(
         Uuid::now_v7(),
         user_id.0,
         subject_id.0,
-        content.0,
+        Private(&content.0) as _,
     )
     .execute(database)
     .await?;
@@ -143,10 +144,10 @@ pub async fn insert_passage_note(
         Uuid::now_v7(),
         user_id.0,
         inquiry_id.0,
-        content.0,
+        Private(&content.0) as _,
         passage.start_position,
         passage.end_position,
-        passage.quote,
+        Private(&passage.quote) as _,
     )
     .execute(database)
     .await?;
@@ -163,7 +164,7 @@ pub async fn update_note(
         "UPDATE notes SET content = $3 WHERE user_id = $1 AND id = $2",
         user_id.0,
         note_id.0,
-        content.0,
+        Private(&content.0) as _,
     )
     .execute(database)
     .await?;

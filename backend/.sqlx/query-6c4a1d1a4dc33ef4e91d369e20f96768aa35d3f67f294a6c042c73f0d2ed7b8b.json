@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            source_passages.id AS \"id: PassageId\",\n            sources.id AS \"source_id: SourceId\",\n            sources.title AS \"source_title: Private<String>\",\n            source_passages.content AS \"content: Private<String>\"\n        FROM source_passages\n        JOIN sources ON sources.id = source_passages.source_id\n        WHERE sources.user_id = $1 AND sources.id = ANY($2)\n        ORDER BY source_passages.position, sources.id\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: PassageId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "source_passages",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "source_id: SourceId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "sources",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "source_title: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "sources",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "content: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "source_passages",
+            "name": "content"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "6c4a1d1a4dc33ef4e91d369e20f96768aa35d3f67f294a6c042c73f0d2ed7b8b"
+}

@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT question AS \"question: Private<String>\"\n        FROM inquiries\n        WHERE user_id = $1 AND subject_id = $2 AND parent_inquiry_id IS NOT NULL\n        ORDER BY created_at DESC\n        LIMIT $3\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "question: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "inquiries",
+            "name": "question"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3f6331b7352d702db0e11dc1da013811a1671769ae1a491486a11ece394b3848"
+}

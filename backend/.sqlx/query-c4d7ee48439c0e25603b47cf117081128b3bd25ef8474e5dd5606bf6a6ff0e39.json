@@ -1,0 +1,139 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            custom_tools.id AS \"id: CustomToolId\",\n            custom_tools.user_id AS \"user_id: UserId\",\n            custom_tools.purpose AS \"purpose: Private<String>\",\n            custom_tools.version,\n            inputs AS \"inputs: Private<Vec<ToolInput>>\",\n            state AS \"state: CustomToolState\",\n            code AS \"code: Private<String>\",\n            crash_message AS \"crash_message: Private<String>\",\n            change_request AS \"change_request: Private<String>\"\n        FROM custom_tools\n        JOIN language_model_purposes\n            ON language_model_purposes.user_id = custom_tools.user_id\n            AND language_model_purposes.purpose = 'tool_building'\n        WHERE\n            custom_tools.user_id = $2\n            AND state IN ('requested', 'crashed', 'changing')\n            AND attempt_count < $1\n            AND coalesce(paused_until < now(), true)\n        ORDER BY attempt_count, created_at DESC\n        LIMIT 1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: CustomToolId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "user_id: UserId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "purpose: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "purpose"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "version",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "inputs: Private<Vec<ToolInput>>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "inputs"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "state: CustomToolState",
+        "type_info": {
+          "Custom": {
+            "name": "custom_tool_state",
+            "kind": {
+              "Enum": [
+                "requested",
+                "built",
+                "crashed",
+                "repaired",
+                "broken",
+                "changing"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "code: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "crash_message: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "crash_message"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "change_request: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "change_request"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "c4d7ee48439c0e25603b47cf117081128b3bd25ef8474e5dd5606bf6a6ff0e39"
+}

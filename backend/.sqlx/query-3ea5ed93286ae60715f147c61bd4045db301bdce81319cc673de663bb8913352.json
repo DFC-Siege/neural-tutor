@@ -1,0 +1,77 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            inquiries.id AS \"inquiry_id: InquiryId\",\n            inquiries.user_id AS \"user_id: UserId\",\n            subjects.title AS \"subject_title: Private<String>\",\n            inquiries.question AS \"question: Private<String>\",\n            inquiries.explanation AS \"explanation: Private<String>\"\n        FROM inquiries\n        JOIN subjects ON subjects.id = inquiries.subject_id\n        JOIN language_model_purposes\n            ON language_model_purposes.user_id = inquiries.user_id\n            AND language_model_purposes.purpose = 'lesson_review'\n        LEFT JOIN lesson_reviews ON lesson_reviews.inquiry_id = inquiries.id\n        WHERE\n            inquiries.user_id = $2\n            AND coalesce(language_model_purposes.paused_until < now(), true)\n            AND (\n                lesson_reviews.inquiry_id IS NULL\n                OR (\n                    lesson_reviews.outcome = 'failed'\n                    AND lesson_reviews.reviewed_at < language_model_purposes.selected_at\n                )\n                OR (\n                    lesson_reviews.outcome = 'failed'\n                    AND lesson_reviews.attempt_count < $1\n                    AND lesson_reviews.reviewed_at\n                        < now() - lesson_reviews.attempt_count ^ 3 * interval '1 hour'\n                )\n            )\n        ORDER BY lesson_reviews.inquiry_id IS NOT NULL, inquiries.created_at DESC\n        LIMIT 1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "inquiry_id: InquiryId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inquiries",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "user_id: UserId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inquiries",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "subject_title: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "subjects",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "question: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "inquiries",
+            "name": "question"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "explanation: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "inquiries",
+            "name": "explanation"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "3ea5ed93286ae60715f147c61bd4045db301bdce81319cc673de663bb8913352"
+}

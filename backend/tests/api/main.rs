@@ -3,6 +3,7 @@ mod administration;
 mod annotations;
 mod assessment;
 mod custom_tools;
+mod encryption;
 mod language_models;
 mod learning;
 mod learning_plans;

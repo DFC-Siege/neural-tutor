@@ -13,7 +13,7 @@ use crate::{
     server::{application_state::ApplicationState, configuration::AutomaticSources},
 };
 
-const MAXIMUM_PASSAGES: i64 = 8;
+const MAXIMUM_PASSAGES: usize = 8;
 
 pub struct LookupTopic<'a> {
     pub title: &'a SubjectTitle,
@@ -59,7 +59,7 @@ pub async fn gather_passages(
     if let Some(web_topic) = web_topic {
         let webpages = search_sources(state, user_id, &web_topic, SourcePurpose::Explanation).await;
         source_ids.extend(webpages.unwrap_or_else(|error| {
-            warn!(%error, "continuing without web pages");
+            warn!(error = %error.describe_for_log(), "continuing without web pages");
             Vec::new()
         }));
     }

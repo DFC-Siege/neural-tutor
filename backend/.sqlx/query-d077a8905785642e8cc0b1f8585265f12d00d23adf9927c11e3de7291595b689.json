@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT name AS \"name!: Private<String>\"\n        FROM custom_tools\n        WHERE user_id = $1 AND id <> $2 AND name IS NOT NULL\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name!: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "d077a8905785642e8cc0b1f8585265f12d00d23adf9927c11e3de7291595b689"
+}

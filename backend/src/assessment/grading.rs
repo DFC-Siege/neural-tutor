@@ -32,7 +32,7 @@ pub async fn grade_quiz(
     let quiz = find_quiz(&state.database, user_id, quiz_id)
         .await?
         .ok_or(ApplicationError::NotFound)?;
-    let grades = grade_answers(state, user_id, &quiz.questions, answers).await?;
+    let grades = grade_answers(state, user_id, &quiz.questions.0, answers).await?;
 
     let mut transaction = state.database.begin().await?;
     if let QuizCompletion::AlreadyCompleted =

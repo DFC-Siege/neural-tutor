@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        DELETE FROM lesson_corrections\n        WHERE user_id = $1 AND inquiry_id = $2\n        RETURNING previous_explanation AS \"previous_explanation: Private<String>\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "previous_explanation: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "lesson_corrections",
+            "name": "previous_explanation"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e22ae7034d4c41a9438fbe66fcb384ebcb083fd4249d5a1b1decd4d8db9e9052"
+}

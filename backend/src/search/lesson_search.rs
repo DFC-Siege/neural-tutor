@@ -7,6 +7,7 @@ use crate::{
     accounts::user::UserId,
     knowledge_graph::subject::{SubjectId, find_subjects},
     learning::{inquiry::InquiryId, plan::chapter::ChapterId},
+    privacy::private::Private,
     server::application_error::ApplicationResult,
 };
 
@@ -71,9 +72,9 @@ pub async fn search_lessons(
             inquiries.id AS "inquiry_id: InquiryId",
             inquiries.chapter_id AS "chapter_id: ChapterId",
             subjects.id AS "subject_id: SubjectId",
-            subjects.title AS subject_title,
-            inquiries.question,
-            inquiries.explanation
+            subjects.title AS "subject_title: Private<String>",
+            inquiries.question AS "question: Private<String>",
+            inquiries.explanation AS "explanation: Private<String>"
         FROM inquiries
         JOIN subjects ON subjects.id = inquiries.subject_id
         WHERE inquiries.user_id = $1

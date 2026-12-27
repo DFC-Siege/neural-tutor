@@ -13,7 +13,7 @@ use rmcp::transport::streamable_http_server::{
 
 use super::tools::LearningTools;
 use crate::{
-    accounts::access_token::{AccessToken, find_user_id_by_access_token},
+    accounts::access_token::{AccessToken, find_content_key_by_access_token},
     server::{
         application_error::{ApplicationError, ApplicationResult},
         application_state::ApplicationState,
@@ -47,9 +47,10 @@ async fn require_access_token(
         .and_then(|value| value.to_str().ok())
         .and_then(AccessToken::from_header_value)
         .ok_or(ApplicationError::NotLoggedIn)?;
-    let user_id = find_user_id_by_access_token(&state.database, &token)
+    let key = find_content_key_by_access_token(&state.database, &token)
         .await?
         .ok_or(ApplicationError::NotLoggedIn)?;
-    request.extensions_mut().insert(user_id);
+    state.unlocked_content.remember(key.clone());
+    request.extensions_mut().insert(key);
     Ok(next.run(request).await)
 }

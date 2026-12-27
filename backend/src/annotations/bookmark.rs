@@ -5,6 +5,7 @@ use uuid::Uuid;
 use super::passage::SelectedPassage;
 use crate::{
     accounts::user::UserId, knowledge_graph::subject::SubjectId, learning::inquiry::InquiryId,
+    privacy::private::Private,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
@@ -36,7 +37,7 @@ pub async fn find_bookmarks(database: &PgPool, user_id: UserId) -> sqlx::Result<
             inquiries.subject_id AS "subject_id: SubjectId",
             bookmarks.start_position,
             bookmarks.end_position,
-            bookmarks.quote
+            bookmarks.quote AS "quote: Private<String>"
         FROM bookmarks
         JOIN inquiries ON inquiries.id = bookmarks.inquiry_id
         WHERE bookmarks.user_id = $1
@@ -82,7 +83,7 @@ pub async fn replace_bookmarks(
         Uuid::now_v7(),
         highlight.start_position,
         highlight.end_position,
-        highlight.quote,
+        Private(&highlight.quote) as _,
     )
     .execute(&mut *transaction)
     .await?;

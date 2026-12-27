@@ -16,7 +16,7 @@ async fn learn_with_review(database: &PgPool, review: Value) -> (TestClient, Fak
         .connect_language_model(&language_model.base_url)
         .await;
     client.introduce_entropy().await;
-    let state = TestClient::create_state(database.clone(), "unrestricted");
+    let state = client.state.clone();
     let progress = review_next_lesson(&state).await.unwrap();
     assert_eq!(progress, ReviewProgress::NothingToReview);
 
@@ -87,7 +87,7 @@ async fn lessons_without_mistakes_and_failed_reviews_stay_unchanged(database: Pg
     let (mut client, language_model) = learn_with_review(&database, json!("no review")).await;
     assert_eq!(client.get("/api/lesson-corrections").await.body, json!([]));
     let request_count = language_model.received_requests().len();
-    let state = TestClient::create_state(database.clone(), "unrestricted");
+    let state = client.state.clone();
     sqlx::query("UPDATE lesson_reviews SET reviewed_at = now() - interval '2 hours'")
         .execute(&database)
         .await

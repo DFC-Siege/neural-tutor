@@ -8,8 +8,8 @@
         "Uuid",
         "Uuid",
         "Uuid",
-        "Text",
-        "Jsonb",
+        "Bytea",
+        "Bytea",
         "Bytea"
       ]
     },

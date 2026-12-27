@@ -1,0 +1,102 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            id AS \"id: InquiryId\",\n            parent_inquiry_id AS \"parent_inquiry_id: InquiryId\",\n            chapter_id AS \"chapter_id: ChapterId\",\n            question AS \"question: Private<String>\",\n            explanation AS \"explanation: Private<String>\",\n            depth AS \"depth: InquiryDepth\"\n        FROM inquiries\n        WHERE user_id = $1 AND id = $2\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: InquiryId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inquiries",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "parent_inquiry_id: InquiryId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inquiries",
+            "name": "parent_inquiry_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "chapter_id: ChapterId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inquiries",
+            "name": "chapter_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "question: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "inquiries",
+            "name": "question"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "explanation: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "inquiries",
+            "name": "explanation"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "depth: InquiryDepth",
+        "type_info": {
+          "Custom": {
+            "name": "inquiry_depth",
+            "kind": {
+              "Enum": [
+                "goes_deeper",
+                "definition",
+                "axiom",
+                "empirical_fact",
+                "open_question"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "inquiries",
+            "name": "depth"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "fc1ed9584ba81eeb0677526da3ae2741472ddff678710579934db9210d6e1f1b"
+}

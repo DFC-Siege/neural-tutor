@@ -1,7 +1,7 @@
 use sqlx::PgConnection;
 
 use super::custom_tool::CustomToolId;
-use crate::accounts::user::UserId;
+use crate::{accounts::user::UserId, privacy::private::Private};
 
 pub async fn pick_free_name_of_user(
     database: &mut PgConnection,
@@ -11,7 +11,7 @@ pub async fn pick_free_name_of_user(
 ) -> sqlx::Result<String> {
     let taken_names = sqlx::query_scalar!(
         r#"
-        SELECT name AS "name!"
+        SELECT name AS "name!: Private<String>"
         FROM custom_tools
         WHERE user_id = $1 AND id <> $2 AND name IS NOT NULL
         "#,
@@ -20,6 +20,7 @@ pub async fn pick_free_name_of_user(
     )
     .fetch_all(database)
     .await?;
+    let taken_names: Vec<String> = taken_names.into_iter().map(String::from).collect();
     Ok(pick_free_name(name, &taken_names))
 }
 

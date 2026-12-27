@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE custom_tools\n        SET\n            name = $2,\n            description = $3,\n            code = $4,\n            example_values = $5,\n            previous_content = NULL,\n            change_request = NULL,\n            state = 'built',\n            version = version + 1\n        WHERE id = $1\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bytea",
+        "Bytea",
+        "Bytea",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "184ce0d8dc5c22d17a7dbb6e0386d7f4637cf79025fe71feb28354a7ff70c64b"
+}

@@ -1,9 +1,9 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use sqlx::{PgConnection, types::Json};
+use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::accounts::user::UserId;
+use crate::{accounts::user::UserId, privacy::private::Private};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[sqlx(transparent)]
@@ -88,16 +88,17 @@ pub async fn request_tool(
 ) -> sqlx::Result<Option<CustomToolId>> {
     sqlx::query_scalar!(
         r#"
-        INSERT INTO custom_tools (id, user_id, purpose, inputs)
-        SELECT $1, user_id, $3, $4
+        INSERT INTO custom_tools (id, user_id, purpose, inputs, example_values)
+        SELECT $1, user_id, $3, $4, $5
         FROM language_model_purposes
         WHERE user_id = $2 AND purpose = 'tool_building'
         RETURNING id AS "id: CustomToolId"
         "#,
         Uuid::now_v7(),
         user_id.0,
-        purpose,
-        Json(inputs) as _,
+        Private(purpose) as _,
+        Private(inputs) as _,
+        Private([] as [&str; 0]) as _,
     )
     .fetch_optional(database)
     .await

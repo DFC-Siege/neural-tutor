@@ -5,6 +5,7 @@ use super::chapter::{Chapter, ChapterId, find_chapters};
 use crate::{
     accounts::user::UserId,
     knowledge_graph::subject::SubjectId,
+    privacy::private::Private,
     server::application_error::{ApplicationError, ApplicationResult},
 };
 
@@ -48,7 +49,11 @@ pub async fn find_learning_plan(
     subject_id: SubjectId,
 ) -> sqlx::Result<Option<LearningPlan>> {
     let Some(plan) = sqlx::query!(
-        "SELECT wish, approach FROM learning_plans WHERE user_id = $1 AND subject_id = $2",
+        r#"
+        SELECT wish AS "wish: Private<String>", approach AS "approach: Private<String>"
+        FROM learning_plans
+        WHERE user_id = $1 AND subject_id = $2
+        "#,
         user_id.0,
         subject_id.0,
     )
@@ -58,8 +63,8 @@ pub async fn find_learning_plan(
         return Ok(None);
     };
     Ok(Some(LearningPlan {
-        wish: plan.wish,
-        approach: plan.approach,
+        wish: plan.wish.0,
+        approach: plan.approach.0,
         chapters: find_chapters(database, user_id, subject_id).await?,
     }))
 }
@@ -80,8 +85,8 @@ pub async fn insert_or_update_learning_plan(
         "#,
         user_id.0,
         subject_id.0,
-        wish.as_str(),
-        approach,
+        Private(wish.as_str()) as _,
+        Private(approach) as _,
     )
     .execute(database)
     .await?;

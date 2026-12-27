@@ -1,0 +1,89 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            id AS \"id: NoteId\",\n            content AS \"content: Private<String>\",\n            inquiry_id AS \"inquiry_id: InquiryId\",\n            start_position,\n            end_position,\n            quote AS \"quote: Private<String>\"\n        FROM notes\n        WHERE user_id = $1 AND subject_id = $2\n        ORDER BY created_at\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: NoteId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notes",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "content: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "notes",
+            "name": "content"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "inquiry_id: InquiryId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notes",
+            "name": "inquiry_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "start_position",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "notes",
+            "name": "start_position"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "end_position",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "notes",
+            "name": "end_position"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "quote: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "notes",
+            "name": "quote"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "63681298dfbc097d1ec9ea03eaeb9669f4b43930192b25e806beaf3d983a19cd"
+}

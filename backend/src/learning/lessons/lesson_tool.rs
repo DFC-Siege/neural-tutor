@@ -2,11 +2,12 @@ use std::collections::HashMap;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use sqlx::{PgConnection, PgPool, types::Json};
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::{
     accounts::user::UserId, knowledge_graph::subject::SubjectId, learning::inquiry::InquiryId,
+    privacy::private::Private,
 };
 
 const MAXIMUM_TOOLS: usize = 2;
@@ -96,7 +97,7 @@ pub async fn insert_tools(
             Uuid::now_v7(),
             user_id.0,
             inquiry_id.0,
-            Json(tool) as _,
+            Private(tool) as _,
         )
         .execute(&mut *database)
         .await?;
@@ -113,7 +114,7 @@ pub async fn find_tools_of_subject(
         r#"
         SELECT
             lesson_tools.inquiry_id AS "inquiry_id: InquiryId",
-            lesson_tools.tool AS "tool: Json<LessonTool>"
+            lesson_tools.tool AS "tool: Private<LessonTool>"
         FROM lesson_tools
         JOIN inquiries ON inquiries.id = lesson_tools.inquiry_id
         WHERE inquiries.user_id = $1 AND inquiries.subject_id = $2

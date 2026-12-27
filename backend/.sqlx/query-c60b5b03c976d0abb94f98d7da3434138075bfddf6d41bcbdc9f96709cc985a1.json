@@ -1,0 +1,190 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            custom_tools.id AS \"id: CustomToolId\",\n            custom_tools.purpose AS \"purpose: Private<String>\",\n            state AS \"state: CustomToolState\",\n            version,\n            custom_tools.name AS \"name: Private<String>\",\n            custom_tools.code AS \"code: Private<String>\",\n            custom_tools.inputs AS \"inputs: Private<Vec<ToolInput>>\",\n            custom_tools.example_values AS \"example_values: Private<Vec<String>>\",\n            change_request AS \"change_request: Private<String>\",\n            progress AS \"progress: Private<Value>\",\n            previous_content IS NOT NULL AS \"can_be_restored!\",\n            shared_tools.code AS \"shared_code?\",\n            EXISTS (\n                SELECT FROM offered_tools WHERE tool_id = custom_tools.id\n            ) AS \"is_offered!\",\n            (\n                SELECT count(DISTINCT inquiry_id) FROM custom_tool_uses\n                WHERE tool_id = custom_tools.id\n            ) AS \"lesson_count!\",\n            EXISTS (\n                SELECT FROM language_model_purposes\n                WHERE user_id = $1 AND language_model_purposes.purpose = 'tool_building'\n            ) AS \"has_builder!\"\n        FROM custom_tools\n        LEFT JOIN shared_tools ON shared_tools.id = custom_tools.shared_tool_id\n        WHERE user_id = $1\n        ORDER BY custom_tools.created_at DESC\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: CustomToolId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "purpose: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "purpose"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "state: CustomToolState",
+        "type_info": {
+          "Custom": {
+            "name": "custom_tool_state",
+            "kind": {
+              "Enum": [
+                "requested",
+                "built",
+                "crashed",
+                "repaired",
+                "broken",
+                "changing"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "version",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "name: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "code: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "inputs: Private<Vec<ToolInput>>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "inputs"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "example_values: Private<Vec<String>>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "example_values"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "change_request: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "change_request"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "progress: Private<Value>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "progress"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "can_be_restored!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "shared_code?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shared_tools",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "is_offered!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "lesson_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 14,
+        "name": "has_builder!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      null,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "c60b5b03c976d0abb94f98d7da3434138075bfddf6d41bcbdc9f96709cc985a1"
+}

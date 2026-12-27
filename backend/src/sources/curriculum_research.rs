@@ -13,7 +13,7 @@ use crate::{
     server::application_state::ApplicationState,
 };
 
-const MAXIMUM_PASSAGES: i64 = 12;
+const MAXIMUM_PASSAGES: usize = 12;
 
 pub struct CurriculumResearch {
     pub curriculum_ids: Vec<SourceId>,
@@ -30,7 +30,7 @@ pub async fn research_curriculum(
         search_sources(state, user_id, title.as_str(), SourcePurpose::Curriculum),
     );
     let curriculum_ids = curricula.unwrap_or_else(|error| {
-        warn!(%error, "continuing without published curricula");
+        warn!(error = %error.describe_for_log(), "continuing without published curricula");
         Vec::new()
     });
     let mut source_ids = curriculum_ids.clone();

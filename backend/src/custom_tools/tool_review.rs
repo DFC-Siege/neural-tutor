@@ -21,6 +21,14 @@ pub struct WaitingTool {
     original_id: Option<SharedToolId>,
 }
 
+struct OfferedTool {
+    name: String,
+    description: String,
+    code: String,
+    inputs: Json<Vec<ToolInput>>,
+    example_values: Json<Vec<String>>,
+}
+
 #[derive(Clone, Copy, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ReviewDecision {
@@ -39,22 +47,17 @@ pub async fn find_waiting_tools(database: &PgPool) -> sqlx::Result<Vec<WaitingTo
     let rows = sqlx::query!(
         r#"
         SELECT
-            id AS "id: CustomToolId",
-            version,
-            name AS "name!",
-            description AS "description!",
-            code AS "code!",
-            inputs AS "inputs: Json<Vec<ToolInput>>",
-            example_values AS "example_values: Json<Vec<String>>",
-            shared_tool_id AS "original_id: SharedToolId"
-        FROM custom_tools
-        WHERE
-            state IN ('built', 'repaired')
-            AND reviewed_version IS DISTINCT FROM version
-            AND NOT EXISTS (
-                SELECT FROM custom_tool_uses WHERE tool_id = custom_tools.id AND has_failed
-            )
-        ORDER BY created_at
+            offered_tools.tool_id AS "id: CustomToolId",
+            offered_tools.version,
+            offered_tools.name,
+            offered_tools.description,
+            offered_tools.code,
+            offered_tools.inputs AS "inputs: Json<Vec<ToolInput>>",
+            offered_tools.example_values AS "example_values: Json<Vec<String>>",
+            custom_tools.shared_tool_id AS "original_id: SharedToolId"
+        FROM offered_tools
+        JOIN custom_tools ON custom_tools.id = offered_tools.tool_id
+        ORDER BY offered_at
         LIMIT $1
         "#,
         MAXIMUM_WAITING_TOOLS,
@@ -82,27 +85,31 @@ pub async fn review_tool(
     decision: ReviewDecision,
 ) -> sqlx::Result<ReviewResult> {
     let mut transaction = database.begin().await?;
-    let result = sqlx::query!(
+    let offer = sqlx::query_as!(
+        OfferedTool,
         r#"
-        UPDATE custom_tools
-        SET reviewed_version = version
-        WHERE
-            id = $1
-            AND version = $2
-            AND state IN ('built', 'repaired')
-            AND reviewed_version IS DISTINCT FROM version
+        DELETE FROM offered_tools
+        WHERE tool_id = $1 AND version = $2
+        RETURNING
+            name,
+            description,
+            code,
+            inputs AS "inputs: Json<Vec<ToolInput>>",
+            example_values AS "example_values: Json<Vec<String>>"
         "#,
         tool_id.0,
         version,
     )
-    .execute(&mut *transaction)
+    .fetch_optional(&mut *transaction)
     .await?;
-    if result.rows_affected() == 0 {
+    let Some(offer) = offer else {
         return Ok(ReviewResult::Outdated);
-    }
+    };
     let review_result = match decision {
-        ReviewDecision::AddShared => add_shared_tool(&mut transaction, tool_id).await?,
-        ReviewDecision::ReplaceOriginal => replace_original(&mut transaction, tool_id).await?,
+        ReviewDecision::AddShared => add_shared_tool(&mut transaction, tool_id, offer).await?,
+        ReviewDecision::ReplaceOriginal => {
+            replace_original(&mut transaction, tool_id, offer).await?
+        }
         ReviewDecision::KeepPrivate => ReviewResult::Saved,
     };
     if review_result == ReviewResult::Saved {
@@ -114,25 +121,21 @@ pub async fn review_tool(
 async fn add_shared_tool(
     database: &mut PgConnection,
     tool_id: CustomToolId,
+    offer: OfferedTool,
 ) -> sqlx::Result<ReviewResult> {
-    let own_name = sqlx::query_scalar!(
-        r#"SELECT name AS "name!" FROM custom_tools WHERE id = $1"#,
-        tool_id.0,
-    )
-    .fetch_one(&mut *database)
-    .await?;
-    let name = pick_free_shared_name(database, &own_name).await?;
+    let name = pick_free_shared_name(database, &offer.name).await?;
     let shared_tool_id = SharedToolId(Uuid::now_v7());
     sqlx::query!(
         r#"
         INSERT INTO shared_tools (id, name, description, inputs, example_values, code)
-        SELECT $1, $3, description, inputs, example_values, code
-        FROM custom_tools
-        WHERE id = $2
+        VALUES ($1, $2, $3, $4, $5, $6)
         "#,
         shared_tool_id.0,
-        tool_id.0,
         name,
+        offer.description,
+        offer.inputs as _,
+        offer.example_values as _,
+        offer.code,
     )
     .execute(&mut *database)
     .await?;
@@ -149,19 +152,20 @@ async fn add_shared_tool(
 async fn replace_original(
     database: &mut PgConnection,
     tool_id: CustomToolId,
+    offer: OfferedTool,
 ) -> sqlx::Result<ReviewResult> {
     let result = sqlx::query!(
         r#"
         UPDATE shared_tools
-        SET
-            description = custom_tools.description,
-            inputs = custom_tools.inputs,
-            example_values = custom_tools.example_values,
-            code = custom_tools.code
+        SET description = $2, inputs = $3, example_values = $4, code = $5
         FROM custom_tools
         WHERE custom_tools.id = $1 AND shared_tools.id = custom_tools.shared_tool_id
         "#,
         tool_id.0,
+        offer.description,
+        offer.inputs as _,
+        offer.example_values as _,
+        offer.code,
     )
     .execute(database)
     .await?;

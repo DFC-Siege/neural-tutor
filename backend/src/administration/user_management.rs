@@ -44,7 +44,11 @@ pub async fn replace_password(
 ) -> sqlx::Result<UserChange> {
     let mut transaction = database.begin().await?;
     let result = sqlx::query!(
-        "UPDATE users SET password_hash = $2 WHERE id = $1",
+        r#"
+        UPDATE users
+        SET password_hash = $2, content_key_by_password = NULL, password_is_temporary = true
+        WHERE id = $1
+        "#,
         user_id.0,
         password_hash.as_str(),
     )

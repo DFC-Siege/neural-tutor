@@ -1,23 +1,34 @@
 use serde::Serialize;
 use serde_json::Value;
-use sqlx::{PgPool, types::Json};
+use sqlx::PgPool;
 
-use super::custom_tool::{
-    BuilderChoice, CustomToolId, CustomToolState, ToolAvailability, ToolInput, UsableTool,
-    fill_inputs,
+use super::{
+    custom_tool::{
+        BuilderChoice, CustomToolId, CustomToolState, ToolAvailability, ToolInput, UsableTool,
+        fill_inputs,
+    },
+    tool_content::ToolContent,
 };
-use crate::accounts::user::UserId;
+use crate::{accounts::user::UserId, privacy::private::Private};
 
 #[derive(Serialize)]
 pub struct OwnTool {
     id: CustomToolId,
     purpose: String,
     lesson_count: i64,
-    is_shared: bool,
+    sharing: ToolSharing,
     can_be_restored: bool,
     failed_change: Option<String>,
     progress: Option<Value>,
     tool: ToolAvailability,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "snake_case")]
+enum ToolSharing {
+    Private,
+    Offered,
+    Shared,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -39,23 +50,21 @@ pub async fn find_own_tools(database: &PgPool, user_id: UserId) -> sqlx::Result<
     let rows = sqlx::query!(
         r#"
         SELECT
-            id AS "id: CustomToolId",
-            purpose,
+            custom_tools.id AS "id: CustomToolId",
+            custom_tools.purpose AS "purpose: Private<String>",
             state AS "state: CustomToolState",
             version,
-            coalesce(name, '') AS "name!",
-            coalesce(code, '') AS "code!",
-            inputs AS "inputs: Json<Vec<ToolInput>>",
-            example_values AS "example_values: Json<Vec<String>>",
-            change_request,
-            progress,
+            custom_tools.name AS "name: Private<String>",
+            custom_tools.code AS "code: Private<String>",
+            custom_tools.inputs AS "inputs: Private<Vec<ToolInput>>",
+            custom_tools.example_values AS "example_values: Private<Vec<String>>",
+            change_request AS "change_request: Private<String>",
+            progress AS "progress: Private<Value>",
             previous_content IS NOT NULL AS "can_be_restored!",
+            shared_tools.code AS "shared_code?",
             EXISTS (
-                SELECT FROM shared_tools
-                WHERE
-                    shared_tools.id = custom_tools.shared_tool_id
-                    AND shared_tools.code = custom_tools.code
-            ) AS "is_shared!",
+                SELECT FROM offered_tools WHERE tool_id = custom_tools.id
+            ) AS "is_offered!",
             (
                 SELECT count(DISTINCT inquiry_id) FROM custom_tool_uses
                 WHERE tool_id = custom_tools.id
@@ -65,8 +74,9 @@ pub async fn find_own_tools(database: &PgPool, user_id: UserId) -> sqlx::Result<
                 WHERE user_id = $1 AND language_model_purposes.purpose = 'tool_building'
             ) AS "has_builder!"
         FROM custom_tools
+        LEFT JOIN shared_tools ON shared_tools.id = custom_tools.shared_tool_id
         WHERE user_id = $1
-        ORDER BY created_at DESC
+        ORDER BY custom_tools.created_at DESC
         "#,
         user_id.0,
     )
@@ -79,22 +89,29 @@ pub async fn find_own_tools(database: &PgPool, user_id: UserId) -> sqlx::Result<
                 true => BuilderChoice::Chosen,
                 false => BuilderChoice::Missing,
             };
+            let code = row.code.map(String::from).unwrap_or_default();
+            let sharing = match (row.is_offered, row.shared_code) {
+                (true, _) => ToolSharing::Offered,
+                (false, Some(shared_code)) if shared_code == code => ToolSharing::Shared,
+                _ => ToolSharing::Private,
+            };
             let usable_tool = UsableTool {
                 version: row.version,
-                name: row.name,
-                code: row.code,
+                name: row.name.map(String::from).unwrap_or_default(),
+                code,
                 inputs: fill_inputs(row.inputs.0, row.example_values.0),
             };
             OwnTool {
                 id: row.id,
-                purpose: row.purpose,
+                purpose: row.purpose.0,
                 lesson_count: row.lesson_count,
-                is_shared: row.is_shared,
+                sharing,
                 can_be_restored: row.can_be_restored,
                 failed_change: row
                     .change_request
-                    .filter(|_| row.state != CustomToolState::Changing),
-                progress: row.progress,
+                    .filter(|_| row.state != CustomToolState::Changing)
+                    .map(String::from),
+                progress: row.progress.map(Value::from),
                 tool: ToolAvailability::describe(row.state, builder, usable_tool),
             }
         })
@@ -121,7 +138,7 @@ pub async fn request_change(
         "#,
         user_id.0,
         tool_id.0,
-        change_request,
+        Private(change_request) as _,
     )
     .execute(database)
     .await?;
@@ -153,32 +170,47 @@ pub async fn restore_previous_content(
     tool_id: CustomToolId,
 ) -> sqlx::Result<ToolChange> {
     let mut transaction = database.begin().await?;
-    let result = sqlx::query!(
+    let previous_content = sqlx::query_scalar!(
         r#"
-        UPDATE custom_tools
-        SET
-            name = previous_content ->> 'name',
-            description = previous_content ->> 'description',
-            code = previous_content ->> 'code',
-            example_values = previous_content -> 'example_values',
-            previous_content = NULL,
-            change_request = NULL,
-            state = 'built',
-            version = version + 1
+        SELECT previous_content AS "previous_content!: Private<ToolContent>"
+        FROM custom_tools
         WHERE
             user_id = $1
             AND id = $2
             AND state IN ('built', 'repaired')
             AND previous_content IS NOT NULL
+        FOR UPDATE
         "#,
         user_id.0,
         tool_id.0,
     )
+    .fetch_optional(&mut *transaction)
+    .await?;
+    let Some(Private(content)) = previous_content else {
+        return Ok(ToolChange::NotPossible);
+    };
+    sqlx::query!(
+        r#"
+        UPDATE custom_tools
+        SET
+            name = $2,
+            description = $3,
+            code = $4,
+            example_values = $5,
+            previous_content = NULL,
+            change_request = NULL,
+            state = 'built',
+            version = version + 1
+        WHERE id = $1
+        "#,
+        tool_id.0,
+        Private(content.name) as _,
+        Private(content.description) as _,
+        Private(content.code) as _,
+        Private(content.example_values) as _,
+    )
     .execute(&mut *transaction)
     .await?;
-    if result.rows_affected() == 0 {
-        return Ok(ToolChange::NotPossible);
-    }
     sqlx::query!(
         "UPDATE custom_tool_uses SET has_failed = false WHERE user_id = $1 AND tool_id = $2",
         user_id.0,

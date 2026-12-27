@@ -9,9 +9,10 @@ use super::{
     correction::save_correction,
     mistake::{Mistake, correct_mistakes},
     review_outcome::{ReviewOutcome, record_failed_attempt, save_outcome},
-    unreviewed_lesson::{UnreviewedLesson, find_unreviewed_lesson},
+    unreviewed_lesson::{UnreviewedLesson, find_source_quotes, find_unreviewed_lesson},
 };
 use crate::{
+    accounts::user::UserId,
     language_models::{
         language_model::LanguageModel,
         model_purpose::{ModelPurpose, pause_purpose},
@@ -66,15 +67,29 @@ pub async fn review_lessons_continuously(state: ApplicationState) {
 }
 
 pub async fn review_next_lesson(state: &ApplicationState) -> ApplicationResult<ReviewProgress> {
+    let mut progress = ReviewProgress::NothingToReview;
+    for key in state.unlocked_content.list_keys() {
+        let review = review_next_lesson_of_user(state, key.owner);
+        if key.while_unlocked(review).await? == ReviewProgress::LessonReviewed {
+            progress = ReviewProgress::LessonReviewed;
+        }
+    }
+    Ok(progress)
+}
+
+async fn review_next_lesson_of_user(
+    state: &ApplicationState,
+    user_id: UserId,
+) -> ApplicationResult<ReviewProgress> {
     let database = &state.database;
-    let Some(lesson) = find_unreviewed_lesson(database).await? else {
+    let Some(lesson) = find_unreviewed_lesson(database, user_id).await? else {
         return Ok(ReviewProgress::NothingToReview);
     };
     record_failed_attempt(database, &lesson).await?;
     match review_lesson(state, &lesson).await {
         Ok(outcome) => info!(?outcome, "reviewed a lesson"),
         Err(error) => {
-            warn!(%error, "could not review a lesson");
+            warn!(error = %error.describe_for_log(), "could not review a lesson");
             pause_purpose(database, lesson.user_id, ModelPurpose::LessonReview).await?;
         }
     }
@@ -106,13 +121,14 @@ async fn find_mistakes(
     let language_model = LanguageModel::for_purpose(state, lesson.user_id, purpose)
         .await?
         .ok_or(ApplicationError::LanguageModelNotConnected)?;
+    let source_quotes = find_source_quotes(&state.database, lesson.inquiry_id).await?;
     let prompt = LanguageModelPrompt {
         instructions: REVIEW_INSTRUCTIONS.to_owned(),
         message: format!(
             "Subject: {}\nQuestion: {}\n\nQuotes from the sources:\n{}\n\nLesson:\n{}",
             lesson.subject_title,
             lesson.question,
-            lesson.source_quotes.join("\n"),
+            source_quotes.join("\n"),
             lesson.explanation,
         ),
         images: find_question_images(&state.database, lesson.user_id, &[lesson.inquiry_id]).await?,

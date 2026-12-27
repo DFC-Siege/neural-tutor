@@ -1,5 +1,5 @@
 use serde::Serialize;
-use sqlx::{PgPool, types::Json};
+use sqlx::PgPool;
 
 use super::{
     mistake::Mistake,
@@ -13,6 +13,7 @@ use crate::{
         inquiry::{InquiryId, replace_explanation},
         plan::chapter::ChapterId,
     },
+    privacy::private::Private,
 };
 
 #[derive(Serialize)]
@@ -22,7 +23,7 @@ pub struct LessonCorrection {
     subject_id: SubjectId,
     subject_title: String,
     question: String,
-    corrected_mistakes: Json<Vec<Mistake>>,
+    corrected_mistakes: Private<Vec<Mistake>>,
     is_seen: bool,
 }
 
@@ -45,7 +46,7 @@ pub async fn save_correction(
         SELECT id, user_id, explanation, $2 FROM inquiries WHERE id = $1
         "#,
         lesson.inquiry_id.0,
-        Json(corrected_mistakes) as _,
+        Private(corrected_mistakes) as _,
     )
     .execute(&mut *transaction)
     .await?;
@@ -64,9 +65,9 @@ pub async fn find_corrections(
             inquiries.id AS "inquiry_id: InquiryId",
             inquiries.chapter_id AS "chapter_id: ChapterId",
             subjects.id AS "subject_id: SubjectId",
-            subjects.title AS subject_title,
-            inquiries.question,
-            lesson_corrections.corrections AS "corrected_mistakes: Json<Vec<Mistake>>",
+            subjects.title AS "subject_title: Private<String>",
+            inquiries.question AS "question: Private<String>",
+            lesson_corrections.corrections AS "corrected_mistakes: Private<Vec<Mistake>>",
             lesson_corrections.is_seen
         FROM lesson_corrections
         JOIN inquiries ON inquiries.id = lesson_corrections.inquiry_id
@@ -105,7 +106,7 @@ pub async fn undo_correction(
         r#"
         DELETE FROM lesson_corrections
         WHERE user_id = $1 AND inquiry_id = $2
-        RETURNING previous_explanation
+        RETURNING previous_explanation AS "previous_explanation: Private<String>"
         "#,
         user_id.0,
         inquiry_id.0,
@@ -115,7 +116,7 @@ pub async fn undo_correction(
     let Some(previous_explanation) = previous_explanation else {
         return Ok(UndoOutcome::NotFound);
     };
-    replace_explanation(&mut transaction, inquiry_id, &previous_explanation).await?;
+    replace_explanation(&mut transaction, inquiry_id, &previous_explanation.0).await?;
     transaction.commit().await?;
     Ok(UndoOutcome::Undone)
 }

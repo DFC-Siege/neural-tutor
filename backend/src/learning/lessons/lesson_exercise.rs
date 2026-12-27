@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
-use sqlx::{PgConnection, PgPool, types::Json};
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::{
@@ -14,6 +14,7 @@ use crate::{
     },
     knowledge_graph::subject::SubjectId,
     learning::inquiry::InquiryId,
+    privacy::private::Private,
     server::{
         application_error::{ApplicationError, ApplicationResult},
         application_state::ApplicationState,
@@ -30,7 +31,7 @@ pub struct LessonExerciseId(pub Uuid);
 pub struct LessonExercise {
     id: LessonExerciseId,
     exercise: ExerciseForLearner,
-    latest_attempt: Option<Json<ExerciseAttempt>>,
+    latest_attempt: Option<Private<ExerciseAttempt>>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -54,7 +55,7 @@ pub async fn insert_exercises(
             Uuid::now_v7(),
             user_id.0,
             inquiry_id.0,
-            Json(exercise) as _,
+            Private(exercise) as _,
         )
         .execute(&mut *database)
         .await?;
@@ -72,8 +73,8 @@ pub async fn find_exercises_of_subject(
         SELECT
             lesson_exercises.id AS "id: LessonExerciseId",
             lesson_exercises.inquiry_id AS "inquiry_id: InquiryId",
-            lesson_exercises.exercise AS "exercise: Json<Exercise>",
-            lesson_exercises.latest_attempt AS "latest_attempt: Json<ExerciseAttempt>"
+            lesson_exercises.exercise AS "exercise: Private<Exercise>",
+            lesson_exercises.latest_attempt AS "latest_attempt: Private<ExerciseAttempt>"
         FROM lesson_exercises
         JOIN inquiries ON inquiries.id = lesson_exercises.inquiry_id
         WHERE inquiries.user_id = $1 AND inquiries.subject_id = $2
@@ -104,7 +105,7 @@ pub async fn attempt_exercise(
 ) -> ApplicationResult<Grade> {
     let exercise = sqlx::query_scalar!(
         r#"
-        SELECT exercise AS "exercise: Json<Exercise>"
+        SELECT exercise AS "exercise: Private<Exercise>"
         FROM lesson_exercises
         WHERE user_id = $1 AND id = $2
         "#,
@@ -129,7 +130,7 @@ pub async fn attempt_exercise(
         "UPDATE lesson_exercises SET latest_attempt = $3 WHERE user_id = $1 AND id = $2",
         user_id.0,
         exercise_id.0,
-        Json(attempt) as _,
+        Private(attempt) as _,
     )
     .execute(&state.database)
     .await?;

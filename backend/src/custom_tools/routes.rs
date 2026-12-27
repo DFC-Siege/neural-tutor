@@ -2,13 +2,14 @@ use axum::{
     Json, Router,
     extract::{Path, State},
     http::StatusCode,
-    routing::{delete, get, post},
+    routing::{delete, get, post, put},
 };
 use serde::{Deserialize, Serialize};
 
 use super::{
     crash::{Crash, CustomToolUseId, record_crash},
     custom_tool::{CustomToolId, request_tool},
+    offered_tool::{offer_tool, withdraw_tool},
     own_tool::{
         OwnTool, ToolChange, cancel_change, find_own_tools, remove_tool, request_change,
         restore_previous_content,
@@ -67,6 +68,10 @@ pub fn custom_tool_routes() -> Router<ApplicationState> {
             post(change_tool).delete(stop_change),
         )
         .route("/custom-tools/{tool_id}/restoration", post(restore_tool))
+        .route(
+            "/custom-tools/{tool_id}/offer",
+            put(offer_own_tool).delete(withdraw_own_tool),
+        )
         .route("/custom-tool-uses/{use_id}/crashes", post(report_crash))
         .route("/shared-tools/{shared_tool_id}/copies", post(add_tool))
 }
@@ -156,6 +161,26 @@ async fn restore_tool(
         ToolChange::Changed => Ok(StatusCode::NO_CONTENT),
         ToolChange::NotPossible => Err(ApplicationError::NotFound),
     }
+}
+
+async fn offer_own_tool(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+    Path(tool_id): Path<CustomToolId>,
+) -> ApplicationResult<StatusCode> {
+    match offer_tool(&state.database, authenticated_user.user_id, tool_id).await? {
+        ToolChange::Changed => Ok(StatusCode::NO_CONTENT),
+        ToolChange::NotPossible => Err(ApplicationError::NotFound),
+    }
+}
+
+async fn withdraw_own_tool(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+    Path(tool_id): Path<CustomToolId>,
+) -> ApplicationResult<StatusCode> {
+    withdraw_tool(&state.database, authenticated_user.user_id, tool_id).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 async fn add_tool(

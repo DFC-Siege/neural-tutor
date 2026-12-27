@@ -15,7 +15,7 @@ use crate::{
     },
 };
 
-const MAXIMUM_PASSAGES: i64 = 6;
+const MAXIMUM_PASSAGES: usize = 6;
 
 #[derive(Serialize)]
 pub struct ReferenceTest {
@@ -37,7 +37,7 @@ pub async fn gather_example_questions(
         source_ids = find_sources_on_the_web(state, user_id, subject, SourcePurpose::PracticeTest)
             .await
             .unwrap_or_else(|error| {
-                warn!(%error, "continuing without published tests");
+                warn!(error = %error.describe_for_log(), "continuing without published tests");
                 Vec::new()
             });
     }

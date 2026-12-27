@@ -17,6 +17,12 @@ pub enum ApplicationError {
     NotLoggedIn,
     #[error("The email or password is incorrect")]
     IncorrectCredentials,
+    #[error("The recovery code does not belong to this email")]
+    IncorrectRecoveryCode,
+    #[error("Your password was reset. Enter your recovery code to open your lessons")]
+    ContentLocked,
+    #[error("Choose your own password first")]
+    PasswordIsTemporary,
     #[error("An account with this email already exists")]
     EmailAlreadyRegistered,
     #[error("New accounts can only be created by an administrator")]
@@ -36,9 +42,22 @@ pub enum ApplicationError {
 }
 
 impl ApplicationError {
+    pub fn describe_for_log(&self) -> String {
+        match self {
+            Self::LanguageModelFailed(message) => {
+                message.split(": ").next().unwrap_or_default().to_owned()
+            }
+            Self::Database(error) => format!("{error:?}"),
+            Self::Unexpected(error) => format!("{error:?}"),
+            _ => self.to_string(),
+        }
+    }
+
     fn status_code(&self) -> StatusCode {
         match self {
-            Self::InvalidInput(_) => StatusCode::UNPROCESSABLE_ENTITY,
+            Self::InvalidInput(_) | Self::IncorrectRecoveryCode => StatusCode::UNPROCESSABLE_ENTITY,
+            Self::ContentLocked => StatusCode::LOCKED,
+            Self::PasswordIsTemporary => StatusCode::PRECONDITION_REQUIRED,
             Self::NotLoggedIn | Self::IncorrectCredentials => StatusCode::UNAUTHORIZED,
             Self::EmailAlreadyRegistered | Self::LanguageModelNotConnected => StatusCode::CONFLICT,
             Self::RegistrationClosed => StatusCode::FORBIDDEN,
@@ -53,7 +72,7 @@ impl IntoResponse for ApplicationError {
     fn into_response(self) -> Response {
         let status_code = self.status_code();
         if status_code.is_server_error() {
-            error!(error = ?self, "request failed");
+            error!(error = %self.describe_for_log(), "request failed");
         }
         (status_code, Json(json!({ "message": self.to_string() }))).into_response()
     }
