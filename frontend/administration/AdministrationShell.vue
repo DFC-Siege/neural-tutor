@@ -8,6 +8,7 @@ import { loadCurrentAdministrator, logIn, logOut, type Administrator } from './a
 import AdministratorSection from './AdministratorSection.vue'
 import CredentialsForm from './CredentialsForm.vue'
 import RegistrationSection from './RegistrationSection.vue'
+import ToolSection from './ToolSection.vue'
 import UserSection from './UserSection.vue'
 
 type Session =
@@ -58,6 +59,7 @@ function endSession() {
     <ActionFeedback :state="state" running-message="One moment…" />
     <RegistrationSection />
     <UserSection />
+    <ToolSection />
     <AdministratorSection :current-administrator="session.administrator" />
   </main>
   <main v-else class="form-page grid gap-4">

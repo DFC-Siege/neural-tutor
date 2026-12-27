@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE custom_tools\n        SET state = CASE state\n            WHEN 'crashed' THEN 'repaired'::custom_tool_state\n            WHEN 'changing' THEN 'built'::custom_tool_state\n            ELSE 'broken'::custom_tool_state\n        END\n        WHERE state IN ('requested', 'crashed', 'changing') AND attempt_count >= $1\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7f5edf9179d12c133ece8d969359a2f40e326cec88f241f980f950366b202187"
+}

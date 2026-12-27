@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { accountState, loadAccount, showLoginPage } from '../accounts/account'
 import AccountPage from '../accounts/AccountPage.vue'
 import BookmarksPage from '../annotations/bookmarks/BookmarksPage.vue'
+import ToolsPage from '../custom_tools/ToolsPage.vue'
 import HomePage from '../overview/HomePage.vue'
 import SubjectPage from '../learning/SubjectPage.vue'
 import { onUnauthorizedResponse } from '../server/request'
@@ -20,6 +21,7 @@ export const router = createRouter({
       props: true,
     },
     { path: '/bookmarks', name: 'bookmarks', component: BookmarksPage },
+    { path: '/tools', name: 'tools', component: ToolsPage },
     { path: '/settings', name: 'settings', component: SettingsPage },
     { path: '/:unknownPath(.*)', redirect: { name: 'home' } },
   ],

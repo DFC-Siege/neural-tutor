@@ -6,9 +6,14 @@ use uuid::Uuid;
 use super::lesson::Lesson;
 use crate::{
     accounts::user::UserId,
-    custom_tools::custom_tool::{
-        CustomToolId, CustomToolState, CustomToolUseId, ToolInput, UsableRevision, find_catalog,
-        request_tool,
+    custom_tools::{
+        catalog::{CatalogSource, find_catalog},
+        crash::CustomToolUseId,
+        custom_tool::{
+            BuilderChoice, CustomToolId, CustomToolState, ToolAvailability, ToolInput, UsableTool,
+            fill_inputs, request_tool,
+        },
+        shared_tool::copy_shared_tool,
     },
     knowledge_graph::subject::SubjectId,
     learning::inquiry::InquiryId,
@@ -51,29 +56,10 @@ struct NewToolUse<'a> {
 pub struct CustomToolUse {
     id: CustomToolUseId,
     inquiry_id: InquiryId,
+    tool_id: CustomToolId,
+    can_be_restored: bool,
     task: String,
     tool: ToolAvailability,
-}
-
-#[derive(Serialize)]
-#[serde(tag = "status", rename_all = "snake_case")]
-enum ToolAvailability {
-    WaitingForModel,
-    Requested,
-    Usable {
-        revision: UsableRevision,
-        name: String,
-        code: String,
-        inputs: Vec<FilledInput>,
-    },
-    Crashed,
-    Broken,
-}
-
-#[derive(Serialize)]
-struct FilledInput {
-    name: String,
-    value: String,
 }
 
 pub async fn insert_custom_tools(
@@ -83,22 +69,27 @@ pub async fn insert_custom_tools(
     lesson: &Lesson,
 ) -> sqlx::Result<()> {
     let catalog = find_catalog(&mut *database, user_id).await?;
-    let reused_tools = lesson
-        .reused_custom_tools
-        .iter()
-        .filter_map(|draft| {
-            let tool = catalog.iter().find(|tool| {
-                tool.name == draft.tool_name && tool.inputs.len() == draft.input_values.len()
-            })?;
-            Some(NewToolUse {
-                tool_id: tool.id,
+    let reused_tools = lesson.reused_custom_tools.iter().filter_map(|draft| {
+        let tool = catalog.iter().find(|tool| {
+            tool.name == draft.tool_name && tool.inputs.len() == draft.input_values.len()
+        })?;
+        Some((tool.source, draft))
+    });
+    for (source, draft) in reused_tools.take(MAXIMUM_REUSED_TOOLS) {
+        let own_tool_id = match source {
+            CatalogSource::Own(tool_id) => Some(tool_id),
+            CatalogSource::Shared(shared_tool_id) => {
+                copy_shared_tool(database, user_id, shared_tool_id).await?
+            }
+        };
+        if let Some(tool_id) = own_tool_id {
+            let tool_use = NewToolUse {
+                tool_id,
                 task: &draft.task,
                 input_values: draft.input_values.iter().map(String::as_str).collect(),
-            })
-        })
-        .take(MAXIMUM_REUSED_TOOLS);
-    for tool_use in reused_tools {
-        insert_use(database, user_id, inquiry_id, tool_use).await?;
+            };
+            insert_use(database, user_id, inquiry_id, tool_use).await?;
+        }
     }
     for draft in lesson.new_custom_tools.iter().take(MAXIMUM_NEW_TOOLS) {
         let inputs: Vec<_> = draft
@@ -158,7 +149,10 @@ pub async fn find_custom_tools_of_subject(
         SELECT
             custom_tool_uses.id AS "id: CustomToolUseId",
             custom_tool_uses.inquiry_id AS "inquiry_id: InquiryId",
+            custom_tool_uses.tool_id AS "tool_id: CustomToolId",
             custom_tool_uses.has_failed,
+            custom_tools.version,
+            custom_tools.previous_content IS NOT NULL AS "can_be_restored!",
             EXISTS (
                 SELECT FROM language_model_purposes
                 WHERE
@@ -185,8 +179,12 @@ pub async fn find_custom_tools_of_subject(
     Ok(rows
         .into_iter()
         .map(|row| {
-            let usable = |revision| ToolAvailability::Usable {
-                revision,
+            let builder = match row.has_builder {
+                true => BuilderChoice::Chosen,
+                false => BuilderChoice::Missing,
+            };
+            let usable_tool = UsableTool {
+                version: row.version,
                 name: row.name,
                 code: row.code,
                 inputs: fill_inputs(row.inputs.0, row.input_values.0),
@@ -194,27 +192,14 @@ pub async fn find_custom_tools_of_subject(
             CustomToolUse {
                 id: row.id,
                 inquiry_id: row.inquiry_id,
+                tool_id: row.tool_id,
+                can_be_restored: row.can_be_restored,
                 task: row.task,
-                tool: match row.state {
-                    _ if row.has_failed => ToolAvailability::Broken,
-                    CustomToolState::Requested | CustomToolState::Crashed if !row.has_builder => {
-                        ToolAvailability::WaitingForModel
-                    }
-                    CustomToolState::Requested => ToolAvailability::Requested,
-                    CustomToolState::Built => usable(UsableRevision::Built),
-                    CustomToolState::Crashed => ToolAvailability::Crashed,
-                    CustomToolState::Repaired => usable(UsableRevision::Repaired),
-                    CustomToolState::Broken => ToolAvailability::Broken,
+                tool: match row.has_failed {
+                    true => ToolAvailability::Broken,
+                    false => ToolAvailability::describe(row.state, builder, usable_tool),
                 },
             }
         })
         .collect())
-}
-
-fn fill_inputs(inputs: Vec<ToolInput>, values: Vec<String>) -> Vec<FilledInput> {
-    inputs
-        .into_iter()
-        .zip(values)
-        .map(|(ToolInput { name, .. }, value)| FilledInput { name, value })
-        .collect()
 }

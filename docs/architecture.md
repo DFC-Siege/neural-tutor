@@ -55,6 +55,8 @@ The tools (graphs, matrices, formulas, chemical equations) calculate in the brow
 
 When the learner chose a model for it, a lesson can also ask for a tool that does not exist yet. A background task lets that model program it, and only sees what the tool is for, not the values of the lesson. The code runs in a sandboxed frame without access to the page, the account or web requests. A tool that stops with an error is repaired once, and after that only stops in the lesson where it fails. Later lessons of the same learner can use the tool again.
 
+Every learner has their own list of tools, and can ask for changes, undo the last one or remove a tool. An administrator reviews every new version and can share it. A shared tool is copied to the list of each learner whose lesson uses it, so changes by one learner or a newer shared version never alter the lessons of others.
+
 After a new lesson, a model that searches the web looks for videos on YouTube. The application reads the title, description and length of each one from YouTube, which also shows whether it still exists. The model then keeps at most two that explain this very lesson, and often none.
 
 Exercises appear below the explanation. The server checks most answers itself, and the language model grades the open ones. Quizzes work the same way.

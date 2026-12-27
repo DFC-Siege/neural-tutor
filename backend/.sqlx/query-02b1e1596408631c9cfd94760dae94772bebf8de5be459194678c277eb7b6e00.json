@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE custom_tools\n        SET state = 'changing', change_request = $3, attempt_count = 0\n        FROM language_model_purposes\n        WHERE\n            custom_tools.user_id = $1\n            AND custom_tools.id = $2\n            AND state IN ('built', 'repaired')\n            AND language_model_purposes.user_id = $1\n            AND language_model_purposes.purpose = 'tool_building'\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "02b1e1596408631c9cfd94760dae94772bebf8de5be459194678c277eb7b6e00"
+}

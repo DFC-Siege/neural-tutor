@@ -10,6 +10,7 @@ mod lesson_exercises;
 mod lesson_review;
 mod mcp;
 mod media;
+mod own_tools;
 mod practice;
 mod privacy;
 mod search;

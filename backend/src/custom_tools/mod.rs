@@ -1,5 +1,11 @@
 pub mod builder;
+pub mod catalog;
+pub mod crash;
 pub mod custom_tool;
 pub mod lesson_instructions;
+pub mod own_tool;
 pub mod routes;
+pub mod shared_tool;
+pub mod tool_name;
+pub mod tool_review;
 pub mod unfinished_tool;

@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            id AS \"id: SharedToolId\",\n            name,\n            description,\n            inputs AS \"inputs: Json<Vec<ToolInput>>\"\n        FROM shared_tools\n        WHERE\n            NOT EXISTS (\n                SELECT FROM custom_tools\n                WHERE\n                    user_id = $1\n                    AND (shared_tool_id = shared_tools.id OR custom_tools.name = shared_tools.name)\n            )\n            AND NOT EXISTS (\n                SELECT FROM dismissed_shared_tools\n                WHERE user_id = $1 AND shared_tool_id = shared_tools.id\n            )\n        ORDER BY created_at DESC\n        LIMIT $2\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: SharedToolId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "shared_tools",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shared_tools",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shared_tools",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "inputs: Json<Vec<ToolInput>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "shared_tools",
+            "name": "inputs"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "9d9620c1c33b63c3b3bb8e1a99b704f590a382ccc46e7ee96d68b10babcfcab3"
+}

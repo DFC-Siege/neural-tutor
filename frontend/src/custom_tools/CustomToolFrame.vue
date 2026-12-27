@@ -4,7 +4,10 @@ import type { UsableTool } from './custom_tool'
 import { createFrameDocument, parseFrameMessage, readTheme } from './tool_frame'
 import { forgetStart, hasUnfinishedStart, rememberStart } from './unfinished_start'
 
-const props = defineProps<{ useId: string; tool: UsableTool }>()
+const props = defineProps<{
+  startId: string
+  tool: Pick<UsableTool, 'name' | 'code' | 'inputs'>
+}>()
 const emit = defineEmits<{ crash: [message: string] }>()
 
 const startLimitInMilliseconds = 10_000
@@ -12,7 +15,7 @@ const startLimitInMilliseconds = 10_000
 const frame = useTemplateRef('frame')
 const frameDocument = ref<string>()
 const height = ref(0)
-const startId = `${props.useId}:${props.tool.revision}`
+const { startId } = props
 let startTimer: number | undefined
 
 const visibilityObserver = new IntersectionObserver((entries) => {

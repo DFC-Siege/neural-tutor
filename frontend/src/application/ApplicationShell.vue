@@ -8,6 +8,7 @@ const isLoggedIn = computed(() => accountState.value.status === 'logged_in')
 const destinations = [
   { name: 'home', label: 'Subjects' },
   { name: 'bookmarks', label: 'Bookmarks' },
+  { name: 'tools', label: 'Tools' },
 ]
 </script>
 

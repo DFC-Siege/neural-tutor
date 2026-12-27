@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE custom_tools\n        SET\n            name = previous_content ->> 'name',\n            description = previous_content ->> 'description',\n            code = previous_content ->> 'code',\n            example_values = previous_content -> 'example_values',\n            previous_content = NULL,\n            change_request = NULL,\n            state = 'built',\n            version = version + 1\n        WHERE\n            user_id = $1\n            AND id = $2\n            AND state IN ('built', 'repaired')\n            AND previous_content IS NOT NULL\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0ffa1d8e29c433f0e0e15d1ae7501a406ad0e6ad35faa5b0c225e95e8676d4be"
+}

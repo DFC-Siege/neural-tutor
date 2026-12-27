@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE custom_tools\n        SET state = 'built', change_request = NULL, version = version + 1\n        WHERE user_id = $1 AND id = $2 AND state = 'changing'\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1de4b99fa53035fed5c830557bccf0b4f6be2b4cbdb98c7e6f8ca64383691937"
+}

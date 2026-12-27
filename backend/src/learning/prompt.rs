@@ -1,7 +1,7 @@
 use super::{inquiry::Inquiry, plan::plan_position::PlanPosition, question::Question};
 use crate::{
     custom_tools::{
-        custom_tool::CatalogTool,
+        catalog::CatalogTool,
         lesson_instructions::{describe_catalog, describe_custom_tool_instructions},
     },
     exercises::exercise_draft::EXERCISE_INSTRUCTIONS,

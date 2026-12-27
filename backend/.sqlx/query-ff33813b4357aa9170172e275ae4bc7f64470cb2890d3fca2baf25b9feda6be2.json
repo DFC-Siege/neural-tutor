@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM dismissed_shared_tools WHERE user_id = $1 AND shared_tool_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ff33813b4357aa9170172e275ae4bc7f64470cb2890d3fca2baf25b9feda6be2"
+}

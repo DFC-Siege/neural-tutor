@@ -47,6 +47,7 @@ pub fn build_administration_router(state: ApplicationState) -> Router {
     let api = Router::new()
         .merge(administration::routes::administration_routes())
         .merge(administration::session_routes::administrator_session_routes())
+        .merge(administration::tool_routes::tool_administration_routes())
         .fallback(async || ApplicationError::NotFound);
 
     let frontend = serve_frontend(&state.configuration.administration_frontend_directory);

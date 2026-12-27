@@ -15,7 +15,7 @@ fn credentials(email: &str) -> Value {
     json!({ "email": email, "password": "a long password" })
 }
 
-async fn log_in_administrator(database: &PgPool) -> TestClient {
+pub async fn log_in_administrator(database: &PgPool) -> TestClient {
     let email = EmailAddress::parse("admin@example.com").unwrap();
     let password = Password::parse("a long password".to_owned()).unwrap();
     let password_hash = hash_password(password).await.unwrap();

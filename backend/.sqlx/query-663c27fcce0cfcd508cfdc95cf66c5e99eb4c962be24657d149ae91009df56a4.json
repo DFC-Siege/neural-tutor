@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE custom_tool_uses SET has_failed = false WHERE tool_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "663c27fcce0cfcd508cfdc95cf66c5e99eb4c962be24657d149ae91009df56a4"
+}

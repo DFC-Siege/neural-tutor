@@ -11,7 +11,7 @@ use super::{
 };
 use crate::{
     accounts::user::UserId,
-    custom_tools::custom_tool::find_catalog,
+    custom_tools::catalog::find_catalog,
     knowledge_graph::{
         category::find_category_paths,
         subject::{
@@ -222,7 +222,7 @@ async fn prepare_lesson(
         known_category_paths: &known_category_paths,
         known_cards: &known_cards,
         passages: &passages,
-        custom_tools: &find_catalog(database, user_id).await?,
+        custom_tools: &find_catalog(&mut *database.acquire().await?, user_id).await?,
         tool_builder: find_connection_id_for(database, user_id, ModelPurpose::ToolBuilding).await?,
     });
     let lesson = language_model.request_answer(prompt).await?;

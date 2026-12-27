@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT id AS \"id: CustomToolId\"\n        FROM custom_tools\n        WHERE user_id = $1 AND shared_tool_id = $2\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: CustomToolId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "0e7ddb7be0a57af04e4d1cb7a4b5cff1ceb9ad842eb40341795faa3784f91c25"
+}

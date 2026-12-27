@@ -1,0 +1,70 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { useServerAction } from '../server/server_action'
+import ActionFeedback from '../user_interface/ActionFeedback.vue'
+import { addSharedTool, isBeingMade, loadToolOverview, type ToolOverview } from './custom_tool'
+import OwnToolItem from './OwnToolItem.vue'
+import { useProgressCheck } from './progress_check'
+import SharedToolItem from './SharedToolItem.vue'
+
+const { state, runAction } = useServerAction()
+const overview = ref<ToolOverview>()
+const addableTools = computed(
+  () =>
+    overview.value?.shared_tools.filter(({ id }) => overview.value?.addable_ids.includes(id)) ?? [],
+)
+
+onMounted(() => runAction(reloadTools))
+useProgressCheck(() => overview.value?.own_tools.some(isBeingMade) ?? false, reloadTools)
+
+async function reloadTools() {
+  overview.value = await loadToolOverview()
+}
+
+function add(sharedToolId: string) {
+  return runAction(async () => {
+    await addSharedTool(sharedToolId)
+    await reloadTools()
+  })
+}
+</script>
+
+<template>
+  <main>
+    <div class="page grid gap-10">
+      <h1 class="page-title">Tools</h1>
+      <ActionFeedback :state="state" running-message="One moment…" />
+      <template v-if="overview">
+        <section class="grid gap-4">
+          <h2 class="section-title">Your tools</h2>
+          <p class="text-muted">
+            Ask for a tool in any lesson. An administrator can see the tools made for you, but not
+            your lessons, and can share them with everyone.
+          </p>
+          <ul v-if="overview.own_tools.length > 0" class="grid gap-3">
+            <OwnToolItem
+              v-for="ownTool in overview.own_tools"
+              :key="ownTool.id"
+              :own-tool="ownTool"
+              :reload-tools="reloadTools"
+            />
+          </ul>
+          <p v-else>You have no tools yet.</p>
+        </section>
+        <section v-if="addableTools.length > 0" class="grid gap-4">
+          <h2 class="section-title">Shared tools</h2>
+          <p class="text-muted">
+            Lessons add these to your tools when they use them, unless you removed them before.
+          </p>
+          <ul class="grid gap-3">
+            <SharedToolItem v-for="tool in addableTools" :key="tool.id" :tool="tool">
+              <button type="button" class="button justify-self-start" @click="add(tool.id)">
+                Add to my tools
+              </button>
+            </SharedToolItem>
+          </ul>
+        </section>
+      </template>
+    </div>
+  </main>
+</template>

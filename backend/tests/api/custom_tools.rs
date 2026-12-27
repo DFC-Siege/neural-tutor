@@ -8,14 +8,14 @@ use crate::support::{
     test_client::TestClient,
 };
 
-struct Learner {
-    client: TestClient,
-    language_model: FakeLanguageModel,
+pub struct Learner {
+    pub client: TestClient,
+    pub language_model: FakeLanguageModel,
     connection_id: String,
-    tools_path: String,
+    pub tools_path: String,
 }
 
-fn lesson_with_new_tool() -> Value {
+pub fn lesson_with_new_tool() -> Value {
     let mut lesson = entropy_lesson();
     lesson["new_custom_tools"] = json!([{
         "purpose": "Show particles spreading in a box.",
@@ -25,8 +25,13 @@ fn lesson_with_new_tool() -> Value {
     lesson
 }
 
-fn built_tool(code: &str) -> Value {
-    json!({ "name": "Particle box", "description": "Shows spreading.", "code": code })
+pub fn built_tool(code: &str) -> Value {
+    json!({
+        "name": "Particle box",
+        "description": "Shows spreading.",
+        "code": code,
+        "example_values": ["12"],
+    })
 }
 
 async fn choose_builder(client: &mut TestClient, connection_id: &str) {
@@ -35,7 +40,7 @@ async fn choose_builder(client: &mut TestClient, connection_id: &str) {
     assert_eq!(response.status, StatusCode::NO_CONTENT);
 }
 
-async fn learn_with_builder(database: &PgPool, answers: Vec<Value>) -> Learner {
+pub async fn learn_with_builder(database: &PgPool, answers: Vec<Value>) -> Learner {
     let answers = answers.iter().map(Value::to_string).collect();
     let language_model = FakeLanguageModel::answering_in_turn(answers).await;
     let mut client = TestClient::registered(database.clone(), "learner@example.com").await;
@@ -52,24 +57,24 @@ async fn learn_with_builder(database: &PgPool, answers: Vec<Value>) -> Learner {
     }
 }
 
-async fn build(database: &PgPool) -> BuildingProgress {
+pub async fn build(database: &PgPool) -> BuildingProgress {
     let state = TestClient::create_state(database.clone(), "unrestricted");
     build_next_tool(&state).await.unwrap()
 }
 
 impl Learner {
-    async fn show_tools(&mut self) -> Value {
+    pub async fn show_tools(&mut self) -> Value {
         self.client.get(&self.tools_path).await.body
     }
 
-    async fn ask_why(&mut self) {
+    pub async fn ask_why(&mut self) {
         let path = self.tools_path.replace("custom-tools", "inquiries");
         let question = json!({ "question": "Why?" });
         let response = self.client.send(Method::POST, &path, question).await;
         assert_eq!(response.status, StatusCode::CREATED);
     }
 
-    async fn fail_three_times(&mut self, database: &PgPool, status: &str) {
+    pub async fn fail_three_times(&mut self, database: &PgPool, status: &str) {
         for _ in 0..3 {
             assert_eq!(self.show_tools().await[0]["tool"]["status"], status);
             assert_eq!(build(database).await, BuildingProgress::ToolAttempted);
@@ -79,10 +84,10 @@ impl Learner {
         assert_eq!(build(database).await, BuildingProgress::NothingToBuild);
     }
 
-    async fn report_crash(&mut self, revision: &str) {
+    pub async fn report_crash(&mut self, version: i32) {
         let use_id = self.show_tools().await[0]["id"].clone();
         let path = format!("/api/custom-tool-uses/{}/crashes", use_id.as_str().unwrap());
-        let report = json!({ "revision": revision, "message": "x is not defined" });
+        let report = json!({ "version": version, "message": "x is not defined" });
         let response = self.client.send(Method::POST, &path, report).await;
         assert_eq!(response.status, StatusCode::NO_CONTENT);
     }
@@ -115,7 +120,7 @@ async fn a_new_tool_is_built_and_offered_to_later_lessons(database: PgPool) {
         tools[0]["tool"],
         json!({
             "status": "usable",
-            "revision": "built",
+            "version": 2,
             "name": "Particle box",
             "code": "draw()",
             "inputs": [{ "name": "count", "value": "31415" }],
@@ -133,7 +138,7 @@ async fn a_new_tool_is_built_and_offered_to_later_lessons(database: PgPool) {
         "/api/custom-tool-uses/{}/crashes",
         tools[0]["id"].as_str().unwrap()
     );
-    let report = json!({ "revision": "built", "message": "broken" });
+    let report = json!({ "version": 2, "message": "broken" });
     stranger.send(Method::POST, &path, report).await;
     assert_eq!(learner.show_tools().await, tools);
 }
@@ -153,7 +158,7 @@ async fn a_repaired_tool_that_fails_only_stops_in_that_lesson(database: PgPool) 
     let mut learner = learn_with_builder(&database, answers).await;
     build(&database).await;
     learner.ask_why().await;
-    learner.report_crash("built").await;
+    learner.report_crash(2).await;
     for tool_use in learner.show_tools().await.as_array().unwrap() {
         assert_eq!(tool_use["tool"]["status"], "crashed");
     }
@@ -162,12 +167,12 @@ async fn a_repaired_tool_that_fails_only_stops_in_that_lesson(database: PgPool) 
     let repair_request = learner.language_model.received_requests()[3].to_string();
     assert!(repair_request.contains("wrong()"));
     assert!(repair_request.contains("x is not defined"));
-    learner.report_crash("built").await;
+    learner.report_crash(2).await;
     let tool = learner.show_tools().await[0]["tool"].clone();
-    assert_eq!(tool["revision"], "repaired");
+    assert_eq!(tool["version"], 3);
     assert_eq!(tool["code"], "right()");
 
-    learner.report_crash("repaired").await;
+    learner.report_crash(3).await;
     learner.ask_why().await;
     let tools = learner.show_tools().await;
     assert_eq!(tools.as_array().unwrap().len(), 2);
@@ -193,10 +198,10 @@ async fn a_failed_repair_keeps_the_code_for_other_lessons(database: PgPool) {
     ];
     let mut learner = learn_with_builder(&database, answers).await;
     build(&database).await;
-    learner.report_crash("built").await;
+    learner.report_crash(2).await;
     learner.fail_three_times(&database, "crashed").await;
     let tool = learner.show_tools().await[0]["tool"].clone();
-    assert_eq!(tool["revision"], "repaired");
+    assert_eq!(tool["status"], "usable");
     assert_eq!(tool["code"], "mostly_right()");
 }
 

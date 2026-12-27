@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE custom_tool_uses SET has_failed = true WHERE user_id = $1 AND id = $2",
+  "query": "UPDATE custom_tools SET shared_tool_id = $2 WHERE id = $1",
   "describe": {
     "columns": [],
     "parameters": {
@@ -11,5 +11,5 @@
     },
     "nullable": []
   },
-  "hash": "ee1a35bbdf41aac786d0a18d181648cdcc367c4f19ac6de6ee27a7933634fa69"
+  "hash": "bfc9e96661230fe798132a14cf5b3b953a73567ed128d69cb439d0202cdb1134"
 }
