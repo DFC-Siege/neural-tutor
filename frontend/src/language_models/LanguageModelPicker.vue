@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { translate } from '../localization/translate'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import {
   describeModel,
+  findSuitableConnections,
   languageModels,
   reloadLanguageModels,
   selectLanguageModel,
@@ -13,6 +14,8 @@ import {
 defineProps<{ isDisabled: boolean }>()
 
 const { state, runAction } = useServerAction()
+
+const teachingConnections = computed(() => findSuitableConnections('lessons'))
 
 onMounted(() => runAction(reloadLanguageModels))
 
@@ -27,7 +30,7 @@ function changeSelection(event: Event) {
 <template>
   <div class="text-sm text-muted">
     <RouterLink
-      v-if="languageModels?.connections.length === 0"
+      v-if="languageModels && teachingConnections.length === 0"
       class="text-link"
       :to="{ name: 'settings' }"
     >
@@ -42,7 +45,14 @@ function changeSelection(event: Event) {
         @change="changeSelection"
       >
         <option
-          v-for="connection in languageModels.connections"
+          v-if="!teachingConnections.some(({ id }) => id === languageModels?.selected_id)"
+          :value="languageModels.selected_id"
+          disabled
+        >
+          {{ translate('No longer available') }}
+        </option>
+        <option
+          v-for="connection in teachingConnections"
           :key="connection.id"
           :value="connection.id"
         >

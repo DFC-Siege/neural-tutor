@@ -1,92 +1,94 @@
+use serde::Serialize;
 use sqlx::PgPool;
 
-use super::{SharedModel, find_shared_model};
-use crate::{
-    accounts::user::UserId,
-    server::application_error::{ApplicationError, ApplicationResult},
-};
+use super::SharedModelId;
+use crate::accounts::user::UserId;
 
-const BACKGROUND_SHARE: i32 = 2;
-
-pub struct AvailableSharedModel {
-    pub model: SharedModel,
-    pub used_request_count: i32,
+pub struct SharedModelAccess {
+    pub user_id: UserId,
+    pub details: AccessDetails,
 }
 
-pub enum RequestAllowance {
-    Unlimited,
-    Monthly {
-        database: PgPool,
-        user_id: UserId,
-        limit: i32,
-        used_request_count: i32,
-    },
+#[derive(Serialize)]
+pub struct AccessDetails {
+    shared_model_id: SharedModelId,
+    monthly_request_limit: Option<i32>,
+    used_request_count: i32,
 }
 
-impl RequestAllowance {
-    pub fn has_requests_for_background_work(&self) -> bool {
-        match self {
-            Self::Unlimited => true,
-            Self::Monthly {
-                limit,
-                used_request_count,
-                ..
-            } => *used_request_count < limit / BACKGROUND_SHARE,
-        }
-    }
-
-    pub async fn spend_request(&self) -> ApplicationResult<()> {
-        let Self::Monthly {
-            database,
-            user_id,
-            limit,
-            ..
-        } = self
-        else {
-            return Ok(());
-        };
-        let result = sqlx::query!(
-            r#"
-            INSERT INTO shared_model_usage AS usage (user_id, month, request_count)
-            VALUES ($1, date_trunc('month', now()), 1)
-            ON CONFLICT (user_id, month) DO UPDATE
-            SET request_count = usage.request_count + 1
-            WHERE usage.request_count < $2
-            "#,
-            user_id.0,
-            limit,
-        )
-        .execute(database)
-        .await?;
-        match result.rows_affected() {
-            0 => Err(ApplicationError::SharedModelLimitReached),
-            _ => Ok(()),
-        }
-    }
+pub enum AccessGrant {
+    Granted,
+    NotFound,
 }
 
-pub async fn find_available_shared_model(
+pub async fn find_shared_model_access(database: &PgPool) -> sqlx::Result<Vec<SharedModelAccess>> {
+    let rows = sqlx::query!(
+        r#"
+        SELECT
+            access.user_id AS "user_id: UserId",
+            access.shared_model_id AS "shared_model_id: SharedModelId",
+            access.monthly_request_limit,
+            coalesce(usage.request_count, 0) AS "used_request_count!"
+        FROM shared_model_access AS access
+        LEFT JOIN shared_model_usage AS usage
+            ON usage.user_id = access.user_id
+            AND usage.shared_model_id = access.shared_model_id
+            AND usage.month = date_trunc('month', now())
+        "#
+    )
+    .fetch_all(database)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| SharedModelAccess {
+            user_id: row.user_id,
+            details: AccessDetails {
+                shared_model_id: row.shared_model_id,
+                monthly_request_limit: row.monthly_request_limit,
+                used_request_count: row.used_request_count,
+            },
+        })
+        .collect())
+}
+
+pub async fn grant_access(
     database: &PgPool,
     user_id: UserId,
-) -> anyhow::Result<Option<AvailableSharedModel>> {
-    let used_request_count = sqlx::query_scalar!(
+    id: SharedModelId,
+    monthly_request_limit: Option<i32>,
+) -> sqlx::Result<AccessGrant> {
+    let result = sqlx::query!(
         r#"
-        SELECT coalesce(usage.request_count, 0) AS "request_count!"
-        FROM users
-        LEFT JOIN shared_model_usage AS usage
-            ON usage.user_id = users.id AND usage.month = date_trunc('month', now())
-        WHERE users.id = $1 AND users.may_use_shared_model
+        INSERT INTO shared_model_access (user_id, shared_model_id, monthly_request_limit)
+        SELECT users.id, shared_models.id, $3
+        FROM users, shared_models
+        WHERE users.id = $1 AND shared_models.id = $2
+        ON CONFLICT (user_id, shared_model_id) DO UPDATE
+        SET monthly_request_limit = excluded.monthly_request_limit
         "#,
         user_id.0,
+        id.0,
+        monthly_request_limit,
     )
-    .fetch_optional(database)
+    .execute(database)
     .await?;
-    let Some(used_request_count) = used_request_count else {
-        return Ok(None);
-    };
-    let model = find_shared_model(database).await?;
-    Ok(model.map(|model| AvailableSharedModel {
-        model,
-        used_request_count,
-    }))
+    Ok(match result.rows_affected() {
+        0 => AccessGrant::NotFound,
+        _ => AccessGrant::Granted,
+    })
+}
+
+pub async fn withdraw_access(
+    database: &PgPool,
+    user_id: UserId,
+    id: SharedModelId,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "DELETE FROM shared_model_access WHERE user_id = $1 AND shared_model_id = $2",
+        user_id.0,
+        id.0,
+    )
+    .execute(database)
+    .await?;
+    Ok(())
 }

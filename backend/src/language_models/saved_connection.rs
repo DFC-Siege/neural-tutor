@@ -71,11 +71,9 @@ pub async fn find_selected_connection(
             connections.id AS "id: ConnectionId",
             connections.encrypted_connection AS "model: Private<NamedModel>"
         FROM language_model_connections AS connections
-        LEFT JOIN language_model_selections AS selections
+        JOIN language_model_selections AS selections
             ON selections.connection_id = connections.id
         WHERE connections.user_id = $1
-        ORDER BY selections.connection_id IS NULL, connections.created_at
-        LIMIT 1
         "#,
         user_id.0,
     )

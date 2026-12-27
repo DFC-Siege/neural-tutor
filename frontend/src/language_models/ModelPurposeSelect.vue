@@ -5,6 +5,7 @@ import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import {
   describeModel,
+  findSuitableConnections,
   languageModels,
   selectModelFor,
   type IdentifiedConnection,
@@ -19,8 +20,12 @@ const props = defineProps<{
 }>()
 
 const { state, runAction } = useServerAction()
-const suitableConnections = computed(
-  () => languageModels.value?.connections.filter(props.isSuitable) ?? [],
+const suitableConnections = computed(() =>
+  findSuitableConnections(props.purpose).filter(props.isSuitable),
+)
+const chosenId = computed(() => languageModels.value?.[`${props.purpose}_id`] ?? '')
+const isChoiceUnavailable = computed(
+  () => chosenId.value !== '' && !suitableConnections.value.some(({ id }) => id === chosenId.value),
 )
 
 function changeSelection(event: Event) {
@@ -37,11 +42,14 @@ function changeSelection(event: Event) {
       {{ label }}
       <select
         class="text-field"
-        :value="languageModels?.[`${purpose}_id`] ?? ''"
+        :value="chosenId"
         :disabled="state.status === 'running'"
         @change="changeSelection"
       >
         <option value="">{{ emptyLabel }}</option>
+        <option v-if="isChoiceUnavailable" :value="chosenId" disabled>
+          {{ translate('No longer available') }}
+        </option>
         <option
           v-for="connection in suitableConnections"
           :key="connection.id"

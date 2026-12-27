@@ -1,53 +1,36 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import {
-  providerNames,
-  type LanguageModelConnectionSummary,
-  type LanguageModelProvider,
-  type NamedConnection,
-} from '../../src/language_models/language_model_connection'
-import LanguageModelForm from '../../src/language_models/LanguageModelForm.vue'
+import { describeTasks, providerNames } from '../../src/language_models/language_model_connection'
 import { translate } from '../../src/localization/translate'
 import { useServerAction } from '../../src/server/server_action'
 import ActionFeedback from '../../src/user_interface/ActionFeedback.vue'
-import {
-  deleteSharedModel,
-  loadSharedModel,
-  saveSharedModel,
-  type SharedModelSettings,
-} from '../administration'
+import { deleteSharedModel, loadSharedModels, type ManagedSharedModel } from '../administration'
+import SharedModelForm from './SharedModelForm.vue'
 
-const suggestedLimit = 100
-const availableProviders: LanguageModelProvider[] = ['anthropic', 'open_ai_compatible']
+type FormState =
+  { status: 'closed' } | { status: 'adding' } | { status: 'editing'; model: ManagedSharedModel }
 
 const { state, runAction } = useServerAction()
-const sharedModel = ref<SharedModelSettings<LanguageModelConnectionSummary> | null>()
-const monthlyRequestLimit = ref(suggestedLimit)
-const isEditing = ref(false)
+const sharedModels = ref<ManagedSharedModel[]>([])
+const formState = ref<FormState>({ status: 'closed' })
 
-onMounted(() => runAction(reloadModel))
+onMounted(() => runAction(reloadModels))
 
-async function reloadModel() {
-  sharedModel.value = await loadSharedModel()
+async function reloadModels() {
+  sharedModels.value = await loadSharedModels()
 }
 
-function openForm() {
-  monthlyRequestLimit.value = sharedModel.value?.monthly_request_limit ?? suggestedLimit
-  isEditing.value = true
+function closeForm() {
+  formState.value = { status: 'closed' }
 }
 
-async function save(model: NamedConnection) {
-  await saveSharedModel({ ...model, monthly_request_limit: monthlyRequestLimit.value })
-  await reloadModel()
-}
-
-function confirmDeletion() {
+function confirmDeletion({ id }: ManagedSharedModel) {
   if (
     window.confirm(translate('Stop sharing this model? Everyone who uses it needs another one.'))
   ) {
     return runAction(async () => {
-      await deleteSharedModel()
-      await reloadModel()
+      await deleteSharedModel(id)
+      await reloadModels()
     })
   }
 }
@@ -55,75 +38,62 @@ function confirmDeletion() {
 
 <template>
   <section class="grid grid-cols-1 gap-5">
-    <h1 class="page-title">{{ translate('Language model') }}</h1>
+    <h1 class="page-title">{{ translate('Language models') }}</h1>
     <p class="text-muted">
       {{
         translate(
-          'Share one language model with users who have no key of their own. You choose who may use it on the page with users.',
+          'Share language models with users who have no key of their own. You choose who may use which model on the page with users.',
         )
       }}
     </p>
     <ActionFeedback :state="state" :running-message="translate('One moment…')" />
-    <LanguageModelForm
-      v-if="isEditing"
-      :saved-connection="sharedModel?.connection ?? null"
-      :saved-name="sharedModel?.name ?? null"
-      :available-providers="availableProviders"
-      :key-notice="
-        translate(
-          'The key is never shown again, but someone with full access to the server or a backup can read it. Use a separate key with a low spending limit.',
-        )
-      "
-      :save="save"
-      @close="isEditing = false"
-    >
-      <label class="field-label">
-        {{ translate('Requests per user each month') }}
-        <input
-          v-model.number="monthlyRequestLimit"
-          class="text-field"
-          type="number"
-          min="1"
-          max="1000000"
-          required
-        />
-        <small class="text-muted">
-          {{
-            translate(
-              'A new lesson takes one to six requests, depending on what the user turned on. Checking lessons and making tools use at most half of the limit.',
-            )
-          }}
-        </small>
-      </label>
-    </LanguageModelForm>
-    <div
-      v-else-if="sharedModel"
-      class="flex flex-wrap items-center gap-3 rounded-control border border-border bg-surface px-control-x py-control-y"
-    >
-      <div class="grid flex-1">
-        {{ sharedModel.name ?? sharedModel.connection.model_name }}
-        <small class="text-muted">
-          {{ translate(providerNames[sharedModel.connection.provider]) }} ·
-          {{ sharedModel.connection.model_name }} ·
-          {{
-            translate('{count} requests per user each month', {
-              count: sharedModel.monthly_request_limit,
-            })
-          }}
-        </small>
-      </div>
-      <button type="button" class="icon-button" @click="openForm">{{ translate('Edit') }}</button>
-      <button type="button" class="icon-button" @click="confirmDeletion">
-        {{ translate('Stop sharing') }}
+    <template v-if="formState.status === 'closed'">
+      <ul v-if="sharedModels.length > 0" class="grid grid-cols-1 gap-2">
+        <li
+          v-for="model in sharedModels"
+          :key="model.id"
+          class="flex flex-wrap items-center gap-3 rounded-control border border-border bg-surface px-control-x py-control-y"
+        >
+          <div class="grid flex-1">
+            {{ model.name ?? model.connection.model_name }}
+            <small class="text-muted">
+              {{ translate(providerNames[model.connection.provider]) }} ·
+              {{ model.connection.model_name }}
+            </small>
+            <small class="text-muted">
+              {{ describeTasks(model.tasks) }} ·
+              {{
+                translate('{count} requests per user each month', {
+                  count: model.monthly_request_limit,
+                })
+              }}
+            </small>
+          </div>
+          <button
+            type="button"
+            class="icon-button"
+            @click="formState = { status: 'editing', model }"
+          >
+            {{ translate('Edit') }}
+          </button>
+          <button type="button" class="icon-button" @click="confirmDeletion(model)">
+            {{ translate('Stop sharing') }}
+          </button>
+        </li>
+      </ul>
+      <button
+        type="button"
+        class="button justify-self-start"
+        @click="formState = { status: 'adding' }"
+      >
+        {{ translate('Share a language model') }}
       </button>
-    </div>
-    <button
-      v-else-if="sharedModel === null"
-      type="button"
-      class="button justify-self-start"
-      @click="openForm"
-    >
-      {{ translate('Share a language model') }}
-    </button>
+    </template>
+    <SharedModelForm
+      v-else
+      :saved-model="formState.status === 'editing' ? formState.model : null"
+      :reload="reloadModels"
+      @close="closeForm"
+    />
   </section>
 </template>

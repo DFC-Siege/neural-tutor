@@ -10,6 +10,7 @@ import {
   deleteLanguageModel,
   describeModel,
   describeProvider,
+  isSuitableFor,
   languageModels,
   providerNames,
   reloadLanguageModels,
@@ -20,7 +21,8 @@ import {
   type OwnConnection,
 } from './language_model_connection'
 import LanguageModelForm from './LanguageModelForm.vue'
-import SharedModelOffer from './SharedModelOffer.vue'
+import SharedModelOffers from './SharedModelOffers.vue'
+import SharedModelUsage from './SharedModelUsage.vue'
 
 type FormState =
   { status: 'closed' } | { status: 'adding' } | { status: 'editing'; connection: OwnConnection }
@@ -36,10 +38,6 @@ const availableProviders = computed(() =>
     (name) => name !== 'claude_code' || languageModels.value?.claude_code === 'enabled',
   ),
 )
-const usesSharedModel = computed(() =>
-  languageModels.value?.connections.some(({ provider }) => provider === 'shared'),
-)
-
 onMounted(() => runAction(reloadLanguageModels))
 
 function save(model: NamedConnection) {
@@ -69,12 +67,16 @@ function confirmDeletion(connection: IdentifiedConnection) {
             type="radio"
             name="selected_language_model"
             class="accent-accent"
-            :checked="connection.id === languageModels?.selected_id"
+            :checked="
+              connection.id === languageModels?.selected_id && isSuitableFor(connection, 'lessons')
+            "
+            :disabled="!isSuitableFor(connection, 'lessons')"
             @click.prevent="runAction(() => selectLanguageModel(connection.id))"
           />
           <span class="grid">
             {{ describeModel(connection) }}
             <small class="text-muted">{{ describeProvider(connection) }}</small>
+            <SharedModelUsage v-if="connection.provider === 'shared'" :connection="connection" />
           </span>
         </label>
         <button
@@ -90,16 +92,10 @@ function confirmDeletion(connection: IdentifiedConnection) {
         </button>
       </li>
     </ul>
-    <SharedModelOffer
-      v-if="languageModels?.shared_model"
-      :shared-model="languageModels.shared_model"
-      :is-used="usesSharedModel === true"
+    <SharedModelOffers
       :is-disabled="state.status === 'running'"
-      @use="runAction(addSharedModel)"
+      @use="(sharedModel) => runAction(() => addSharedModel(sharedModel))"
     />
-    <p v-else-if="usesSharedModel" class="text-error">
-      {{ translate('This server no longer provides you a language model.') }}
-    </p>
     <ActionFeedback :state="state" :running-message="translate('One moment…')" />
     <button
       v-if="formState.status === 'closed'"

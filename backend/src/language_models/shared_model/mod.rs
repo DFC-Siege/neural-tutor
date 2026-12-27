@@ -1,57 +1,33 @@
 pub mod access;
+pub mod allowance;
+pub mod available;
 pub mod connection_check;
+pub mod request;
+pub mod task;
 
 use anyhow::Context;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, types::Json};
+use uuid::Uuid;
 
-use super::{
-    connection::LanguageModelConnection,
-    connection_request::LanguageModelConnectionRequest,
-    display_name::{DisplayName, parse_display_name},
-};
-use crate::server::application_error::{ApplicationError, ApplicationResult};
+use self::task::ModelTask;
+use super::{connection::LanguageModelConnection, display_name::DisplayName};
 
-const MAXIMUM_MONTHLY_REQUESTS: i32 = 1_000_000;
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
+#[sqlx(transparent)]
+pub struct SharedModelId(pub Uuid);
 
 pub struct SharedModel {
+    pub id: SharedModelId,
     pub name: Option<DisplayName>,
     pub connection: LanguageModelConnection,
+    pub tasks: Vec<ModelTask>,
     pub monthly_request_limit: i32,
 }
 
-#[derive(Deserialize)]
-pub struct SharedModelRequest {
-    name: Option<String>,
-    connection: LanguageModelConnectionRequest,
-    monthly_request_limit: i32,
-}
-
-impl SharedModelRequest {
-    pub fn apply_to(self, previous_model: Option<SharedModel>) -> ApplicationResult<SharedModel> {
-        let connection = self
-            .connection
-            .apply_to(previous_model.map(|model| model.connection))?;
-        match connection {
-            LanguageModelConnection::Anthropic { .. }
-            | LanguageModelConnection::OpenAiCompatible { .. } => {}
-            LanguageModelConnection::ClaudeCode { .. } | LanguageModelConnection::Ollama { .. } => {
-                return Err(ApplicationError::InvalidInput(
-                    "Choose Anthropic or an OpenAI compatible service",
-                ));
-            }
-        }
-        if !(1..=MAXIMUM_MONTHLY_REQUESTS).contains(&self.monthly_request_limit) {
-            return Err(ApplicationError::InvalidInput(
-                "Enter a limit between 1 and 1,000,000 requests",
-            ));
-        }
-        Ok(SharedModel {
-            name: parse_display_name(self.name)?,
-            connection,
-            monthly_request_limit: self.monthly_request_limit,
-        })
-    }
+pub enum SharedModelUpdate {
+    Updated,
+    NotFound,
 }
 
 impl From<Json<Self>> for LanguageModelConnection {
@@ -60,44 +36,68 @@ impl From<Json<Self>> for LanguageModelConnection {
     }
 }
 
-pub async fn find_shared_model(database: &PgPool) -> anyhow::Result<Option<SharedModel>> {
+pub async fn find_shared_models(database: &PgPool) -> anyhow::Result<Vec<SharedModel>> {
     sqlx::query_as!(
         SharedModel,
         r#"
         SELECT
+            id AS "id: SharedModelId",
             name AS "name: DisplayName",
             connection AS "connection: Json<LanguageModelConnection>",
+            tasks AS "tasks: Vec<ModelTask>",
             monthly_request_limit
-        FROM shared_language_model
+        FROM shared_models
+        ORDER BY id
         "#
     )
-    .fetch_optional(database)
+    .fetch_all(database)
     .await
-    .context("could not load the shared language model")
+    .context("could not load the shared language models")
 }
 
-pub async fn save_shared_model(database: &PgPool, model: &SharedModel) -> sqlx::Result<()> {
+pub async fn insert_shared_model(database: &PgPool, model: &SharedModel) -> sqlx::Result<()> {
     sqlx::query!(
         r#"
-        INSERT INTO shared_language_model (connection, monthly_request_limit, name)
-        VALUES ($1, $2, $3)
-        ON CONFLICT (is_only_row) DO UPDATE
-        SET
-            connection = excluded.connection,
-            monthly_request_limit = excluded.monthly_request_limit,
-            name = excluded.name
+        INSERT INTO shared_models (id, name, connection, tasks, monthly_request_limit)
+        VALUES ($1, $2, $3, $4, $5)
         "#,
-        Json(&model.connection) as _,
-        model.monthly_request_limit,
+        model.id.0,
         model.name.as_ref() as _,
+        Json(&model.connection) as _,
+        &model.tasks as _,
+        model.monthly_request_limit,
     )
     .execute(database)
     .await?;
     Ok(())
 }
 
-pub async fn delete_shared_model(database: &PgPool) -> sqlx::Result<()> {
-    sqlx::query!("DELETE FROM shared_language_model")
+pub async fn update_shared_model(
+    database: &PgPool,
+    model: &SharedModel,
+) -> sqlx::Result<SharedModelUpdate> {
+    let result = sqlx::query!(
+        r#"
+        UPDATE shared_models
+        SET name = $2, connection = $3, tasks = $4, monthly_request_limit = $5
+        WHERE id = $1
+        "#,
+        model.id.0,
+        model.name.as_ref() as _,
+        Json(&model.connection) as _,
+        &model.tasks as _,
+        model.monthly_request_limit,
+    )
+    .execute(database)
+    .await?;
+    Ok(match result.rows_affected() {
+        0 => SharedModelUpdate::NotFound,
+        _ => SharedModelUpdate::Updated,
+    })
+}
+
+pub async fn delete_shared_model(database: &PgPool, id: SharedModelId) -> sqlx::Result<()> {
+    sqlx::query!("DELETE FROM shared_models WHERE id = $1", id.0)
         .execute(database)
         .await?;
     Ok(())

@@ -3,6 +3,7 @@ import type {
   ConnectionName,
   LanguageModelConnection,
   LanguageModelConnectionSummary,
+  ModelTask,
 } from '../src/language_models/language_model_connection'
 import { sendRequest } from '../src/server/request'
 
@@ -13,13 +14,22 @@ export type ManagedUser = {
   email: string
   created_at: string
   subject_count: number
-  may_use_shared_model: boolean
-  shared_request_count: number
+  shared_models: SharedModelAccess[]
 }
 
-export type SharedModelSettings<Connection> = ConnectionName & {
-  connection: Connection
-  monthly_request_limit: number
+export type SharedModelAccess = {
+  shared_model_id: string
+  monthly_request_limit: number | null
+  used_request_count: number
+}
+
+type SharedModelRules = ConnectionName & { tasks: ModelTask[]; monthly_request_limit: number }
+
+export type SharedModelSettings = SharedModelRules & { connection: LanguageModelConnection }
+
+export type ManagedSharedModel = SharedModelRules & {
+  id: string
+  connection: LanguageModelConnectionSummary
 }
 
 export function loadCurrentAdministrator() {
@@ -54,27 +64,30 @@ export function changeUserPassword(userId: string, password: string) {
   return sendRequest<void>('PUT', `/users/${userId}/password`, { password })
 }
 
-export function allowSharedModel(userId: string) {
-  return sendRequest<void>('PUT', `/users/${userId}/shared-language-model`)
+export function allowSharedModel(userId: string, modelId: string, limit: number | null) {
+  return sendRequest<void>('PUT', `/users/${userId}/shared-language-models/${modelId}`, {
+    monthly_request_limit: limit,
+  })
 }
 
-export function refuseSharedModel(userId: string) {
-  return sendRequest<void>('DELETE', `/users/${userId}/shared-language-model`)
+export function refuseSharedModel(userId: string, modelId: string) {
+  return sendRequest<void>('DELETE', `/users/${userId}/shared-language-models/${modelId}`)
 }
 
-export function loadSharedModel() {
-  return sendRequest<SharedModelSettings<LanguageModelConnectionSummary> | null>(
-    'GET',
-    '/shared-language-model',
-  )
+export function loadSharedModels() {
+  return sendRequest<ManagedSharedModel[]>('GET', '/shared-language-models')
 }
 
-export function saveSharedModel(settings: SharedModelSettings<LanguageModelConnection>) {
-  return sendRequest<void>('PUT', '/shared-language-model', settings)
+export function addSharedModel(settings: SharedModelSettings) {
+  return sendRequest<void>('POST', '/shared-language-models', settings)
 }
 
-export function deleteSharedModel() {
-  return sendRequest<void>('DELETE', '/shared-language-model')
+export function changeSharedModel(modelId: string, settings: SharedModelSettings) {
+  return sendRequest<void>('PUT', `/shared-language-models/${modelId}`, settings)
+}
+
+export function deleteSharedModel(modelId: string) {
+  return sendRequest<void>('DELETE', `/shared-language-models/${modelId}`)
 }
 
 export function deleteUser(userId: string) {

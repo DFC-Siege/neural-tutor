@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO shared_model_usage AS usage\n                (user_id, shared_model_id, month, request_count)\n            VALUES ($1, $2, date_trunc('month', now()), 1)\n            ON CONFLICT (user_id, shared_model_id, month) DO UPDATE\n            SET request_count = usage.request_count + 1\n            WHERE usage.request_count < $3\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "34d89a98a0bf522539b51494ce54ddc8383ad76157be3c6ccbe713d7d9952047"
+}

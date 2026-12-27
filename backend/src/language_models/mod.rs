@@ -8,3 +8,4 @@ pub mod providers;
 pub mod routes;
 pub mod saved_connection;
 pub mod shared_model;
+pub mod teaching_connection;

@@ -33,7 +33,9 @@ pub enum ApplicationError {
     LanguageModelNotConnected,
     #[error("This server no longer provides you a language model. Choose another in the settings")]
     SharedModelUnavailable,
-    #[error("You used all requests to the language model of this server for this month")]
+    #[error("This model is not available for this. Choose another in the settings")]
+    SharedModelNotForTask,
+    #[error("You used all requests to this language model for this month")]
     SharedModelLimitReached,
     #[error("The language model of this server could not answer. Try again later")]
     SharedModelFailed,
@@ -67,7 +69,8 @@ impl ApplicationError {
             Self::NotLoggedIn | Self::IncorrectCredentials => StatusCode::UNAUTHORIZED,
             Self::EmailAlreadyRegistered
             | Self::LanguageModelNotConnected
-            | Self::SharedModelUnavailable => StatusCode::CONFLICT,
+            | Self::SharedModelUnavailable
+            | Self::SharedModelNotForTask => StatusCode::CONFLICT,
             Self::SharedModelLimitReached => StatusCode::TOO_MANY_REQUESTS,
             Self::RegistrationClosed => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,

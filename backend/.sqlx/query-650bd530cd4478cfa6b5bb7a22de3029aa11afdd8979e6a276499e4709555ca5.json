@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT\n            connections.id AS \"id: ConnectionId\",\n            connections.encrypted_connection AS \"model: Private<NamedModel>\"\n        FROM language_model_connections AS connections\n        LEFT JOIN language_model_selections AS selections\n            ON selections.connection_id = connections.id\n        WHERE connections.user_id = $1\n        ORDER BY selections.connection_id IS NULL, connections.created_at\n        LIMIT 1\n        ",
+  "query": "\n        SELECT\n            connections.id AS \"id: ConnectionId\",\n            connections.encrypted_connection AS \"model: Private<NamedModel>\"\n        FROM language_model_connections AS connections\n        JOIN language_model_selections AS selections\n            ON selections.connection_id = connections.id\n        WHERE connections.user_id = $1\n        ",
   "describe": {
     "columns": [
       {
@@ -36,5 +36,5 @@
       false
     ]
   },
-  "hash": "34898581465181430bf60ddb917dccbc722a2fd78c8c94556b46d7de7c446618"
+  "hash": "650bd530cd4478cfa6b5bb7a22de3029aa11afdd8979e6a276499e4709555ca5"
 }

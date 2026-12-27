@@ -13,7 +13,7 @@ const waitingToolCount = computed(() => managedTools.value.waiting_tools.length)
 const destinations = [
   { name: 'users', label: 'Users' },
   { name: 'tools', label: 'Tools' },
-  { name: 'language_model', label: 'Language model' },
+  { name: 'language_models', label: 'Language models' },
   { name: 'settings', label: 'Settings' },
 ] as const
 

@@ -4,12 +4,10 @@ use axum::{
     http::StatusCode,
     routing::{get, put},
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
-use super::{
-    authenticated_administrator::AuthenticatedAdministrator,
-    user_management::{SharedModelAccess, UserChange, change_shared_model_access},
-};
+use super::authenticated_administrator::AuthenticatedAdministrator;
 use crate::{
     accounts::user::UserId,
     language_models::{
@@ -17,8 +15,13 @@ use crate::{
         display_name::DisplayName,
         model_purpose::resume_paused_work,
         shared_model::{
-            SharedModel, SharedModelRequest, connection_check::check_connection,
-            delete_shared_model, find_shared_model, save_shared_model,
+            SharedModel, SharedModelId, SharedModelUpdate,
+            access::{AccessGrant, grant_access, withdraw_access},
+            connection_check::check_connection,
+            delete_shared_model, find_shared_models, insert_shared_model,
+            request::{SharedModelRequest, require_limit},
+            task::ModelTask,
+            update_shared_model,
         },
     },
     server::{
@@ -29,16 +32,25 @@ use crate::{
 
 #[derive(Serialize)]
 struct SharedModelSummary {
+    id: SharedModelId,
     name: Option<DisplayName>,
     connection: LanguageModelConnectionSummary,
+    tasks: Vec<ModelTask>,
     monthly_request_limit: i32,
+}
+
+#[derive(Deserialize)]
+struct AccessRequest {
+    monthly_request_limit: Option<i32>,
 }
 
 impl From<SharedModel> for SharedModelSummary {
     fn from(model: SharedModel) -> Self {
         Self {
+            id: model.id,
             name: model.name,
             connection: model.connection.into(),
+            tasks: model.tasks,
             monthly_request_limit: model.monthly_request_limit,
         }
     }
@@ -46,68 +58,93 @@ impl From<SharedModel> for SharedModelSummary {
 
 pub fn shared_model_routes() -> Router<ApplicationState> {
     Router::new()
+        .route("/shared-language-models", get(show_models).post(add_model))
         .route(
-            "/shared-language-model",
-            get(show_model).put(change_model).delete(remove_model),
+            "/shared-language-models/{shared_model_id}",
+            put(change_model).delete(remove_model),
         )
         .route(
-            "/users/{user_id}/shared-language-model",
+            "/users/{user_id}/shared-language-models/{shared_model_id}",
             put(allow_user).delete(refuse_user),
         )
 }
 
-async fn show_model(
+async fn show_models(
     State(state): State<ApplicationState>,
     _: AuthenticatedAdministrator,
-) -> ApplicationResult<Json<Option<SharedModelSummary>>> {
-    let model = find_shared_model(&state.database).await?;
-    Ok(Json(model.map(SharedModelSummary::from)))
+) -> ApplicationResult<Json<Vec<SharedModelSummary>>> {
+    let models = find_shared_models(&state.database).await?;
+    Ok(Json(
+        models.into_iter().map(SharedModelSummary::from).collect(),
+    ))
+}
+
+async fn add_model(
+    State(state): State<ApplicationState>,
+    _: AuthenticatedAdministrator,
+    Json(request): Json<SharedModelRequest>,
+) -> ApplicationResult<StatusCode> {
+    let model = request.into_model(SharedModelId(Uuid::now_v7()), None)?;
+    check_connection(&state, &model.connection).await?;
+    insert_shared_model(&state.database, &model).await?;
+    Ok(StatusCode::CREATED)
 }
 
 async fn change_model(
     State(state): State<ApplicationState>,
     _: AuthenticatedAdministrator,
+    Path(id): Path<SharedModelId>,
     Json(request): Json<SharedModelRequest>,
 ) -> ApplicationResult<StatusCode> {
-    let model = request.apply_to(find_shared_model(&state.database).await?)?;
+    let previous = find_shared_models(&state.database)
+        .await?
+        .into_iter()
+        .find(|model| model.id == id)
+        .ok_or(ApplicationError::NotFound)?;
+    let model = request.into_model(id, Some(previous.connection))?;
     check_connection(&state, &model.connection).await?;
-    save_shared_model(&state.database, &model).await?;
-    resume_paused_work(&state.database).await?;
-    Ok(StatusCode::NO_CONTENT)
+    match update_shared_model(&state.database, &model).await? {
+        SharedModelUpdate::Updated => {
+            resume_paused_work(&state.database).await?;
+            Ok(StatusCode::NO_CONTENT)
+        }
+        SharedModelUpdate::NotFound => Err(ApplicationError::NotFound),
+    }
 }
 
 async fn remove_model(
     State(state): State<ApplicationState>,
     _: AuthenticatedAdministrator,
+    Path(id): Path<SharedModelId>,
 ) -> ApplicationResult<StatusCode> {
-    delete_shared_model(&state.database).await?;
+    delete_shared_model(&state.database, id).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
 async fn allow_user(
     State(state): State<ApplicationState>,
     _: AuthenticatedAdministrator,
-    Path(user_id): Path<UserId>,
+    Path((user_id, id)): Path<(UserId, SharedModelId)>,
+    Json(request): Json<AccessRequest>,
 ) -> ApplicationResult<StatusCode> {
-    change_access(&state, user_id, SharedModelAccess::Allowed).await
+    let limit = request
+        .monthly_request_limit
+        .map(require_limit)
+        .transpose()?;
+    match grant_access(&state.database, user_id, id, limit).await? {
+        AccessGrant::Granted => {
+            resume_paused_work(&state.database).await?;
+            Ok(StatusCode::NO_CONTENT)
+        }
+        AccessGrant::NotFound => Err(ApplicationError::NotFound),
+    }
 }
 
 async fn refuse_user(
     State(state): State<ApplicationState>,
     _: AuthenticatedAdministrator,
-    Path(user_id): Path<UserId>,
+    Path((user_id, id)): Path<(UserId, SharedModelId)>,
 ) -> ApplicationResult<StatusCode> {
-    change_access(&state, user_id, SharedModelAccess::Refused).await
-}
-
-async fn change_access(
-    state: &ApplicationState,
-    user_id: UserId,
-    access: SharedModelAccess,
-) -> ApplicationResult<StatusCode> {
-    resume_paused_work(&state.database).await?;
-    match change_shared_model_access(&state.database, user_id, access).await? {
-        UserChange::Changed => Ok(StatusCode::NO_CONTENT),
-        UserChange::NotFound => Err(ApplicationError::NotFound),
-    }
+    withdraw_access(&state.database, user_id, id).await?;
+    Ok(StatusCode::NO_CONTENT)
 }

@@ -16,7 +16,7 @@ async fn api_key_is_never_returned_or_stored_as_plaintext(database: PgPool) {
             "lesson_review_id": null,
             "tool_building_id": null,
             "claude_code": "disabled",
-            "shared_model": null,
+            "shared_models": [],
         })
     );
 

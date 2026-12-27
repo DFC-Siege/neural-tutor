@@ -1,0 +1,97 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            shared_models.id AS \"id: SharedModelId\",\n            shared_models.name AS \"name: DisplayName\",\n            shared_models.connection AS \"connection: Json<LanguageModelConnection>\",\n            shared_models.tasks AS \"tasks: Vec<ModelTask>\",\n            coalesce(\n                access.monthly_request_limit, shared_models.monthly_request_limit\n            ) AS \"monthly_request_limit!\",\n            coalesce(usage.request_count, 0) AS \"used_request_count!\"\n        FROM shared_model_access AS access\n        JOIN shared_models ON shared_models.id = access.shared_model_id\n        LEFT JOIN shared_model_usage AS usage\n            ON usage.user_id = access.user_id\n            AND usage.shared_model_id = access.shared_model_id\n            AND usage.month = date_trunc('month', now())\n        WHERE access.user_id = $1\n        ORDER BY shared_models.id\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: SharedModelId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "shared_models",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name: DisplayName",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shared_models",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "connection: Json<LanguageModelConnection>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "shared_models",
+            "name": "connection"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "tasks: Vec<ModelTask>",
+        "type_info": {
+          "Custom": {
+            "name": "model_task[]",
+            "kind": {
+              "Array": {
+                "Custom": {
+                  "name": "model_task",
+                  "kind": {
+                    "Enum": [
+                      "lessons",
+                      "web_search",
+                      "lesson_review",
+                      "tool_building"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "shared_models",
+            "name": "tasks"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "monthly_request_limit!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "used_request_count!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "2ea49e7750c18ae6dc71503577e653636c039eef5a1d781f2e6a6ee894d45e78"
+}

@@ -2,25 +2,17 @@
 import { formatDate, translate } from '../../src/localization/translate'
 import { useServerAction } from '../../src/server/server_action'
 import ActionFeedback from '../../src/user_interface/ActionFeedback.vue'
-import {
-  allowSharedModel,
-  deleteUser,
-  refuseSharedModel,
-  type ManagedUser,
-} from '../administration'
+import { deleteUser, type ManagedSharedModel, type ManagedUser } from '../administration'
 import PasswordResetForm from './PasswordResetForm.vue'
+import SharedModelAccessItem from './SharedModelAccessItem.vue'
 
-const props = defineProps<{ user: ManagedUser; reload: () => Promise<void> }>()
+const props = defineProps<{
+  user: ManagedUser
+  sharedModels: ManagedSharedModel[]
+  reload: () => Promise<void>
+}>()
 
 const { state, runAction } = useServerAction()
-
-function toggleSharedModel() {
-  return runAction(async () => {
-    const changeAccess = props.user.may_use_shared_model ? refuseSharedModel : allowSharedModel
-    await changeAccess(props.user.id)
-    await props.reload()
-  })
-}
 
 function confirmDeletion() {
   const { id, email, subject_count: count } = props.user
@@ -49,27 +41,21 @@ function confirmDeletion() {
               count: user.subject_count,
             })
           }}
-          <template v-if="user.may_use_shared_model">
-            ·
-            {{
-              translate('Shared model: {count} requests this month', {
-                count: user.shared_request_count,
-              })
-            }}
-          </template>
         </small>
       </summary>
       <div class="grid gap-4 border-t border-border px-control-x py-4">
-        <label class="flex cursor-pointer items-center gap-3">
-          <input
-            type="checkbox"
-            class="accent-accent"
-            :checked="user.may_use_shared_model"
-            :disabled="state.status === 'running'"
-            @click.prevent="toggleSharedModel"
-          />
-          {{ translate('May use the shared language model') }}
-        </label>
+        <fieldset v-if="sharedModels.length > 0">
+          <legend class="mb-3 font-semibold">{{ translate('Shared language models') }}</legend>
+          <ul class="grid gap-3">
+            <SharedModelAccessItem
+              v-for="model in sharedModels"
+              :key="model.id"
+              :user="user"
+              :model="model"
+              :reload="reload"
+            />
+          </ul>
+        </fieldset>
         <div class="flex flex-wrap gap-2">
           <PasswordResetForm :user-id="user.id" />
           <button type="button" class="button" @click="confirmDeletion">

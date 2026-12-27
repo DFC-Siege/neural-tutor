@@ -9,14 +9,21 @@ use serde::Serialize;
 use super::{
     connection::{LanguageModelConnection, ModelName},
     display_name::DisplayName,
-    model_choice::{ModelChoice, ModelChoiceSummary, NamedModelRequest},
+    model_choice::{ModelChoice, ModelChoiceSummary, NamedModelRequest, SharedProvider},
     model_purpose::{ModelPurpose, clear_purpose, find_connection_id_for, select_connection_for},
     saved_connection::{
         ConnectionId, ConnectionSelection, SavedConnection, delete_connection, find_connection,
-        find_connections, find_selected_connection, insert_connection, select_connection,
-        update_connection,
+        find_connections, insert_connection, select_connection, update_connection,
     },
-    shared_model::access::{AvailableSharedModel, find_available_shared_model},
+    shared_model::{
+        SharedModelId,
+        available::{
+            AvailableSharedModel, find_available_shared_models, require_shared_model,
+            require_shared_model_for,
+        },
+        task::ModelTask,
+    },
+    teaching_connection::find_teaching_connection,
 };
 use crate::{
     accounts::{authenticated_user::AuthenticatedUser, user::UserId},
@@ -35,13 +42,15 @@ struct LanguageModels {
     lesson_review_id: Option<ConnectionId>,
     tool_building_id: Option<ConnectionId>,
     claude_code: ClaudeCodeAccess,
-    shared_model: Option<SharedModelSummary>,
+    shared_models: Vec<SharedModelSummary>,
 }
 
 #[derive(Serialize)]
 struct SharedModelSummary {
+    id: SharedModelId,
     name: Option<DisplayName>,
     model_name: ModelName,
+    tasks: Vec<ModelTask>,
     monthly_request_limit: i32,
     used_request_count: i32,
 }
@@ -62,9 +71,11 @@ struct ConnectionReference {
 impl From<AvailableSharedModel> for SharedModelSummary {
     fn from(shared_model: AvailableSharedModel) -> Self {
         Self {
-            name: shared_model.model.name,
-            model_name: shared_model.model.connection.into_model_name(),
-            monthly_request_limit: shared_model.model.monthly_request_limit,
+            id: shared_model.id,
+            name: shared_model.name,
+            model_name: shared_model.connection.into_model_name(),
+            tasks: shared_model.tasks,
+            monthly_request_limit: shared_model.monthly_request_limit,
             used_request_count: shared_model.used_request_count,
         }
     }
@@ -97,7 +108,7 @@ async fn show_connections(
 ) -> ApplicationResult<Json<LanguageModels>> {
     let user_id = authenticated_user.user_id;
     let connections = find_connections(&state.database, user_id).await?;
-    let selected_connection = find_selected_connection(&state.database, user_id).await?;
+    let selected_connection = find_teaching_connection(&state.database, user_id).await?;
     Ok(Json(LanguageModels {
         connections: connections
             .into_iter()
@@ -123,9 +134,11 @@ async fn show_connections(
         )
         .await?,
         claude_code: state.configuration.claude_code,
-        shared_model: find_available_shared_model(&state.database, user_id)
+        shared_models: find_available_shared_models(&state.database, user_id)
             .await?
-            .map(SharedModelSummary::from),
+            .into_iter()
+            .map(SharedModelSummary::from)
+            .collect(),
     }))
 }
 
@@ -136,23 +149,41 @@ async fn add_connection(
 ) -> ApplicationResult<(StatusCode, Json<ConnectionReference>)> {
     let user_id = authenticated_user.user_id;
     let model = request.apply_to(None)?;
-    require_availability(&state, user_id, &model.choice).await?;
+    let teaches_lessons = match model.choice {
+        ModelChoice::Own(_) => true,
+        ModelChoice::Shared(SharedProvider::Shared { shared_model_id }) => {
+            require_shared_model(&state.database, user_id, shared_model_id)
+                .await?
+                .tasks
+                .contains(&ModelTask::Lessons)
+        }
+    };
     let id = insert_connection(&state.database, user_id, &model).await?;
-    select_connection(&state.database, user_id, id).await?;
+    if teaches_lessons {
+        select_connection(&state.database, user_id, id).await?;
+    }
     Ok((StatusCode::CREATED, Json(ConnectionReference { id })))
 }
 
-async fn require_availability(
+async fn require_suitable_model(
     state: &ApplicationState,
     user_id: UserId,
-    choice: &ModelChoice,
+    connection_id: ConnectionId,
+    task: ModelTask,
 ) -> ApplicationResult<()> {
-    if let ModelChoice::Shared(_) = choice {
-        find_available_shared_model(&state.database, user_id)
-            .await?
-            .ok_or(ApplicationError::SharedModelUnavailable)?;
+    let saved_connection = find_connection(&state.database, user_id, connection_id)
+        .await?
+        .ok_or(ApplicationError::NotFound)?;
+    match (saved_connection.model.choice, task) {
+        (ModelChoice::Own(LanguageModelConnection::Ollama { .. }), ModelTask::WebSearch) => Err(
+            ApplicationError::InvalidInput("Ollama cannot search the web"),
+        ),
+        (ModelChoice::Own(_), _) => Ok(()),
+        (ModelChoice::Shared(SharedProvider::Shared { shared_model_id }), _) => {
+            require_shared_model_for(&state.database, user_id, shared_model_id, task).await?;
+            Ok(())
+        }
     }
-    Ok(())
 }
 
 async fn change_connection(
@@ -169,7 +200,9 @@ async fn change_connection(
         id: connection_id,
         model: request.apply_to(Some(previous.model))?,
     };
-    require_availability(&state, user_id, &changed.model.choice).await?;
+    if let ModelChoice::Shared(SharedProvider::Shared { shared_model_id }) = changed.model.choice {
+        require_shared_model(&state.database, user_id, shared_model_id).await?;
+    }
     update_connection(&state.database, user_id, &changed).await?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -179,7 +212,9 @@ async fn choose_connection(
     authenticated_user: AuthenticatedUser,
     Path(connection_id): Path<ConnectionId>,
 ) -> ApplicationResult<StatusCode> {
-    match select_connection(&state.database, authenticated_user.user_id, connection_id).await? {
+    let user_id = authenticated_user.user_id;
+    require_suitable_model(&state, user_id, connection_id, ModelTask::Lessons).await?;
+    match select_connection(&state.database, user_id, connection_id).await? {
         ConnectionSelection::Selected => Ok(StatusCode::NO_CONTENT),
         ConnectionSelection::NotFound => Err(ApplicationError::NotFound),
     }
@@ -191,16 +226,7 @@ async fn choose_connection_for(
     Path((connection_id, purpose)): Path<(ConnectionId, ModelPurpose)>,
 ) -> ApplicationResult<StatusCode> {
     let user_id = authenticated_user.user_id;
-    let saved_connection = find_connection(&state.database, user_id, connection_id)
-        .await?
-        .ok_or(ApplicationError::NotFound)?;
-    if let (ModelPurpose::WebSearch, ModelChoice::Own(LanguageModelConnection::Ollama { .. })) =
-        (purpose, saved_connection.model.choice)
-    {
-        return Err(ApplicationError::InvalidInput(
-            "Ollama cannot search the web",
-        ));
-    }
+    require_suitable_model(&state, user_id, connection_id, purpose.into()).await?;
     match select_connection_for(&state.database, user_id, purpose, connection_id).await? {
         ConnectionSelection::Selected => Ok(StatusCode::NO_CONTENT),
         ConnectionSelection::NotFound => Err(ApplicationError::NotFound),

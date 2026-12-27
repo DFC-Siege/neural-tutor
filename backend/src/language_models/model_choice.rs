@@ -4,6 +4,7 @@ use super::{
     connection::{LanguageModelConnection, LanguageModelConnectionSummary},
     connection_request::LanguageModelConnectionRequest,
     display_name::{DisplayName, parse_display_name},
+    shared_model::SharedModelId,
 };
 use crate::{privacy::private::Private, server::application_error::ApplicationResult};
 
@@ -31,7 +32,7 @@ pub enum ModelChoice {
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "provider", rename_all = "snake_case")]
 pub enum SharedProvider {
-    Shared,
+    Shared { shared_model_id: SharedModelId },
 }
 
 #[derive(Deserialize)]

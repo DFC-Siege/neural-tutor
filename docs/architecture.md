@@ -13,7 +13,7 @@ A Rust backend with PostgreSQL, and a Vue frontend that shows the graph.
 | `custom_tools` | Interactive tools that a language model programs, and the background task that makes them |
 | `exercises` | The kinds of questions, and checking their answers |
 | `knowledge_graph` | Subjects, their connections and nested categories |
-| `language_models` | The connections each user added, the shared model, and the providers |
+| `language_models` | The connections each user added, the shared models, and the providers |
 | `learning` | Inquiries, the why chain, learning plans and saving lessons into the graph |
 | `lesson_review` | Checking lessons for mistakes in the background, and correcting them |
 | `mcp` | Tools that let another assistant use the graph |
@@ -84,9 +84,9 @@ Every learner has a random key that encrypts what they write and receive: subjec
 
 Checking lessons and making tools needs the key too. The server remembers it in memory for an hour after the last request, or until the learner logs out.
 
-The language model that an administrator shares is the exception: its key is stored readable, because every allowed learner uses it. Learners choose it themselves, and `RequestAllowance` counts each request before it is sent. Background work stops at half of the limit, so checking lessons and making tools leaves requests for learning.
+The language models that administrators share are the exception: their keys are stored readable, because every allowed learner uses them. Learners choose them in their own settings. The server checks access and the task when work with a model starts, and `RequestAllowance` counts each request before it is sent. When a model also gives lessons, background work stops at half of its limit, so there are requests left for learning.
 
-Emails, dates, results of reviews, the number of subjects and who may use the shared model and how often they did stay readable, as do offered tools. A language model receives the questions, lessons, images and files it needs. Someone who changes the running server can still read what learners do from then on.
+Emails, dates, results of reviews, the number of subjects and who may use the shared models and how often they did stay readable, as do offered tools. A language model receives the questions, lessons, images and files it needs. Someone who changes the running server can still read what learners do from then on.
 
 ## Database changes
 

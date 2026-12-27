@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { translate } from '../localization/translate'
-import { languageModels, reloadLanguageModels } from '../language_models/language_model_connection'
+import {
+  findSuitableConnections,
+  languageModels,
+  reloadLanguageModels,
+} from '../language_models/language_model_connection'
 import { ReadableError } from '../server/request'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
@@ -12,7 +16,11 @@ const emit = defineEmits<{ found: [] }>()
 
 const { state, runAction, cancelAction } = useServerAction()
 const { state: loadingState, runAction: runLoading } = useServerAction()
-const canSearch = computed(() => typeof languageModels.value?.web_search_id === 'string')
+const canSearch = computed(() =>
+  findSuitableConnections('web_search').some(
+    ({ id }) => id === languageModels.value?.web_search_id,
+  ),
+)
 
 onMounted(() => runLoading(reloadLanguageModels))
 onBeforeUnmount(cancelAction)

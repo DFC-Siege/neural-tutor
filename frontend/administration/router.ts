@@ -9,7 +9,7 @@ export const router = createRouter({
   routes: [
     { path: '/', name: 'users', component: UserPage },
     { path: '/tools', name: 'tools', component: ToolPage },
-    { path: '/language-model', name: 'language_model', component: SharedModelPage },
+    { path: '/language-models', name: 'language_models', component: SharedModelPage },
     { path: '/settings', name: 'settings', component: SettingsPage },
     { path: '/:unknownPath(.*)', redirect: { name: 'users' } },
   ],

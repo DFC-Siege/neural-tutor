@@ -4,15 +4,27 @@ import type { Credentials } from '../../src/accounts/account'
 import { translate } from '../../src/localization/translate'
 import { useServerAction } from '../../src/server/server_action'
 import ActionFeedback from '../../src/user_interface/ActionFeedback.vue'
-import { addUser, loadUsers, type ManagedUser } from '../administration'
+import {
+  addUser,
+  loadSharedModels,
+  loadUsers,
+  type ManagedSharedModel,
+  type ManagedUser,
+} from '../administration'
 import CredentialsForm from '../CredentialsForm.vue'
 import UserItem from './UserItem.vue'
 
 const { state, runAction } = useServerAction()
 const users = ref<ManagedUser[]>([])
+const sharedModels = ref<ManagedSharedModel[]>([])
 const isAdding = ref(false)
 
-onMounted(() => runAction(reloadUsers))
+onMounted(() =>
+  runAction(async () => {
+    sharedModels.value = await loadSharedModels()
+    await reloadUsers()
+  }),
+)
 
 async function reloadUsers() {
   users.value = await loadUsers()
@@ -48,7 +60,13 @@ function add(credentials: Credentials) {
     </div>
     <ActionFeedback :state="state" :running-message="translate('One moment…')" />
     <ul v-if="users.length > 0" class="grid grid-cols-1 gap-2">
-      <UserItem v-for="user in users" :key="user.id" :user="user" :reload="reloadUsers" />
+      <UserItem
+        v-for="user in users"
+        :key="user.id"
+        :user="user"
+        :shared-models="sharedModels"
+        :reload="reloadUsers"
+      />
     </ul>
     <p v-else-if="state.status === 'idle'" class="text-muted">{{ translate('No users yet.') }}</p>
   </section>

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO shared_model_access (user_id, shared_model_id, monthly_request_limit)\n        SELECT users.id, shared_models.id, $3\n        FROM users, shared_models\n        WHERE users.id = $1 AND shared_models.id = $2\n        ON CONFLICT (user_id, shared_model_id) DO UPDATE\n        SET monthly_request_limit = excluded.monthly_request_limit\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3412094210b902245011a041a8ad96baed924809564ac5e695d238afac41455a"
+}
