@@ -19,6 +19,10 @@ use crate::{
     },
 };
 
+const MAXIMUM_FILE_PASSAGES_ON_CLAUDE: usize = 150;
+const MAXIMUM_FILE_PASSAGES: usize = 60;
+const MAXIMUM_FILE_PASSAGES_ON_OLLAMA: usize = 10;
+
 pub struct LanguageModel {
     connection: LanguageModelConnection,
     access: ProviderAccess,
@@ -52,6 +56,15 @@ impl LanguageModel {
         Self {
             connection: saved_connection.connection,
             access: ProviderAccess::of_server(&state.configuration),
+        }
+    }
+
+    pub fn maximum_file_passages(&self) -> usize {
+        match self.connection {
+            LanguageModelConnection::Ollama { .. } => MAXIMUM_FILE_PASSAGES_ON_OLLAMA,
+            LanguageModelConnection::OpenAiCompatible { .. } => MAXIMUM_FILE_PASSAGES,
+            LanguageModelConnection::Anthropic { .. }
+            | LanguageModelConnection::ClaudeCode { .. } => MAXIMUM_FILE_PASSAGES_ON_CLAUDE,
         }
     }
 

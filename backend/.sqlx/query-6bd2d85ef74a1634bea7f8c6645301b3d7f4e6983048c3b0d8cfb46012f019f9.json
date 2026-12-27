@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO source_passages (id, source_id, position, content)\n        SELECT id, $2, position, content\n        FROM unnest($1::uuid[], $3::bytea[]) WITH ORDINALITY AS passage (id, content, position)\n        ON CONFLICT (id) DO NOTHING\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid",
+        "ByteaArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6bd2d85ef74a1634bea7f8c6645301b3d7f4e6983048c3b0d8cfb46012f019f9"
+}

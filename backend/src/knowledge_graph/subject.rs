@@ -36,11 +36,6 @@ pub struct Subject {
     pub category_id: Option<CategoryId>,
 }
 
-pub enum SubjectDeletion {
-    Deleted,
-    NotFound,
-}
-
 impl SubjectTitle {
     pub fn parse(title: &str) -> ApplicationResult<Self> {
         let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -218,24 +213,6 @@ pub async fn assign_category(
     .execute(database)
     .await?;
     Ok(())
-}
-
-pub async fn delete_subject(
-    database: &PgPool,
-    user_id: UserId,
-    subject_id: SubjectId,
-) -> sqlx::Result<SubjectDeletion> {
-    let result = sqlx::query!(
-        "DELETE FROM subjects WHERE user_id = $1 AND id = $2",
-        user_id.0,
-        subject_id.0,
-    )
-    .execute(database)
-    .await?;
-    Ok(match result.rows_affected() {
-        0 => SubjectDeletion::NotFound,
-        _ => SubjectDeletion::Deleted,
-    })
 }
 
 #[cfg(test)]

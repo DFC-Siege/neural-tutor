@@ -8,7 +8,7 @@ import CustomToolCard from '../custom_tools/CustomToolCard.vue'
 import { useSubjectTools } from '../custom_tools/subject_tools'
 import { loadMedia, type MediaItem } from '../media/media'
 import MediaGallery from '../media/MediaGallery.vue'
-import type { QuestionImage } from '../media/question_images'
+import type { QuestionAttachment } from '../media/attachments/attachment'
 import { searchVideosForNewLesson, videoSearches } from '../media/video_search'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
@@ -111,17 +111,17 @@ function askWhy() {
   }
 }
 
-function askQuestion(question: string, images: QuestionImage[] = []) {
+function askQuestion(question: string, attachments: QuestionAttachment[] = []) {
   const parentInquiryId = selectedInquiryId.value
   return runAction(async (cancellation) => {
     const { inquiry_id } = await askAboutSubject(
       props.subjectId,
       question,
-      images,
+      attachments,
       parentInquiryId,
       cancellation,
     )
-    await Promise.all([props.reloadSubject(), images.length > 0 ? reloadMedia() : undefined])
+    await Promise.all([props.reloadSubject(), attachments.length > 0 ? reloadMedia() : undefined])
     await showInquiry(inquiry_id)
   })
 }
@@ -195,6 +195,7 @@ async function scrollTo(elementId: string, block: ScrollLogicalPosition) {
         :is-open="openInquiryIds.has(inquiry.id)"
         :is-selected="inquiry.id === selectedInquiryId"
         :media="media.filter(({ inquiry_id }) => inquiry_id === inquiry.id)"
+        :reload-media="reloadMedia"
         @select="toggleInquiry(inquiry.id)"
         @show-earlier="showInquiry"
       >

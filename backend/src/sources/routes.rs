@@ -2,13 +2,13 @@ use axum::{
     Json, Router,
     extract::{Path, State},
     http::StatusCode,
-    routing::{delete, get, post},
+    routing::{get, post},
 };
 
 use serde::{Deserialize, Serialize};
 
 use super::{
-    source::{Source, SourceId, find_sources_of_subject, unlink_source_from_subject},
+    source::{Source, find_sources_of_subject},
     source_creation::{SourceRequest, add_source_to_subject, find_sources_on_the_web},
     source_purpose::SourcePurpose,
 };
@@ -40,10 +40,6 @@ pub fn source_routes() -> Router<ApplicationState> {
         .route(
             "/subjects/{subject_id}/source-searches",
             post(search_the_web),
-        )
-        .route(
-            "/subjects/{subject_id}/sources/{source_id}",
-            delete(remove_source),
         )
 }
 
@@ -81,14 +77,4 @@ async fn search_the_web(
     Ok(Json(WebSearchResult {
         found_count: source_ids.len(),
     }))
-}
-
-async fn remove_source(
-    State(state): State<ApplicationState>,
-    authenticated_user: AuthenticatedUser,
-    Path((subject_id, source_id)): Path<(SubjectId, SourceId)>,
-) -> ApplicationResult<StatusCode> {
-    let user_id = authenticated_user.user_id;
-    unlink_source_from_subject(&state.database, user_id, subject_id, source_id).await?;
-    Ok(StatusCode::NO_CONTENT)
 }

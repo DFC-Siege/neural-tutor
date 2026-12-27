@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        DELETE FROM sources\n        WHERE id = ANY($1)\n            AND NOT EXISTS (SELECT FROM source_passages WHERE source_id = sources.id)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b488aa2c9e93135757e9c52cceef7e0ad71a40ad88dd570f7d8dbb13cfde8848"
+}

@@ -16,6 +16,7 @@ use crate::{
     language_models::language_model::LanguageModel,
     learning::{
         lessons::saved_lesson::{lock_knowledge_graph, save_category},
+        question_attachments::QuestionAttachments,
         requested_subject::{RequestedSubject, find_requested_subject},
     },
     server::{
@@ -43,8 +44,14 @@ pub async fn plan_requested_subject(
 ) -> ApplicationResult<SubjectId> {
     let database = &state.database;
     let language_model = LanguageModel::of_user(state, user_id).await?;
-    let RequestedSubject { title, subject } =
-        find_requested_subject(database, user_id, &language_model, request, &[]).await?;
+    let RequestedSubject { title, subject } = find_requested_subject(
+        database,
+        user_id,
+        &language_model,
+        request,
+        &QuestionAttachments::default(),
+    )
+    .await?;
     if let Some(subject) = subject
         && find_learning_plan(database, user_id, subject.id)
             .await?

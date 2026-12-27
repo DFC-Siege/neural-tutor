@@ -1,5 +1,5 @@
 import { sendRequest } from '../server/request'
-import { readAsBase64 } from './question_images'
+import { readAsBase64 } from './attachments/image_file'
 
 export type Diagram = {
   boxes: string[]
@@ -10,6 +10,7 @@ export type MediaContent =
   | ({ kind: 'diagram' } & Diagram)
   | { kind: 'image' }
   | { kind: 'question_image' }
+  | { kind: 'question_file' }
   | { kind: 'youtube_video'; video_id: string }
 
 export type MediaItem = { id: string; inquiry_id: string; caption: string; content: MediaContent }
@@ -18,8 +19,8 @@ export function loadMedia(subjectId: string) {
   return sendRequest<MediaItem[]>('GET', `/subjects/${subjectId}/media`)
 }
 
-export function isQuestionImage({ content }: MediaItem) {
-  return content.kind === 'question_image'
+export function belongsToQuestion({ content }: MediaItem) {
+  return content.kind === 'question_image' || content.kind === 'question_file'
 }
 
 export function drawDiagram(inquiryId: string, cancellation: AbortSignal) {

@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO sources (id, user_id, title, origin)\n        SELECT $1, $2, $3, $4\n        WHERE NOT EXISTS (SELECT FROM sources WHERE user_id = $2 AND fingerprint = $5)\n        ON CONFLICT DO NOTHING\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bytea",
+        "Bytea",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c557677fdd9a52bfe0ac69b4c29f7a6e7dff450172947cad6bce693a416e3671"
+}

@@ -22,7 +22,11 @@ use crate::{
         language_model::LanguageModel,
         model_purpose::{ModelPurpose, find_connection_id_for},
     },
-    learning::question_image::{QuestionImage, find_question_images},
+    learning::{
+        question_attachments::QuestionAttachments,
+        question_file::{FileSearch, find_file_excerpts},
+        question_image::find_question_images,
+    },
     practice::practice_card::describe_cards_of_subject,
     server::{
         application_error::{ApplicationError, ApplicationResult},
@@ -42,7 +46,7 @@ struct LessonRequest<'a> {
     question: &'a Question,
     previous_inquiries: &'a [Inquiry],
     plan: Option<PlanPosition<'a>>,
-    images: &'a [QuestionImage],
+    attachments: &'a QuestionAttachments,
 }
 
 struct PreparedLesson {
@@ -54,21 +58,28 @@ pub async fn introduce_subject(
     state: &ApplicationState,
     user_id: UserId,
     requested_title: &SubjectTitle,
-    images: &[QuestionImage],
+    attachments: &QuestionAttachments,
 ) -> ApplicationResult<SavedLesson> {
     let database = &state.database;
     let language_model = LanguageModel::of_user(state, user_id).await?;
     let RequestedSubject {
         title: subject_title,
         subject,
-    } = find_requested_subject(database, user_id, &language_model, requested_title, images).await?;
+    } = find_requested_subject(
+        database,
+        user_id,
+        &language_model,
+        requested_title,
+        attachments,
+    )
+    .await?;
     let request = LessonRequest {
         subject_title: &subject_title,
         subject: subject.as_ref(),
         question: &Question::from_request(requested_title, &subject_title),
         previous_inquiries: &[],
         plan: None,
-        images,
+        attachments,
     };
     let PreparedLesson { lesson, passages } =
         prepare_lesson(state, user_id, &language_model, request).await?;
@@ -84,7 +95,7 @@ pub async fn introduce_subject(
         placement: InquiryPlacement::Introduction,
         passages: &passages,
         lesson: &lesson,
-        images,
+        attachments,
     };
     Ok(save_lesson(database, user_id, answered_question).await?)
 }
@@ -95,7 +106,7 @@ pub async fn ask_about_subject(
     subject_id: SubjectId,
     question: &Question,
     parent_inquiry_id: Option<InquiryId>,
-    images: &[QuestionImage],
+    attachments: &QuestionAttachments,
 ) -> ApplicationResult<SavedLesson> {
     let database = &state.database;
     let subject = find_subject_by_id(database, user_id, subject_id)
@@ -121,7 +132,7 @@ pub async fn ask_about_subject(
             .as_ref()
             .zip(current_chapter)
             .map(|(plan, chapter)| PlanPosition::QuestionInChapter { plan, chapter }),
-        images,
+        attachments,
     };
     let PreparedLesson { lesson, passages } =
         prepare_lesson(state, user_id, &language_model, request).await?;
@@ -131,7 +142,7 @@ pub async fn ask_about_subject(
         placement: parent_inquiry_id.into(),
         passages: &passages,
         lesson: &lesson,
-        images,
+        attachments,
     };
     Ok(save_lesson(database, user_id, answered_question).await?)
 }
@@ -169,7 +180,7 @@ pub async fn open_chapter(
             subject_summary: &subject.summary,
             earlier_questions: &earlier_questions,
         }),
-        images: &[],
+        attachments: &QuestionAttachments::default(),
     };
     let PreparedLesson { lesson, passages } =
         prepare_lesson(state, user_id, &language_model, request).await?;
@@ -179,7 +190,7 @@ pub async fn open_chapter(
         placement: InquiryPlacement::Chapter(chapter_id),
         passages: &passages,
         lesson: &lesson,
-        images: &[],
+        attachments: &QuestionAttachments::default(),
     };
     save_lesson(database, user_id, answered_question).await?;
     Ok(())
@@ -198,7 +209,7 @@ async fn prepare_lesson(
         question,
         previous_inquiries,
         plan,
-        images,
+        attachments,
     } = request;
     let previous_ids: Vec<_> = previous_inquiries
         .iter()
@@ -211,6 +222,13 @@ async fn prepare_lesson(
         Some(subject) => describe_cards_of_subject(database, user_id, subject.id).await?,
         None => Vec::new(),
     };
+    let file_search = FileSearch {
+        new_files: &attachments.files,
+        previous_inquiry_ids: &previous_ids,
+        query: &format!("{} {}", subject_title.as_str(), question.as_str()),
+        maximum_passages: language_model.maximum_file_passages(),
+    };
+    let mut file_excerpts = find_file_excerpts(database, user_id, file_search).await?;
     let topic = LookupTopic {
         title: subject_title,
         subject,
@@ -219,10 +237,15 @@ async fn prepare_lesson(
             Some(PlanPosition::ChapterLesson { chapter, .. }) => {
                 LookupFocus::Chapter(&chapter.title)
             }
+            _ if !file_excerpts.passages.is_empty() => LookupFocus::AttachedFiles,
             Some(PlanPosition::QuestionInChapter { .. }) | None => LookupFocus::Subject,
         },
     };
-    let passages = gather_passages(state, user_id, topic).await?;
+    let mut other_passages = gather_passages(state, user_id, topic).await?;
+    other_passages.retain(|passage| !file_excerpts.source_ids.contains(&passage.source_id));
+    let mut passages = std::mem::take(&mut file_excerpts.passages);
+    let file_passage_count = passages.len();
+    passages.extend(other_passages);
 
     let tutor_instructions = find_tutor_instructions(database, user_id)
         .await?
@@ -238,8 +261,10 @@ async fn prepare_lesson(
         known_category_paths: &known_category_paths,
         known_cards: &known_cards,
         passages: &passages,
+        file_excerpts: &file_excerpts,
+        file_passage_count,
         earlier_images: find_question_images(database, user_id, &previous_ids).await?,
-        images,
+        attachments,
         custom_tools: &find_catalog(&mut *database.acquire().await?, user_id).await?,
         tool_builder: find_connection_id_for(database, user_id, ModelPurpose::ToolBuilding).await?,
     });

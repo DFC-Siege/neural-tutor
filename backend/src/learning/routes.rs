@@ -2,7 +2,7 @@ use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, Path, State},
     http::StatusCode,
-    routing::{get, post},
+    routing::{delete, get, post},
 };
 use serde::{Deserialize, Serialize};
 
@@ -13,6 +13,7 @@ use super::{
     lessons::lesson_exercise::{LessonExerciseId, attempt_exercise},
     lessons::saved_lesson::SavedLesson,
     question::Question,
+    removal::{delete_subject, remove_source_from_subject},
     subject_details::{SubjectDetails, load_subject_details},
 };
 use crate::{
@@ -20,23 +21,26 @@ use crate::{
     custom_tools::custom_tool::CustomToolId,
     exercises::{answer_checking::ExerciseAnswer, grading::Grade},
     knowledge_graph::subject::{SubjectId, SubjectTitle, find_subject_by_title},
-    learning::question_image::{MAXIMUM_QUESTION_BYTES, QuestionImage},
+    learning::question_attachments::{
+        AttachmentRequest, MAXIMUM_QUESTION_BYTES, QuestionAttachments,
+    },
     server::{application_error::ApplicationResult, application_state::ApplicationState},
+    sources::source::SourceId,
 };
 
 #[derive(Deserialize)]
 struct IntroductionRequest {
     title: String,
-    #[serde(default)]
-    images: Vec<String>,
+    #[serde(flatten)]
+    attachments: AttachmentRequest,
 }
 
 #[derive(Deserialize)]
 struct InquiryRequest {
     question: String,
     parent_inquiry_id: Option<InquiryId>,
-    #[serde(default)]
-    images: Vec<String>,
+    #[serde(flatten)]
+    attachments: AttachmentRequest,
 }
 
 #[derive(Serialize)]
@@ -67,7 +71,14 @@ pub fn learning_routes() -> Router<ApplicationState> {
             "/subjects",
             post(introduce_new_subject).layer(DefaultBodyLimit::max(MAXIMUM_QUESTION_BYTES)),
         )
-        .route("/subjects/{subject_id}", get(show_subject))
+        .route(
+            "/subjects/{subject_id}",
+            get(show_subject).delete(remove_subject),
+        )
+        .route(
+            "/subjects/{subject_id}/sources/{source_id}",
+            delete(remove_source),
+        )
         .route(
             "/subjects/{subject_id}/custom-tools",
             get(show_custom_tools),
@@ -90,6 +101,25 @@ async fn show_subject(
     let user_id = authenticated_user.user_id;
     let details = load_subject_details(&state.database, user_id, subject_id).await?;
     Ok(Json(details))
+}
+
+async fn remove_subject(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+    Path(subject_id): Path<SubjectId>,
+) -> ApplicationResult<StatusCode> {
+    delete_subject(&state.database, authenticated_user.user_id, subject_id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn remove_source(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+    Path((subject_id, source_id)): Path<(SubjectId, SourceId)>,
+) -> ApplicationResult<StatusCode> {
+    let user_id = authenticated_user.user_id;
+    remove_source_from_subject(&state.database, user_id, subject_id, source_id).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 async fn show_custom_tools(
@@ -121,10 +151,9 @@ async fn introduce_new_subject(
 ) -> ApplicationResult<Json<IntroducedSubject>> {
     let user_id = authenticated_user.user_id;
     let title = SubjectTitle::parse(&request.title)?;
-
-    let images = QuestionImage::parse_all(&request.images)?;
-
-    if images.is_empty()
+    let database = &state.database;
+    let attachments = QuestionAttachments::receive(database, user_id, &request.attachments).await?;
+    if attachments.is_empty()
         && let Some(subject) = find_subject_by_title(&state.database, user_id, &title).await?
     {
         let inquiries = find_inquiries_of_subject(&state.database, user_id, subject.id).await?;
@@ -139,7 +168,7 @@ async fn introduce_new_subject(
     let SavedLesson {
         subject_id,
         inquiry_id,
-    } = introduce_subject(&state, user_id, &title, &images).await?;
+    } = introduce_subject(&state, user_id, &title, &attachments).await?;
     Ok(Json(IntroducedSubject {
         subject_id,
         new_inquiry_id: Some(inquiry_id),
@@ -153,14 +182,16 @@ async fn ask_question_about_subject(
     Json(request): Json<InquiryRequest>,
 ) -> ApplicationResult<(StatusCode, Json<InquiryReference>)> {
     let question = Question::parse(&request.question)?;
-    let images = QuestionImage::parse_all(&request.images)?;
+    let user_id = authenticated_user.user_id;
+    let attachments =
+        QuestionAttachments::receive(&state.database, user_id, &request.attachments).await?;
     let SavedLesson { inquiry_id, .. } = ask_about_subject(
         &state,
-        authenticated_user.user_id,
+        user_id,
         subject_id,
         &question,
         request.parent_inquiry_id,
-        &images,
+        &attachments,
     )
     .await?;
     Ok((StatusCode::CREATED, Json(InquiryReference { inquiry_id })))

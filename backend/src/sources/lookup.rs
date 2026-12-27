@@ -28,6 +28,7 @@ pub struct LookupTopic<'a> {
 pub enum LookupFocus<'a> {
     Subject,
     Chapter(&'a str),
+    AttachedFiles,
 }
 
 pub async fn gather_passages(
@@ -51,13 +52,13 @@ pub async fn gather_passages(
         None => Vec::new(),
     };
     let has_no_sources = source_ids.is_empty();
-    if has_no_sources {
+    if has_no_sources && !matches!(focus, LookupFocus::AttachedFiles) {
         source_ids.extend(find_wikipedia_source(state, user_id, title).await?);
     }
     let web_topic = match focus {
         LookupFocus::Chapter(chapter_title) => Some(format!("{}: {chapter_title}", title.as_str())),
         LookupFocus::Subject if has_no_sources => Some(title.as_str().to_owned()),
-        LookupFocus::Subject => None,
+        LookupFocus::Subject | LookupFocus::AttachedFiles => None,
     };
     if let Some(web_topic) = web_topic {
         let webpages = search_sources(state, user_id, &web_topic, SourcePurpose::Explanation).await;

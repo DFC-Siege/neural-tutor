@@ -17,7 +17,7 @@ A Rust backend with PostgreSQL, and a Vue frontend that shows the graph.
 | `learning` | Inquiries, the why chain, learning plans and saving lessons into the graph |
 | `lesson_review` | Checking lessons for mistakes in the background, and correcting them |
 | `mcp` | Tools that let another assistant use the graph |
-| `media` | Diagrams, videos and images with a lesson, and the search for videos |
+| `media` | Diagrams, videos, images and files with a lesson, and the search for videos |
 | `overview` | Everything the homepage shows at once |
 | `practice` | Cards from lessons and when to review them |
 | `privacy` | The key of each learner, and encrypting what they write |
@@ -62,6 +62,8 @@ When the learner chose a model for it, a lesson can also ask for a tool that doe
 
 A tool can save its progress, such as the row reached in a knitting pattern, at most 50 kB for each lesson that uses it and for its example. The page around the frame stores it, and gives it back at the next start. Progress stays when a tool is changed and is never shared.
 
+Learners can attach images and files to a question. The browser turns PDFs, office documents and text files into text, and scanned pages into images, so files work with every model. The text becomes a source of the subject, and the original file never reaches the server. Follow-up questions see the files of the earlier questions. When they are too long for the model, the passages that fit the question best are chosen. Removing a file keeps only the passages that a lesson quotes.
+
 Every learner has their own list of tools, and can ask for changes, undo the last one or remove a tool. A learner can offer a tool to everyone. That stores a readable copy for the administrators, who can share it. Tools that are not offered stay private. A shared tool is copied to the list of each learner whose lesson uses it, so changes by one learner or a newer shared version never alter the lessons of others.
 
 After a new lesson, a model that searches the web looks for videos on YouTube. The application reads the title, description and length of each one from YouTube, which also shows whether it still exists. The model then keeps at most two that explain this very lesson, and often none.
@@ -82,7 +84,7 @@ Every learner has a random key that encrypts what they write and receive: subjec
 
 Checking lessons and making tools needs the key too. The server remembers it in memory for an hour after the last request, or until the learner logs out.
 
-Emails, dates, results of reviews and the number of subjects stay readable, as do offered tools. A language model receives the questions, lessons and images it needs. Someone who changes the running server can still read what learners do from then on.
+Emails, dates, results of reviews and the number of subjects stay readable, as do offered tools. A language model receives the questions, lessons, images and files it needs. Someone who changes the running server can still read what learners do from then on.
 
 ## Database changes
 

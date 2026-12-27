@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, useTemplateRef } from 'vue'
+import { onBeforeUnmount, ref, useId, useTemplateRef } from 'vue'
 import { translate, type TranslationKey } from '../localization/translate'
 import LanguageModelPicker from '../language_models/LanguageModelPicker.vue'
-import type { QuestionImage } from '../media/question_images'
-import QuestionImagePicker from '../media/QuestionImagePicker.vue'
+import type { QuestionAttachment } from '../media/attachments/attachment'
+import AttachmentField from '../media/attachments/AttachmentField.vue'
 import { searchVideosForNewLesson } from '../media/video_search'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
@@ -29,15 +29,19 @@ const runningMessages: Record<LearningStart, TranslationKey> = {
 const title = ref('')
 const wish = ref('')
 const selectedStart = ref<LearningStart>('explanation')
-const images = ref<QuestionImage[]>([])
+const attachments = ref<QuestionAttachment[]>([])
+const isReadingFiles = ref(false)
+const inputId = useId()
 const input = useTemplateRef('input')
-const imagePicker = useTemplateRef('imagePicker')
 
 useKeyboardShortcuts({ '/': () => input.value?.focus() })
 onBeforeUnmount(cancelAction)
 
-function submit() {
-  return runAction(async (cancellation) => {
+async function submit() {
+  if (isReadingFiles.value) {
+    return
+  }
+  await runAction(async (cancellation) => {
     if (selectedStart.value === 'plan') {
       const { subject_id } = await planSubject(title.value, wish.value, cancellation)
       emit('introduced', subject_id)
@@ -45,7 +49,7 @@ function submit() {
     }
     const { subject_id, new_inquiry_id } = await introduceSubject(
       title.value,
-      images.value,
+      attachments.value,
       cancellation,
     )
     if (new_inquiry_id !== null) {
@@ -58,21 +62,28 @@ function submit() {
 
 <template>
   <form class="grid gap-2" @submit.prevent="submit">
-    <label class="field-label">
-      <span class="section-title">{{ translate('What do you want to learn?') }}</span>
+    <label class="section-title" :for="inputId">
+      {{ translate('What do you want to learn?') }}
+    </label>
+    <AttachmentField
+      v-model="attachments"
+      v-model:is-reading="isReadingFiles"
+      :is-disabled="state.status === 'running'"
+      :accepts-files="selectedStart === 'explanation'"
+    >
       <input
+        :id="inputId"
         ref="input"
         v-model="title"
-        class="text-field"
+        class="attachment-field-input"
         :placeholder="translate('A subject, or a question')"
         :title="translate('Press / to jump here')"
         maxlength="200"
         required
         :disabled="state.status === 'running'"
-        @paste="imagePicker?.addPastedFiles($event)"
         @keydown.esc="input?.blur()"
       />
-    </label>
+    </AttachmentField>
     <fieldset class="flex flex-wrap gap-4" :disabled="state.status === 'running'">
       <legend class="sr-only">{{ translate('How to start') }}</legend>
       <label v-for="(label, start) in startLabels" :key="start" class="flex items-center gap-2">
@@ -83,14 +94,13 @@ function submit() {
     <fieldset v-if="selectedStart === 'plan'" class="grid" :disabled="state.status === 'running'">
       <WishField v-model="wish" />
     </fieldset>
-    <QuestionImagePicker
-      v-else
-      ref="imagePicker"
-      v-model="images"
-      :is-disabled="state.status === 'running'"
-    />
     <LanguageModelPicker :is-disabled="state.status === 'running'" />
-    <button v-if="state.status !== 'running'" type="submit" class="primary-button">
+    <button
+      v-if="state.status !== 'running'"
+      type="submit"
+      class="primary-button"
+      :disabled="isReadingFiles"
+    >
       {{ translate('Learn') }}
     </button>
     <ActionFeedback

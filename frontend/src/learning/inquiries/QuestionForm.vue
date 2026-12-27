@@ -2,8 +2,8 @@
 import { ref, useTemplateRef, watch } from 'vue'
 import { translate } from '../../localization/translate'
 import LanguageModelPicker from '../../language_models/LanguageModelPicker.vue'
-import type { QuestionImage } from '../../media/question_images'
-import QuestionImagePicker from '../../media/QuestionImagePicker.vue'
+import type { QuestionAttachment } from '../../media/attachments/attachment'
+import AttachmentField from '../../media/attachments/AttachmentField.vue'
 import type { ActionOutcome } from '../../server/server_action'
 import InlineMarkdown from '../../user_interface/InlineMarkdown.vue'
 import { WHY_QUESTION } from './inquiry'
@@ -11,13 +11,13 @@ import { WHY_QUESTION } from './inquiry'
 const props = defineProps<{
   answeredQuestion: string
   isDisabled: boolean
-  askQuestion: (question: string, images?: QuestionImage[]) => Promise<ActionOutcome>
+  askQuestion: (question: string, attachments?: QuestionAttachment[]) => Promise<ActionOutcome>
 }>()
 
 const question = ref('')
-const images = ref<QuestionImage[]>([])
+const attachments = ref<QuestionAttachment[]>([])
+const isReadingFiles = ref(false)
 const input = useTemplateRef('input')
-const imagePicker = useTemplateRef('imagePicker')
 
 watch(question, fitHeightToText, { flush: 'post' })
 
@@ -37,9 +37,12 @@ function submitWithEnter(event: KeyboardEvent) {
 }
 
 async function submit() {
-  if ((await props.askQuestion(question.value, images.value)) === 'succeeded') {
+  if (isReadingFiles.value) {
+    return
+  }
+  if ((await props.askQuestion(question.value, attachments.value)) === 'succeeded') {
     question.value = ''
-    images.value = []
+    attachments.value = []
   }
 }
 
@@ -61,26 +64,32 @@ defineExpose({ focus: () => input.value?.focus() })
       >
         {{ translate('But why?') }}
       </button>
-      <textarea
-        ref="input"
-        v-model="question"
-        class="text-field max-h-[40dvh] flex-1 resize-none"
-        rows="1"
-        :aria-label="translate('Your question')"
-        :placeholder="translate('Ask your own question')"
-        :title="translate('Shortcut: Q. Shift+Enter starts a new line')"
-        maxlength="2000"
-        required
-        :disabled="isDisabled"
-        @paste="imagePicker?.addPastedFiles($event)"
-        @keydown.esc="input?.blur()"
-        @keydown.enter.exact="submitWithEnter"
-      ></textarea>
-      <button type="submit" class="primary-button" :disabled="isDisabled">
+      <AttachmentField
+        v-model="attachments"
+        v-model:is-reading="isReadingFiles"
+        class="flex-1"
+        :is-disabled="isDisabled"
+        accepts-files
+      >
+        <textarea
+          ref="input"
+          v-model="question"
+          class="attachment-field-input max-h-[40dvh] resize-none"
+          rows="1"
+          :aria-label="translate('Your question')"
+          :placeholder="translate('Ask your own question')"
+          :title="translate('Shortcut: Q. Shift+Enter starts a new line')"
+          maxlength="2000"
+          required
+          :disabled="isDisabled"
+          @keydown.esc="input?.blur()"
+          @keydown.enter.exact="submitWithEnter"
+        ></textarea>
+      </AttachmentField>
+      <button type="submit" class="primary-button" :disabled="isDisabled || isReadingFiles">
         {{ translate('Ask') }}
       </button>
     </div>
-    <QuestionImagePicker ref="imagePicker" v-model="images" :is-disabled="isDisabled" />
     <LanguageModelPicker :is-disabled="isDisabled" />
   </form>
 </template>

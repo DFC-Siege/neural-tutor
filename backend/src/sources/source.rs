@@ -4,7 +4,7 @@ use url::Url;
 use uuid::Uuid;
 
 use super::{
-    passage::{insert_passages, split_into_passages},
+    passage::{PassageId, insert_passages, split_into_passages},
     source_purpose::SourcePurpose,
 };
 use crate::{
@@ -97,7 +97,10 @@ pub async fn find_or_insert_source(
     let source_id = match inserted_id {
         Some(source_id) => {
             let passages = split_into_passages(&source.content);
-            insert_passages(&mut transaction, source_id, &passages).await?;
+            let passages = passages
+                .iter()
+                .map(|content| (PassageId(Uuid::now_v7()), content.as_str()));
+            insert_passages(&mut transaction, source_id, passages).await?;
             source_id
         }
         None => find_source_id_by_origin(&mut transaction, user_id, &source.origin).await?,
@@ -149,7 +152,7 @@ pub async fn link_source_to_subject(
 }
 
 pub async fn unlink_source_from_subject(
-    database: &PgPool,
+    database: &mut PgConnection,
     user_id: UserId,
     subject_id: SubjectId,
     source_id: SourceId,
@@ -160,30 +163,47 @@ pub async fn unlink_source_from_subject(
         subject_id.0,
         source_id.0,
     )
-    .execute(database)
+    .execute(&mut *database)
     .await?;
-    delete_unused_source(database, user_id, source_id).await
+    forget_unlinked_sources(database, user_id, &[source_id.0]).await
 }
 
-async fn delete_unused_source(
-    database: &PgPool,
+pub async fn forget_unlinked_sources(
+    database: &mut PgConnection,
     user_id: UserId,
-    source_id: SourceId,
+    source_ids: &[Uuid],
 ) -> sqlx::Result<()> {
+    let forgotten_ids = sqlx::query_scalar!(
+        r#"
+        UPDATE sources
+        SET fingerprint = NULL
+        WHERE user_id = $1
+            AND id = ANY($2)
+            AND NOT EXISTS (SELECT FROM subject_sources WHERE source_id = sources.id)
+        RETURNING id
+        "#,
+        user_id.0,
+        source_ids,
+    )
+    .fetch_all(&mut *database)
+    .await?;
+    sqlx::query!(
+        r#"
+        DELETE FROM source_passages
+        WHERE source_id = ANY($1)
+            AND NOT EXISTS (SELECT FROM citations WHERE passage_id = source_passages.id)
+        "#,
+        &forgotten_ids,
+    )
+    .execute(&mut *database)
+    .await?;
     sqlx::query!(
         r#"
         DELETE FROM sources
-        WHERE user_id = $1
-            AND id = $2
-            AND NOT EXISTS (SELECT FROM subject_sources WHERE source_id = $2)
-            AND NOT EXISTS (
-                SELECT FROM citations
-                JOIN source_passages ON source_passages.id = citations.passage_id
-                WHERE source_passages.source_id = $2
-            )
+        WHERE id = ANY($1)
+            AND NOT EXISTS (SELECT FROM source_passages WHERE source_id = sources.id)
         "#,
-        user_id.0,
-        source_id.0,
+        &forgotten_ids,
     )
     .execute(database)
     .await?;

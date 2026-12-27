@@ -26,6 +26,37 @@ pub struct Passage {
 }
 
 pub fn split_into_passages(content: &str) -> Vec<String> {
+    let mut passages = split_words(content);
+    passages.truncate(MAXIMUM_PASSAGES_PER_SOURCE);
+    passages
+}
+
+pub fn split_lines_into_passages(content: &str) -> Vec<String> {
+    let mut passages = vec![String::new()];
+    let mut character_count = 0;
+    let lines = content.lines().map(str::trim_end).flat_map(|line| {
+        match line.chars().count() < MAXIMUM_PASSAGE_CHARACTERS {
+            true => vec![line.to_owned()],
+            false => split_words(line),
+        }
+    });
+    for line in lines {
+        let line_length = line.chars().count() + 1;
+        if character_count + line_length > MAXIMUM_PASSAGE_CHARACTERS {
+            passages.push(String::new());
+            character_count = 0;
+        }
+        character_count += line_length;
+        if let Some(passage) = passages.last_mut() {
+            passage.push_str(&line);
+            passage.push('\n');
+        }
+    }
+    passages.retain(|passage| !passage.trim().is_empty());
+    passages
+}
+
+fn split_words(content: &str) -> Vec<String> {
     let mut passages: Vec<String> = Vec::new();
     let mut current_passage = String::new();
     let words = content.split_whitespace().flat_map(split_long_word);
@@ -43,7 +74,6 @@ pub fn split_into_passages(content: &str) -> Vec<String> {
     if !current_passage.is_empty() {
         passages.push(current_passage);
     }
-    passages.truncate(MAXIMUM_PASSAGES_PER_SOURCE);
     passages
 }
 
@@ -58,19 +88,20 @@ fn split_long_word(word: &str) -> Vec<String> {
 pub async fn insert_passages(
     database: &mut PgConnection,
     source_id: SourceId,
-    passages: &[String],
+    passages: impl Iterator<Item = (PassageId, &str)>,
 ) -> sqlx::Result<()> {
-    let ids: Vec<Uuid> = passages.iter().map(|_| Uuid::now_v7()).collect();
-    let contents = passages
-        .iter()
-        .map(|passage| Private(passage).seal())
+    let (ids, contents): (Vec<Uuid>, Vec<Vec<u8>>) = passages
+        .map(|(id, content)| Ok((id.0, Private(content).seal()?)))
         .collect::<anyhow::Result<Vec<_>>>()
-        .map_err(|error| sqlx::Error::Encode(error.into()))?;
+        .map_err(|error| sqlx::Error::Encode(error.into()))?
+        .into_iter()
+        .unzip();
     sqlx::query!(
         r#"
         INSERT INTO source_passages (id, source_id, position, content)
         SELECT id, $2, position, content
         FROM unnest($1::uuid[], $3::bytea[]) WITH ORDINALITY AS passage (id, content, position)
+        ON CONFLICT (id) DO NOTHING
         "#,
         &ids,
         source_id.0,
@@ -129,6 +160,14 @@ pub async fn find_relevant_passages(
     Ok(take_most_relevant(passages, query, maximum_count))
 }
 
+pub async fn find_passages_of_source(
+    database: &PgPool,
+    user_id: UserId,
+    source_id: SourceId,
+) -> sqlx::Result<Vec<Passage>> {
+    find_relevant_passages(database, user_id, &[source_id], "", usize::MAX).await
+}
+
 pub async fn find_passages_by_ids(
     database: &PgPool,
     user_id: UserId,
@@ -170,6 +209,19 @@ mod tests {
                 .all(|passage| passage.chars().count() <= MAXIMUM_PASSAGE_CHARACTERS)
         );
         assert_eq!(passages.join(" "), content.trim());
+    }
+
+    #[test]
+    fn files_keep_their_lines() {
+        let line = "    indented = 1";
+        let content = format!("{line}\n").repeat(100);
+        let passages = split_lines_into_passages(&content);
+        assert_eq!(passages.concat(), content);
+        assert!(passages.len() > 1);
+        let long_line = "word ".repeat(1_000);
+        let passages = split_lines_into_passages(&long_line);
+        assert_eq!(passages.concat().split_whitespace().count(), 1_000);
+        assert!(split_lines_into_passages(" \n\n").is_empty());
     }
 
     #[test]

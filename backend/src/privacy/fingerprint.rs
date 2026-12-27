@@ -12,6 +12,10 @@ pub fn fingerprint_address(url: &str) -> sqlx::Result<Vec<u8>> {
     calculate_fingerprint("source", url)
 }
 
+pub fn fingerprint_file(name: &str, text: &str) -> sqlx::Result<Vec<u8>> {
+    calculate_fingerprint("file", &format!("{name}\0{text}"))
+}
+
 pub fn fingerprint_card(language_code: Option<&str>, front: &str) -> sqlx::Result<Vec<u8>> {
     let language_code = language_code.unwrap_or_default();
     let front = front.to_lowercase();

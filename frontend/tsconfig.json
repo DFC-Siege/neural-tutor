@@ -13,8 +13,9 @@
     "noFallthroughCasesInSwitch": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "allowImportingTsExtensions": true
   },
   "vueCompilerOptions": { "strictTemplates": true },
-  "include": ["src", "administration", "*.config.ts"]
+  "include": ["src", "administration", "*.ts"]
 }

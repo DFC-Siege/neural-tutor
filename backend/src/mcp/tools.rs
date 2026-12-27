@@ -16,6 +16,7 @@ use crate::{
         lessons::lesson::Lesson,
         lessons::saved_lesson::{AnsweredQuestion, save_lesson},
         question::Question,
+        question_attachments::QuestionAttachments,
         subject_details::load_subject_details,
     },
     overview::knowledge_overview::load_knowledge_overview,
@@ -187,7 +188,7 @@ impl LearningTools {
             placement: parameters.parent_inquiry_id.into(),
             passages: &passages,
             lesson: &parameters.lesson,
-            images: &[],
+            attachments: &QuestionAttachments::default(),
         };
         let saved_lesson = save_lesson(database, user_id, answered_question).await?;
         Ok(SavedLessonReference {

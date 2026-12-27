@@ -61,6 +61,18 @@
     @apply min-w-0 border-border bg-surface disabled:cursor-not-allowed disabled:opacity-60;
   }
 
+  .attachment-field {
+    @apply grid min-w-0 rounded-control border border-border bg-surface focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent;
+  }
+
+  .attachment-field-input {
+    @apply min-h-control-height min-w-0 flex-1 bg-transparent py-control-y pr-control-x outline-none first:pl-control-x disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .attachment-chip {
+    @apply flex max-w-64 min-w-0 items-center gap-1 rounded-control border border-border px-2 py-1 text-sm;
+  }
+
   .button {
     @apply border-border bg-surface;
   }

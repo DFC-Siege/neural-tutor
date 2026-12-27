@@ -4,7 +4,8 @@ import { translate, type TranslationKey } from '../../localization/translate'
 import AnnotatedText from '../../annotations/lesson_text/AnnotatedText.vue'
 import LessonExerciseList from '../../exercises/LessonExerciseList.vue'
 import CorrectionDetails from '../../lesson_review/CorrectionDetails.vue'
-import { isQuestionImage, type MediaItem } from '../../media/media'
+import type { MediaItem } from '../../media/media'
+import QuestionMediaList from '../../media/QuestionMediaList.vue'
 import CitationList from '../../sources/CitationList.vue'
 import LessonToolList from '../../tools/LessonToolList.vue'
 import InlineMarkdown from '../../user_interface/InlineMarkdown.vue'
@@ -18,6 +19,7 @@ const props = defineProps<{
   isOpen: boolean
   isSelected: boolean
   media: MediaItem[]
+  reloadMedia: () => Promise<void>
 }>()
 defineEmits<{ select: []; showEarlier: [inquiryId: string] }>()
 
@@ -36,7 +38,6 @@ watch(
   () => (hasBeenOpened.value = true),
 )
 
-const questionImages = computed(() => props.media.filter(isQuestionImage))
 const explanation = computed(() => renderMarkdown(props.inquiry.explanation))
 </script>
 
@@ -69,21 +70,7 @@ const explanation = computed(() => renderMarkdown(props.inquiry.explanation))
       </button>
     </h2>
     <div v-if="hasBeenOpened" v-show="isOpen">
-      <div v-if="questionImages.length > 0" class="my-3 flex flex-wrap gap-2">
-        <a
-          v-for="{ id } in questionImages"
-          :key="id"
-          :href="`/api/media/${id}/image`"
-          target="_blank"
-          rel="noopener"
-        >
-          <img
-            :src="`/api/media/${id}/image`"
-            :alt="translate('Image with this question')"
-            class="max-h-48 rounded-control object-contain"
-          />
-        </a>
-      </div>
+      <QuestionMediaList :media="media" :reload-media="reloadMedia" />
       <AnnotatedText :subject-id="subjectId" :inquiry-id="inquiry.id" :html="explanation" />
       <CorrectionDetails :inquiry-id="inquiry.id" />
       <LessonToolList :tools="inquiry.tools" />

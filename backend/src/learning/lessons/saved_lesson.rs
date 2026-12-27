@@ -20,13 +20,16 @@ use crate::{
             insert_or_update_subject,
         },
     },
-    learning::question_image::{QuestionImage, insert_question_images},
     learning::{
         inquiry::{InquiryId, InquiryPlacement, NewInquiry, find_chapter_lesson, insert_inquiry},
         question::Question,
+        question_attachments::QuestionAttachments,
+        question_file::insert_question_files,
+        question_image::insert_question_images,
     },
     practice::practice_card::insert_cards,
     sources::{
+        attached_file::insert_attached_files,
         passage::{Passage, lock_existing_passages},
         source::link_source_to_subject,
         source_purpose::SourcePurpose,
@@ -39,7 +42,7 @@ pub struct AnsweredQuestion<'a> {
     pub placement: InquiryPlacement,
     pub passages: &'a [Passage],
     pub lesson: &'a Lesson,
-    pub images: &'a [QuestionImage],
+    pub attachments: &'a QuestionAttachments,
 }
 
 pub struct SavedLesson {
@@ -58,10 +61,12 @@ pub async fn save_lesson(
         placement,
         passages,
         lesson,
-        images,
+        attachments,
     } = answered_question;
     let mut transaction = database.begin().await?;
     lock_knowledge_graph(&mut transaction, user_id).await?;
+    let attached_source_ids =
+        insert_attached_files(&mut transaction, user_id, &attachments.files).await?;
     let existing_passage_ids = lock_existing_passages(&mut transaction, passages).await?;
     let mut citations = verify_citations(passages, &lesson.citations);
     citations.retain(|citation| existing_passage_ids.contains(&citation.passage_id));
@@ -104,7 +109,16 @@ pub async fn save_lesson(
         depth: lesson.depth,
     };
     let inquiry_id = insert_inquiry(&mut transaction, user_id, new_inquiry).await?;
-    insert_question_images(&mut transaction, user_id, inquiry_id, images).await?;
+    insert_question_images(&mut transaction, user_id, inquiry_id, &attachments.images).await?;
+    let files = &attachments.files;
+    insert_question_files(
+        &mut transaction,
+        user_id,
+        inquiry_id,
+        files,
+        &attached_source_ids,
+    )
+    .await?;
     insert_citations(&mut transaction, inquiry_id, &citations).await?;
     insert_tools(&mut transaction, user_id, inquiry_id, &lesson.tools).await?;
     insert_custom_tools(&mut transaction, user_id, inquiry_id, lesson).await?;
@@ -112,7 +126,7 @@ pub async fn save_lesson(
     insert_exercises(&mut transaction, user_id, inquiry_id, exercises).await?;
     insert_useful_tools(&mut transaction, user_id, subject_id, lesson).await?;
 
-    let cited_source_ids: HashSet<_> = passages
+    let used_source_ids: HashSet<_> = passages
         .iter()
         .filter(|passage| {
             citations
@@ -120,8 +134,9 @@ pub async fn save_lesson(
                 .any(|citation| citation.passage_id == passage.id)
         })
         .map(|passage| passage.source_id)
+        .chain(attached_source_ids)
         .collect();
-    for source_id in cited_source_ids {
+    for source_id in used_source_ids {
         link_source_to_subject(
             &mut transaction,
             user_id,

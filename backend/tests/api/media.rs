@@ -153,3 +153,109 @@ async fn video_searches_need_a_searching_model_and_may_find_nothing(database: Pg
     let response = stranger.send(Method::POST, &path, json!(null)).await;
     assert_eq!(response.status, StatusCode::NOT_FOUND);
 }
+
+#[sqlx::test]
+async fn files_with_a_question_reach_the_model_and_can_be_forgotten(database: PgPool) {
+    let language_model = FakeLanguageModel::teaching_entropy().await;
+    let mut client = TestClient::registered(database.clone(), "learner@example.com").await;
+    client
+        .connect_language_model(&language_model.base_url)
+        .await;
+    let file = json!({ "name": "steam.py", "text": "def boil():\n    return 'steam'\n" });
+    let request = json!({ "title": "Entropy", "files": [file, file] });
+    let response = client.send(Method::POST, "/api/subjects", request).await;
+    let inquiry_id = response.body["new_inquiry_id"].clone();
+    let subject_path = format!(
+        "/api/subjects/{}",
+        response.body["subject_id"].as_str().unwrap()
+    );
+    let path = format!("{subject_path}/inquiries");
+    let follow_up = json!({ "question": "And here?", "parent_inquiry_id": inquiry_id });
+    client.send(Method::POST, &path, follow_up).await;
+    let repeated = json!({ "question": "Again?", "parent_inquiry_id": null, "files": [file] });
+    let response = client.send(Method::POST, &path, repeated).await;
+    assert_eq!(response.status, StatusCode::CREATED);
+
+    let requests = language_model.received_requests();
+    let messages: Vec<_> = requests
+        .iter()
+        .map(|request| request["messages"][1]["content"].as_str().unwrap())
+        .collect();
+    assert!(messages[0].contains("[1] steam.py: def boil():\n    return 'steam'"));
+    assert!(messages[0].contains("attached to this question: steam.py."));
+    assert!(messages[1].contains("[1] steam.py: def boil():\n    return 'steam'"));
+    assert!(messages[1].contains("previous inquiries: steam.py."));
+
+    let sources_path = format!("{subject_path}/sources");
+    let media_path = format!("{subject_path}/media");
+    let media = client.get(&media_path).await.body;
+    assert_eq!(media.as_array().unwrap().len(), 2);
+    assert_eq!(media[0]["caption"], "steam.py");
+    assert_eq!(media[0]["content"]["kind"], "question_file");
+    for (index, remaining_sources) in [(0, 1), (1, 0)] {
+        let media_path = format!("/api/media/{}", media[index]["id"].as_str().unwrap());
+        client.send(Method::DELETE, &media_path, json!({})).await;
+        let sources = client.get(&sources_path).await.body;
+        assert_eq!(sources.as_array().unwrap().len(), remaining_sources);
+    }
+    assert_eq!(count_passages(&database).await, 0);
+
+    let empty_file = json!({ "name": "empty.txt", "text": " \n" });
+    for files in [vec![&empty_file], vec![&file; 5]] {
+        let request = json!({ "question": "Why?", "parent_inquiry_id": null, "files": files });
+        let response = client.send(Method::POST, &path, request).await;
+        assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
+    }
+
+    let request = json!({ "question": "Once more?", "parent_inquiry_id": null, "files": [file] });
+    client.send(Method::POST, &path, request).await;
+    assert_eq!(count_passages(&database).await, 1);
+    client.send(Method::DELETE, &subject_path, json!({})).await;
+    assert_eq!(count_passages(&database).await, 0);
+}
+
+#[sqlx::test]
+async fn only_quoted_parts_of_a_removed_file_stay_until_the_subject_is_deleted(database: PgPool) {
+    let mut lesson = entropy_lesson();
+    lesson["explanation"] = json!("Steam pushes [1].");
+    lesson["citations"] = json!([{ "passage_number": 1, "quote": "steam pushes the piston" }]);
+    let language_model = FakeLanguageModel::answering(lesson.to_string()).await;
+    let mut client = TestClient::registered(database.clone(), "learner@example.com").await;
+    client
+        .connect_language_model(&language_model.base_url)
+        .await;
+    let text = format!("steam pushes the piston\n{}", "other words\n".repeat(200));
+    let file = json!({ "name": "steam.txt", "text": text });
+    let request = json!({ "title": "Entropy", "files": [file] });
+    let response = client.send(Method::POST, "/api/subjects", request).await;
+    let subject_path = format!(
+        "/api/subjects/{}",
+        response.body["subject_id"].as_str().unwrap()
+    );
+    let passage_count = count_passages(&database).await;
+    assert!(passage_count > 1);
+
+    let sources = client.get(&format!("{subject_path}/sources")).await.body;
+    let source_path = format!(
+        "{subject_path}/sources/{}",
+        sources[0]["id"].as_str().unwrap()
+    );
+    client.send(Method::DELETE, &source_path, json!({})).await;
+    let media = client.get(&format!("{subject_path}/media")).await.body;
+    assert_eq!(media, json!([]));
+    assert_eq!(count_passages(&database).await, 1);
+
+    let request = json!({ "question": "Again?", "parent_inquiry_id": null, "files": [file] });
+    let path = format!("{subject_path}/inquiries");
+    client.send(Method::POST, &path, request).await;
+    assert_eq!(count_passages(&database).await, passage_count + 1);
+    client.send(Method::DELETE, &subject_path, json!({})).await;
+    assert_eq!(count_passages(&database).await, 0);
+}
+
+async fn count_passages(database: &PgPool) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM source_passages")
+        .fetch_one(database)
+        .await
+        .unwrap()
+}

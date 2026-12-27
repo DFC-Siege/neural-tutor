@@ -6,8 +6,12 @@ use super::{diagram::Diagram, video::YoutubeVideoId};
 use crate::{
     accounts::user::UserId,
     knowledge_graph::subject::SubjectId,
-    learning::{image_format::ImageFormat, inquiry::InquiryId},
+    learning::{
+        image_format::ImageFormat, inquiry::InquiryId, lessons::saved_lesson::lock_knowledge_graph,
+        removal::find_media_of_file,
+    },
     privacy::private::{Private, PrivateBytes},
+    sources::source::{SourceId, unlink_source_from_subject},
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
@@ -20,6 +24,7 @@ pub enum MediaContent {
     Diagram(Diagram),
     Image { format: ImageFormat },
     QuestionImage { format: ImageFormat },
+    QuestionFile { source_id: SourceId },
     YoutubeVideo { video_id: YoutubeVideoId },
 }
 
@@ -138,12 +143,31 @@ pub async fn delete_media(
     user_id: UserId,
     media_id: MediaId,
 ) -> sqlx::Result<()> {
-    sqlx::query!(
-        "DELETE FROM media WHERE user_id = $1 AND id = $2",
+    let mut transaction = database.begin().await?;
+    lock_knowledge_graph(&mut transaction, user_id).await?;
+    let deleted_item = sqlx::query!(
+        r#"
+        DELETE FROM media
+        USING inquiries
+        WHERE media.user_id = $1 AND media.id = $2 AND inquiries.id = media.inquiry_id
+        RETURNING
+            media.content AS "content: Private<MediaContent>",
+            inquiries.subject_id AS "subject_id: SubjectId"
+        "#,
         user_id.0,
         media_id.0,
     )
-    .execute(database)
+    .fetch_optional(&mut *transaction)
     .await?;
-    Ok(())
+    if let Some(item) = deleted_item
+        && let MediaContent::QuestionFile { source_id } = item.content.0
+    {
+        let subject_id = item.subject_id;
+        let other_media =
+            find_media_of_file(&mut transaction, user_id, subject_id, source_id).await?;
+        if other_media.is_empty() {
+            unlink_source_from_subject(&mut transaction, user_id, subject_id, source_id).await?;
+        }
+    }
+    transaction.commit().await
 }
