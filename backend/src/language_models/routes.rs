@@ -7,17 +7,18 @@ use axum::{
 use serde::Serialize;
 
 use super::{
-    connection::{LanguageModelConnection, LanguageModelConnectionSummary},
-    connection_request::LanguageModelConnectionRequest,
+    connection::{LanguageModelConnection, ModelName},
+    model_choice::{ModelChoice, ModelChoiceRequest, ModelChoiceSummary},
     model_purpose::{ModelPurpose, clear_purpose, find_connection_id_for, select_connection_for},
     saved_connection::{
         ConnectionId, ConnectionSelection, SavedConnection, delete_connection, find_connection,
         find_connections, find_selected_connection, insert_connection, select_connection,
         update_connection,
     },
+    shared_model::access::{AvailableSharedModel, find_available_shared_model},
 };
 use crate::{
-    accounts::authenticated_user::AuthenticatedUser,
+    accounts::{authenticated_user::AuthenticatedUser, user::UserId},
     server::{
         application_error::{ApplicationError, ApplicationResult},
         application_state::ApplicationState,
@@ -33,18 +34,36 @@ struct LanguageModels {
     lesson_review_id: Option<ConnectionId>,
     tool_building_id: Option<ConnectionId>,
     claude_code: ClaudeCodeAccess,
+    shared_model: Option<SharedModelSummary>,
+}
+
+#[derive(Serialize)]
+struct SharedModelSummary {
+    model_name: ModelName,
+    monthly_request_limit: i32,
+    used_request_count: i32,
 }
 
 #[derive(Serialize)]
 struct IdentifiedConnection {
     id: ConnectionId,
     #[serde(flatten)]
-    summary: LanguageModelConnectionSummary,
+    summary: ModelChoiceSummary,
 }
 
 #[derive(Serialize)]
 struct ConnectionReference {
     id: ConnectionId,
+}
+
+impl From<AvailableSharedModel> for SharedModelSummary {
+    fn from(shared_model: AvailableSharedModel) -> Self {
+        Self {
+            model_name: shared_model.model.connection.into_model_name(),
+            monthly_request_limit: shared_model.model.monthly_request_limit,
+            used_request_count: shared_model.used_request_count,
+        }
+    }
 }
 
 pub fn language_model_routes() -> Router<ApplicationState> {
@@ -80,7 +99,7 @@ async fn show_connections(
             .into_iter()
             .map(|saved_connection| IdentifiedConnection {
                 id: saved_connection.id,
-                summary: saved_connection.connection.into(),
+                summary: saved_connection.choice.into(),
             })
             .collect(),
         selected_id: selected_connection.map(|saved_connection| saved_connection.id),
@@ -99,26 +118,43 @@ async fn show_connections(
         )
         .await?,
         claude_code: state.configuration.claude_code,
+        shared_model: find_available_shared_model(&state.database, user_id)
+            .await?
+            .map(SharedModelSummary::from),
     }))
 }
 
 async fn add_connection(
     State(state): State<ApplicationState>,
     authenticated_user: AuthenticatedUser,
-    Json(request): Json<LanguageModelConnectionRequest>,
+    Json(request): Json<ModelChoiceRequest>,
 ) -> ApplicationResult<(StatusCode, Json<ConnectionReference>)> {
     let user_id = authenticated_user.user_id;
-    let connection = request.apply_to(None)?;
-    let id = insert_connection(&state.database, user_id, &connection).await?;
+    let choice = request.apply_to(None)?;
+    require_availability(&state, user_id, &choice).await?;
+    let id = insert_connection(&state.database, user_id, &choice).await?;
     select_connection(&state.database, user_id, id).await?;
     Ok((StatusCode::CREATED, Json(ConnectionReference { id })))
+}
+
+async fn require_availability(
+    state: &ApplicationState,
+    user_id: UserId,
+    choice: &ModelChoice,
+) -> ApplicationResult<()> {
+    if let ModelChoice::Shared(_) = choice {
+        find_available_shared_model(&state.database, user_id)
+            .await?
+            .ok_or(ApplicationError::SharedModelUnavailable)?;
+    }
+    Ok(())
 }
 
 async fn change_connection(
     State(state): State<ApplicationState>,
     authenticated_user: AuthenticatedUser,
     Path(connection_id): Path<ConnectionId>,
-    Json(request): Json<LanguageModelConnectionRequest>,
+    Json(request): Json<ModelChoiceRequest>,
 ) -> ApplicationResult<StatusCode> {
     let user_id = authenticated_user.user_id;
     let previous = find_connection(&state.database, user_id, connection_id)
@@ -126,8 +162,9 @@ async fn change_connection(
         .ok_or(ApplicationError::NotFound)?;
     let changed = SavedConnection {
         id: connection_id,
-        connection: request.apply_to(Some(previous.connection))?,
+        choice: request.apply_to(Some(previous.choice))?,
     };
+    require_availability(&state, user_id, &changed.choice).await?;
     update_connection(&state.database, user_id, &changed).await?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -152,8 +189,8 @@ async fn choose_connection_for(
     let saved_connection = find_connection(&state.database, user_id, connection_id)
         .await?
         .ok_or(ApplicationError::NotFound)?;
-    if let (ModelPurpose::WebSearch, LanguageModelConnection::Ollama { .. }) =
-        (purpose, saved_connection.connection)
+    if let (ModelPurpose::WebSearch, ModelChoice::Own(LanguageModelConnection::Ollama { .. })) =
+        (purpose, saved_connection.choice)
     {
         return Err(ApplicationError::InvalidInput(
             "Ollama cannot search the web",

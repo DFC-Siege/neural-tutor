@@ -1,17 +1,20 @@
 use schemars::JsonSchema;
 use serde::de::DeserializeOwned;
+use tracing::warn;
 use url::Url;
 
 use super::{
     connection::LanguageModelConnection,
-    model_purpose::{ModelPurpose, find_connection_id_for},
+    model_choice::ModelChoice,
+    model_purpose::{ModelPurpose, find_connection_id_for, pause_purpose},
     providers::{
-        LanguageModelPrompt, ProviderAccess,
+        LanguageModelError, LanguageModelPrompt, ProviderAccess,
         answer_length::AnswerLength,
         request_structured_answer,
         web_search::{SearchTarget, search_web},
     },
-    saved_connection::{SavedConnection, find_connection, find_selected_connection},
+    saved_connection::{find_connection, find_selected_connection},
+    shared_model::access::{AvailableSharedModel, RequestAllowance, find_available_shared_model},
 };
 use crate::{
     accounts::user::UserId,
@@ -28,6 +31,7 @@ const MAXIMUM_FILE_PASSAGES_ON_OLLAMA: usize = 10;
 pub struct LanguageModel {
     connection: LanguageModelConnection,
     access: ProviderAccess,
+    allowance: RequestAllowance,
 }
 
 impl LanguageModel {
@@ -35,7 +39,7 @@ impl LanguageModel {
         let saved_connection = find_selected_connection(&state.database, user_id)
             .await?
             .ok_or(ApplicationError::LanguageModelNotConnected)?;
-        Ok(Self::new(state, saved_connection))
+        Self::chosen(state, user_id, saved_connection.choice).await
     }
 
     pub async fn for_purpose(
@@ -47,14 +51,65 @@ impl LanguageModel {
         let Some(connection_id) = find_connection_id_for(database, user_id, purpose).await? else {
             return Ok(None);
         };
-        let saved_connection = find_connection(database, user_id, connection_id).await?;
-        Ok(saved_connection.map(|saved_connection| Self::new(state, saved_connection)))
+        match find_connection(database, user_id, connection_id).await? {
+            Some(saved_connection) => Self::chosen(state, user_id, saved_connection.choice)
+                .await
+                .map(Some),
+            None => Ok(None),
+        }
     }
 
-    fn new(state: &ApplicationState, saved_connection: SavedConnection) -> Self {
+    pub async fn for_background_work(
+        state: &ApplicationState,
+        user_id: UserId,
+        purpose: ModelPurpose,
+    ) -> ApplicationResult<Option<Self>> {
+        match Self::for_purpose(state, user_id, purpose).await {
+            Ok(Some(language_model))
+                if language_model.allowance.has_requests_for_background_work() =>
+            {
+                Ok(Some(language_model))
+            }
+            Ok(_) | Err(ApplicationError::SharedModelUnavailable) => {
+                pause_purpose(&state.database, user_id, purpose).await?;
+                Ok(None)
+            }
+            Err(error) => Err(error),
+        }
+    }
+
+    async fn chosen(
+        state: &ApplicationState,
+        user_id: UserId,
+        choice: ModelChoice,
+    ) -> ApplicationResult<Self> {
+        match choice {
+            ModelChoice::Own(connection) => Ok(Self {
+                connection,
+                access: ProviderAccess::of_server(&state.configuration),
+                allowance: RequestAllowance::Unlimited,
+            }),
+            ModelChoice::Shared(_) => find_available_shared_model(&state.database, user_id)
+                .await?
+                .map(|shared_model| Self::shared(state, user_id, shared_model))
+                .ok_or(ApplicationError::SharedModelUnavailable),
+        }
+    }
+
+    fn shared(
+        state: &ApplicationState,
+        user_id: UserId,
+        shared_model: AvailableSharedModel,
+    ) -> Self {
         Self {
-            connection: saved_connection.connection,
+            connection: shared_model.model.connection,
             access: ProviderAccess::of_server(&state.configuration),
+            allowance: RequestAllowance::Monthly {
+                database: state.database.clone(),
+                user_id,
+                limit: shared_model.model.monthly_request_limit,
+                used_request_count: shared_model.used_request_count,
+            },
         }
     }
 
@@ -86,7 +141,10 @@ impl LanguageModel {
         prompt: LanguageModelPrompt,
         length: AnswerLength,
     ) -> ApplicationResult<Answer> {
-        Ok(request_structured_answer(&self.connection, self.access, prompt, length).await?)
+        self.allowance.spend_request().await?;
+        request_structured_answer(&self.connection, self.access, prompt, length)
+            .await
+            .map_err(|error| self.describe_failure(error))
     }
 
     pub async fn search_web(
@@ -94,6 +152,20 @@ impl LanguageModel {
         request: String,
         target: SearchTarget,
     ) -> ApplicationResult<Vec<Url>> {
-        Ok(search_web(&self.connection, self.access, request, target).await?)
+        self.allowance.spend_request().await?;
+        search_web(&self.connection, self.access, request, target)
+            .await
+            .map_err(|error| self.describe_failure(error))
+    }
+
+    fn describe_failure(&self, error: LanguageModelError) -> ApplicationError {
+        let error = ApplicationError::from(error);
+        match self.allowance {
+            RequestAllowance::Unlimited => error,
+            RequestAllowance::Monthly { .. } => {
+                warn!(error = %error.describe_for_log(), "the shared language model failed");
+                ApplicationError::SharedModelFailed
+            }
+        }
     }
 }

@@ -137,28 +137,29 @@ async fn build_next_tool_of_user(
     let Some(tool) = find_unfinished_tool(database, user_id).await? else {
         return Ok(BuildingProgress::NothingToBuild);
     };
+    let purpose = ModelPurpose::ToolBuilding;
+    let Some(language_model) = LanguageModel::for_background_work(state, user_id, purpose).await?
+    else {
+        return Ok(BuildingProgress::NothingToBuild);
+    };
     record_attempt(database, tool.id).await?;
-    match request_content(state, &tool).await {
+    match request_content(&language_model, &tool).await {
         Ok(content) => {
             save_content(database, &tool, &content).await?;
             info!("built a tool");
         }
         Err(error) => {
             warn!(error = %error.describe_for_log(), "could not build a tool");
-            pause_purpose(database, tool.user_id, ModelPurpose::ToolBuilding).await?;
+            pause_purpose(database, user_id, purpose).await?;
         }
     }
     Ok(BuildingProgress::ToolAttempted)
 }
 
 async fn request_content(
-    state: &ApplicationState,
+    language_model: &LanguageModel,
     tool: &UnfinishedTool,
 ) -> ApplicationResult<ToolContent> {
-    let language_model =
-        LanguageModel::for_purpose(state, tool.user_id, ModelPurpose::ToolBuilding)
-            .await?
-            .ok_or(ApplicationError::LanguageModelNotConnected)?;
     let built_tool: BuiltTool = language_model
         .request_long_answer(build_prompt(tool))
         .await?;

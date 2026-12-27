@@ -31,6 +31,12 @@ pub enum ApplicationError {
     NotFound,
     #[error("Connect a language model in the settings first")]
     LanguageModelNotConnected,
+    #[error("This server no longer provides you a language model. Choose another in the settings")]
+    SharedModelUnavailable,
+    #[error("You used all requests to the language model of this server for this month")]
+    SharedModelLimitReached,
+    #[error("The language model of this server could not answer. Try again later")]
+    SharedModelFailed,
     #[error("{0}")]
     LanguageModelFailed(String),
     #[error("The voice could not be reached")]
@@ -59,10 +65,15 @@ impl ApplicationError {
             Self::ContentLocked => StatusCode::LOCKED,
             Self::PasswordIsTemporary => StatusCode::PRECONDITION_REQUIRED,
             Self::NotLoggedIn | Self::IncorrectCredentials => StatusCode::UNAUTHORIZED,
-            Self::EmailAlreadyRegistered | Self::LanguageModelNotConnected => StatusCode::CONFLICT,
+            Self::EmailAlreadyRegistered
+            | Self::LanguageModelNotConnected
+            | Self::SharedModelUnavailable => StatusCode::CONFLICT,
+            Self::SharedModelLimitReached => StatusCode::TOO_MANY_REQUESTS,
             Self::RegistrationClosed => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
-            Self::LanguageModelFailed(_) | Self::SpeechFailed => StatusCode::BAD_GATEWAY,
+            Self::LanguageModelFailed(_) | Self::SharedModelFailed | Self::SpeechFailed => {
+                StatusCode::BAD_GATEWAY
+            }
             Self::Database(_) | Self::Unexpected(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }

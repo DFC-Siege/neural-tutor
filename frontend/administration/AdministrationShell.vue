@@ -1,85 +1,82 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { applyLanguage, shownChoice } from '../src/localization/language'
-import LanguageSelect from '../src/localization/LanguageSelect.vue'
+import { computed, onMounted } from 'vue'
 import { translate } from '../src/localization/translate'
-import type { Credentials } from '../src/accounts/account'
-import { onUnauthorizedResponse, ServerError } from '../src/server/request'
+import { onUnauthorizedResponse } from '../src/server/request'
 import { useServerAction } from '../src/server/server_action'
 import ActionFeedback from '../src/user_interface/ActionFeedback.vue'
-import { loadCurrentAdministrator, logIn, logOut, type Administrator } from './administration'
-import AdministratorSection from './AdministratorSection.vue'
+import { endSession, loadSession, session, showLogIn, startSession } from './administrator_session'
 import CredentialsForm from './CredentialsForm.vue'
-import RegistrationSection from './RegistrationSection.vue'
-import ToolSection from './ToolSection.vue'
-import UserSection from './UserSection.vue'
-
-type Session =
-  | { status: 'unknown' }
-  | { status: 'logged_out' }
-  | { status: 'logged_in'; administrator: Administrator }
+import { managedTools, reloadTools } from './tools/tool_review'
 
 const { state, runAction } = useServerAction()
-const session = ref<Session>({ status: 'unknown' })
+const waitingToolCount = computed(() => managedTools.value.waiting_tools.length)
+const destinations = [
+  { name: 'users', label: 'Users' },
+  { name: 'tools', label: 'Tools' },
+  { name: 'language_model', label: 'Language model' },
+  { name: 'settings', label: 'Settings' },
+] as const
 
-onUnauthorizedResponse(() => (session.value = { status: 'logged_out' }))
+onUnauthorizedResponse(showLogIn)
 
 onMounted(() =>
   runAction(async () => {
-    try {
-      session.value = { status: 'logged_in', administrator: await loadCurrentAdministrator() }
-    } catch (error) {
-      if (!(error instanceof ServerError && error.status === 401)) {
-        throw error
-      }
-    }
+    await loadSession()
+    await prepareNavigation()
   }),
 )
 
-function startSession(credentials: Credentials) {
-  return runAction(async () => {
-    session.value = { status: 'logged_in', administrator: await logIn(credentials) }
-  })
-}
-
-function endSession() {
-  return runAction(async () => {
-    await logOut()
-    session.value = { status: 'logged_out' }
-  })
+async function prepareNavigation() {
+  if (session.value.status === 'logged_in') {
+    await reloadTools()
+  }
 }
 </script>
 
 <template>
-  <main v-if="session.status === 'logged_in'" class="page grid gap-12">
-    <header class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="page-title">{{ translate('Administration') }}</h1>
-      <div class="flex items-center gap-3 text-muted">
-        {{ session.administrator.email }}
-        <button type="button" class="button text-content" @click="endSession">
-          {{ translate('Log out') }}
-        </button>
-      </div>
+  <div v-if="session.status === 'logged_in'">
+    <header
+      class="flex flex-wrap items-center justify-between gap-x-5 border-b border-border bg-surface px-bar-x"
+    >
+      <nav class="flex flex-wrap gap-x-5" :aria-label="translate('Main')">
+        <RouterLink
+          v-for="{ name, label } in destinations"
+          :key="name"
+          :to="{ name }"
+          class="navigation-link"
+          exact-active-class="border-accent! text-content!"
+        >
+          {{ translate(label) }}
+          <span
+            v-if="name === 'tools' && waitingToolCount > 0"
+            class="rounded-full bg-accent px-2 text-sm text-on-accent"
+            :aria-label="translate('Waiting for review: {count}', { count: waitingToolCount })"
+            >{{ waitingToolCount }}</span
+          >
+        </RouterLink>
+      </nav>
+      <button type="button" class="navigation-link cursor-pointer" @click="runAction(endSession)">
+        {{ translate('Log out') }}
+      </button>
     </header>
-    <ActionFeedback :state="state" :running-message="translate('One moment…')" />
-    <RegistrationSection />
-    <UserSection />
-    <ToolSection />
-    <AdministratorSection :current-administrator="session.administrator" />
-    <LanguageSelect
-      class="max-w-form"
-      :language="shownChoice"
-      :is-disabled="state.status === 'running'"
-      @choose="runAction(() => applyLanguage($event))"
-    />
-  </main>
+    <main class="page grid grid-cols-1 gap-8">
+      <ActionFeedback v-if="state.status === 'failed'" :state="state" running-message="" />
+      <RouterView />
+    </main>
+  </div>
   <main v-else class="form-page grid gap-4">
     <h1 class="page-title">{{ translate('Administration') }}</h1>
     <CredentialsForm
       v-if="session.status === 'logged_out'"
       :submit-label="translate('Log in')"
       password-autocomplete="current-password"
-      :submit="startSession"
+      :submit="
+        (credentials) =>
+          runAction(async () => {
+            await startSession(credentials)
+            await prepareNavigation()
+          })
+      "
     />
     <ActionFeedback :state="state" :running-message="translate('One moment…')" />
   </main>

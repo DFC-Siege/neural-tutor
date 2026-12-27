@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO shared_language_model (connection, monthly_request_limit)\n        VALUES ($1, $2)\n        ON CONFLICT (is_only_row) DO UPDATE\n        SET\n            connection = excluded.connection,\n            monthly_request_limit = excluded.monthly_request_limit\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Jsonb",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d20c8b408e35ff144efe1998560b0edfe5b9c19a7412f7ffd2e917007f32e89b"
+}

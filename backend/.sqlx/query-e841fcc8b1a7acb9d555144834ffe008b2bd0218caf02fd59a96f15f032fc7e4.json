@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE language_model_purposes SET paused_until = NULL WHERE paused_until IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "e841fcc8b1a7acb9d555144834ffe008b2bd0218caf02fd59a96f15f032fc7e4"
+}

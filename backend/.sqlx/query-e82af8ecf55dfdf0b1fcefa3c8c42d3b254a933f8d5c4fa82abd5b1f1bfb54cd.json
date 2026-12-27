@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT connection AS \"connection: Json<LanguageModelConnection>\", monthly_request_limit\n        FROM shared_language_model\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "connection: Json<LanguageModelConnection>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "shared_language_model",
+            "name": "connection"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "monthly_request_limit",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "shared_language_model",
+            "name": "monthly_request_limit"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "e82af8ecf55dfdf0b1fcefa3c8c42d3b254a933f8d5c4fa82abd5b1f1bfb54cd"
+}

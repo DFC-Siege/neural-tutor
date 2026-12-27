@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT\n            custom_tools.id AS \"id: CustomToolId\",\n            custom_tools.purpose AS \"purpose: Private<String>\",\n            state AS \"state: CustomToolState\",\n            version,\n            custom_tools.name AS \"name: Private<String>\",\n            custom_tools.code AS \"code: Private<String>\",\n            custom_tools.inputs AS \"inputs: Private<Vec<ToolInput>>\",\n            custom_tools.example_values AS \"example_values: Private<Vec<String>>\",\n            change_request AS \"change_request: Private<String>\",\n            progress AS \"progress: Private<Value>\",\n            previous_content IS NOT NULL AS \"can_be_restored!\",\n            shared_tools.code AS \"shared_code?\",\n            EXISTS (\n                SELECT FROM offered_tools WHERE tool_id = custom_tools.id\n            ) AS \"is_offered!\",\n            (\n                SELECT count(DISTINCT inquiry_id) FROM custom_tool_uses\n                WHERE tool_id = custom_tools.id\n            ) AS \"lesson_count!\",\n            EXISTS (\n                SELECT FROM language_model_purposes\n                WHERE user_id = $1 AND language_model_purposes.purpose = 'tool_building'\n            ) AS \"has_builder!\"\n        FROM custom_tools\n        LEFT JOIN shared_tools ON shared_tools.id = custom_tools.shared_tool_id\n        WHERE user_id = $1\n        ORDER BY custom_tools.created_at DESC\n        ",
+  "query": "\n        SELECT\n            custom_tools.id AS \"id: CustomToolId\",\n            custom_tools.purpose AS \"purpose: Private<String>\",\n            state AS \"state: CustomToolState\",\n            version,\n            custom_tools.name AS \"name: Private<String>\",\n            custom_tools.code AS \"code: Private<String>\",\n            custom_tools.inputs AS \"inputs: Private<Vec<ToolInput>>\",\n            custom_tools.example_values AS \"example_values: Private<Vec<String>>\",\n            change_request AS \"change_request: Private<String>\",\n            progress AS \"progress: Private<Value>\",\n            previous_content IS NOT NULL AS \"can_be_restored!\",\n            shared_tools.code AS \"shared_code?\",\n            EXISTS (\n                SELECT FROM offered_tools WHERE tool_id = custom_tools.id\n            ) AS \"is_offered!\",\n            (\n                SELECT count(DISTINCT inquiry_id) FROM custom_tool_uses\n                WHERE tool_id = custom_tools.id\n            ) AS \"lesson_count!\",\n            (\n                SELECT coalesce(paused_until > now(), false) FROM language_model_purposes\n                WHERE user_id = $1 AND language_model_purposes.purpose = 'tool_building'\n            ) AS \"builder_is_paused?\"\n        FROM custom_tools\n        LEFT JOIN shared_tools ON shared_tools.id = custom_tools.shared_tool_id\n        WHERE user_id = $1\n        ORDER BY custom_tools.created_at DESC\n        ",
   "describe": {
     "columns": [
       {
@@ -158,7 +158,7 @@
       },
       {
         "ordinal": 14,
-        "name": "has_builder!",
+        "name": "builder_is_paused?",
         "type_info": "Bool",
         "origin": "Expression"
       }
@@ -186,5 +186,5 @@
       null
     ]
   },
-  "hash": "c60b5b03c976d0abb94f98d7da3434138075bfddf6d41bcbdc9f96709cc985a1"
+  "hash": "6ec88cbe61c886ef727916005c884f99147d6f2fc93b22381f98b5e035c318ee"
 }

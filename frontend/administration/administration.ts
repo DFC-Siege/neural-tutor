@@ -1,9 +1,25 @@
 import type { Credentials, RegistrationPolicy } from '../src/accounts/account'
+import type {
+  LanguageModelConnection,
+  LanguageModelConnectionSummary,
+} from '../src/language_models/language_model_connection'
 import { sendRequest } from '../src/server/request'
 
 export type Administrator = { id: string; email: string }
 
-export type ManagedUser = { id: string; email: string; created_at: string; subject_count: number }
+export type ManagedUser = {
+  id: string
+  email: string
+  created_at: string
+  subject_count: number
+  may_use_shared_model: boolean
+  shared_request_count: number
+}
+
+export type SharedModelSettings<Connection> = {
+  connection: Connection
+  monthly_request_limit: number
+}
 
 export function loadCurrentAdministrator() {
   return sendRequest<Administrator>('GET', '/session')
@@ -35,6 +51,29 @@ export function addUser(credentials: Credentials) {
 
 export function changeUserPassword(userId: string, password: string) {
   return sendRequest<void>('PUT', `/users/${userId}/password`, { password })
+}
+
+export function allowSharedModel(userId: string) {
+  return sendRequest<void>('PUT', `/users/${userId}/shared-language-model`)
+}
+
+export function refuseSharedModel(userId: string) {
+  return sendRequest<void>('DELETE', `/users/${userId}/shared-language-model`)
+}
+
+export function loadSharedModel() {
+  return sendRequest<SharedModelSettings<LanguageModelConnectionSummary> | null>(
+    'GET',
+    '/shared-language-model',
+  )
+}
+
+export function saveSharedModel(settings: SharedModelSettings<LanguageModelConnection>) {
+  return sendRequest<void>('PUT', '/shared-language-model', settings)
+}
+
+export function deleteSharedModel() {
+  return sendRequest<void>('DELETE', '/shared-language-model')
 }
 
 export function deleteUser(userId: string) {

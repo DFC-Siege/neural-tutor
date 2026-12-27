@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import type { TranslationKey } from '../localization/translate'
+import { translate, type TranslationKey } from '../localization/translate'
 import { sendRequest } from '../server/request'
 
 export type LanguageModelProvider = 'claude_code' | 'anthropic' | 'ollama' | 'open_ai_compatible'
@@ -32,7 +32,15 @@ export type LanguageModelConnectionSummary =
       api_key_status: ApiKeyStatus
     }
 
-export type IdentifiedConnection = LanguageModelConnectionSummary & { id: string }
+export type OwnConnection = LanguageModelConnectionSummary & { id: string }
+
+export type IdentifiedConnection = OwnConnection | { provider: 'shared'; id: string }
+
+export type SharedModel = {
+  model_name: string
+  monthly_request_limit: number
+  used_request_count: number
+}
 
 export type ModelPurpose = 'web_search' | 'lesson_review' | 'tool_building'
 
@@ -43,6 +51,7 @@ export type LanguageModels = {
   lesson_review_id: string | null
   tool_building_id: string | null
   claude_code: 'enabled' | 'disabled'
+  shared_model: SharedModel | null
 }
 
 export const providerNames: Record<LanguageModelProvider, TranslationKey> = {
@@ -58,7 +67,20 @@ export async function reloadLanguageModels() {
   languageModels.value = await sendRequest<LanguageModels>('GET', '/language-models')
 }
 
-export async function addLanguageModel(connection: LanguageModelConnection) {
+export function describeModel(connection: IdentifiedConnection): string {
+  if (connection.provider !== 'shared') {
+    return connection.model_name
+  }
+  return languageModels.value?.shared_model?.model_name ?? translate('Provided by this server')
+}
+
+export function describeProvider({ provider }: IdentifiedConnection): string {
+  return translate(provider === 'shared' ? 'Provided by this server' : providerNames[provider])
+}
+
+export async function addLanguageModel(
+  connection: LanguageModelConnection | { provider: 'shared' },
+) {
   await sendRequest<void>('POST', '/language-models', connection)
   await reloadLanguageModels()
 }

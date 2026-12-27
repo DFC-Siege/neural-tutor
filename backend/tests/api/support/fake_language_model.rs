@@ -57,6 +57,9 @@ async fn complete_chat(
         });
         return answer_chat(&interpretation.to_string());
     }
+    if request_text.contains("This checks the connection") {
+        return answer_chat(&json!({ "is_ready": true }).to_string());
+    }
     let mut received_requests = state.received_requests.lock().unwrap();
     let answer = state
         .answers

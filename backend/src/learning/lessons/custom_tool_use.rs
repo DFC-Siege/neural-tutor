@@ -171,12 +171,12 @@ pub async fn find_custom_tool_uses(
             custom_tool_uses.has_failed,
             custom_tools.version,
             custom_tools.previous_content IS NOT NULL AS "can_be_restored!",
-            EXISTS (
-                SELECT FROM language_model_purposes
+            (
+                SELECT coalesce(paused_until > now(), false) FROM language_model_purposes
                 WHERE
                     language_model_purposes.user_id = custom_tools.user_id
                     AND language_model_purposes.purpose = 'tool_building'
-            ) AS "has_builder!",
+            ) AS "builder_is_paused?",
             subjects.title AS "subject_title: Private<String>",
             inquiries.question AS "question: Private<String>",
             custom_tool_uses.task AS "task: Private<String>",
@@ -206,10 +206,7 @@ pub async fn find_custom_tool_uses(
     Ok(rows
         .into_iter()
         .map(|row| {
-            let builder = match row.has_builder {
-                true => BuilderChoice::Chosen,
-                false => BuilderChoice::Missing,
-            };
+            let builder = BuilderChoice::from_pause(row.builder_is_paused);
             let usable_tool = UsableTool {
                 version: row.version,
                 name: row.name.map(String::from).unwrap_or_default(),

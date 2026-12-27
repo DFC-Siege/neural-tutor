@@ -4,6 +4,7 @@ import { translate } from '../localization/translate'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import {
+  describeModel,
   languageModels,
   selectModelFor,
   type IdentifiedConnection,
@@ -41,8 +42,12 @@ function changeSelection(event: Event) {
         @change="changeSelection"
       >
         <option value="">{{ emptyLabel }}</option>
-        <option v-for="{ id, model_name } in suitableConnections" :key="id" :value="id">
-          {{ model_name }}
+        <option
+          v-for="connection in suitableConnections"
+          :key="connection.id"
+          :value="connection.id"
+        >
+          {{ describeModel(connection) }}
         </option>
       </select>
     </label>

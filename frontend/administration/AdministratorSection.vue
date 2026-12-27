@@ -10,12 +10,16 @@ import {
   loadAdministrators,
   type Administrator,
 } from './administration'
+import { session } from './administrator_session'
 import CredentialsForm from './CredentialsForm.vue'
-
-defineProps<{ currentAdministrator: Administrator }>()
 
 const { state, runAction } = useServerAction()
 const administrators = ref<Administrator[]>([])
+const isAdding = ref(false)
+
+function isCurrent({ id }: Administrator) {
+  return session.value.status === 'logged_in' && session.value.administrator.id === id
+}
 
 onMounted(() => runAction(reloadAdministrators))
 
@@ -26,6 +30,7 @@ async function reloadAdministrators() {
 function add(credentials: Credentials) {
   return runAction(async () => {
     await addAdministrator(credentials)
+    isAdding.value = false
     await reloadAdministrators()
   })
 }
@@ -51,19 +56,26 @@ function confirmDeletion({ id, email }: Administrator) {
         class="flex items-center justify-between"
       >
         {{ administrator.email }}
-        <span v-if="administrator.id === currentAdministrator.id" class="text-muted">{{
-          translate('You')
-        }}</span>
+        <span v-if="isCurrent(administrator)" class="text-muted">{{ translate('You') }}</span>
         <button v-else type="button" class="icon-button" @click="confirmDeletion(administrator)">
           {{ translate('Remove') }}
         </button>
       </li>
     </ul>
-    <h3 class="font-semibold">{{ translate('Add an administrator') }}</h3>
+    <button
+      v-if="!isAdding"
+      type="button"
+      class="button justify-self-start"
+      @click="isAdding = true"
+    >
+      {{ translate('Add an administrator') }}
+    </button>
     <CredentialsForm
+      v-else
       :submit-label="translate('Add administrator')"
       password-autocomplete="new-password"
       :submit="add"
+      :cancel="() => (isAdding = false)"
     />
   </section>
 </template>

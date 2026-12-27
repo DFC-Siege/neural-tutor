@@ -5,6 +5,7 @@ import type { UnusableToolStatus } from './custom_tool'
 defineProps<{ status: UnusableToolStatus }>()
 
 const descriptions: Record<Exclude<UnusableToolStatus, 'waiting_for_model'>, TranslationKey> = {
+  paused: 'This tool waits until its model can be used again.',
   requested: 'This tool is being made. You can keep reading.',
   crashed: 'This tool stopped working and is being repaired.',
   changing: 'This tool is being changed.',

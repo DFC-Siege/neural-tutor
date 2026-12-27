@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use schemars::JsonSchema;
 use serde::Deserialize;
+use sqlx::PgPool;
 use tokio::time::sleep;
 use tracing::{error, info, warn};
 
@@ -19,10 +20,7 @@ use crate::{
         providers::LanguageModelPrompt,
     },
     learning::question_image::find_question_images,
-    server::{
-        application_error::{ApplicationError, ApplicationResult},
-        application_state::ApplicationState,
-    },
+    server::{application_error::ApplicationResult, application_state::ApplicationState},
 };
 
 const PAUSE_WITHOUT_LESSONS: Duration = Duration::from_secs(30);
@@ -89,23 +87,28 @@ async fn review_next_lesson_of_user(
     let Some(lesson) = find_unreviewed_lesson(database, user_id).await? else {
         return Ok(ReviewProgress::NothingToReview);
     };
+    let purpose = ModelPurpose::LessonReview;
+    let Some(language_model) = LanguageModel::for_background_work(state, user_id, purpose).await?
+    else {
+        return Ok(ReviewProgress::NothingToReview);
+    };
     record_failed_attempt(database, &lesson).await?;
-    match review_lesson(state, &lesson).await {
+    match review_lesson(database, &language_model, &lesson).await {
         Ok(outcome) => info!(?outcome, "reviewed a lesson"),
         Err(error) => {
             warn!(error = %error.describe_for_log(), "could not review a lesson");
-            pause_purpose(database, lesson.user_id, ModelPurpose::LessonReview).await?;
+            pause_purpose(database, user_id, purpose).await?;
         }
     }
     Ok(ReviewProgress::LessonReviewed)
 }
 
 async fn review_lesson(
-    state: &ApplicationState,
+    database: &PgPool,
+    language_model: &LanguageModel,
     lesson: &UnreviewedLesson,
 ) -> ApplicationResult<ReviewOutcome> {
-    let database = &state.database;
-    let mistakes = find_mistakes(state, lesson).await?;
+    let mistakes = find_mistakes(database, language_model, lesson).await?;
     if mistakes.is_empty() {
         save_outcome(database, lesson, ReviewOutcome::NoMistakes).await?;
         return Ok(ReviewOutcome::NoMistakes);
@@ -118,14 +121,11 @@ async fn review_lesson(
 }
 
 async fn find_mistakes(
-    state: &ApplicationState,
+    database: &PgPool,
+    language_model: &LanguageModel,
     lesson: &UnreviewedLesson,
 ) -> ApplicationResult<Vec<Mistake>> {
-    let purpose = ModelPurpose::LessonReview;
-    let language_model = LanguageModel::for_purpose(state, lesson.user_id, purpose)
-        .await?
-        .ok_or(ApplicationError::LanguageModelNotConnected)?;
-    let source_quotes = find_source_quotes(&state.database, lesson.inquiry_id).await?;
+    let source_quotes = find_source_quotes(database, lesson.inquiry_id).await?;
     let prompt = LanguageModelPrompt {
         instructions: REVIEW_INSTRUCTIONS.to_owned(),
         message: format!(
@@ -135,7 +135,7 @@ async fn find_mistakes(
             source_quotes.join("\n"),
             lesson.explanation,
         ),
-        images: find_question_images(&state.database, lesson.user_id, &[lesson.inquiry_id]).await?,
+        images: find_question_images(database, lesson.user_id, &[lesson.inquiry_id]).await?,
     };
     let review: LessonReview = language_model.request_answer(prompt).await?;
     Ok(review

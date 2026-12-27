@@ -7,6 +7,7 @@ import type { Credentials } from '../src/accounts/account'
 const props = defineProps<{
   submitLabel: string
   passwordAutocomplete: 'current-password' | 'new-password'
+  cancel?: () => void
   submit: (credentials: Credentials) => Promise<ActionOutcome>
 }>()
 
@@ -39,6 +40,11 @@ async function submitCredentials() {
         required
       />
     </label>
-    <button type="submit" class="primary-button justify-self-start">{{ submitLabel }}</button>
+    <div class="flex gap-2">
+      <button type="submit" class="primary-button">{{ submitLabel }}</button>
+      <button v-if="cancel" type="button" class="button" @click="cancel">
+        {{ translate('Cancel') }}
+      </button>
+    </div>
   </form>
 </template>

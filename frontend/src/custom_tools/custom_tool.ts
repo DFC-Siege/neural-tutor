@@ -12,7 +12,7 @@ export type UsableTool = {
 }
 
 export type UnusableToolStatus =
-  'waiting_for_model' | 'requested' | 'crashed' | 'changing' | 'broken'
+  'waiting_for_model' | 'paused' | 'requested' | 'crashed' | 'changing' | 'broken'
 
 export type ToolAvailability = UsableTool | { status: UnusableToolStatus }
 
@@ -117,5 +117,5 @@ export function addSharedTool(sharedToolId: string) {
 }
 
 export function isBeingMade({ tool }: { tool: ToolAvailability }) {
-  return ['requested', 'crashed', 'changing'].includes(tool.status)
+  return ['paused', 'requested', 'crashed', 'changing'].includes(tool.status)
 }

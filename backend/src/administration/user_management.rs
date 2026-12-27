@@ -11,6 +11,14 @@ pub struct ManagedUser {
     #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
     pub subject_count: i64,
+    pub may_use_shared_model: bool,
+    pub shared_request_count: i32,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SharedModelAccess {
+    Allowed,
+    Refused,
 }
 
 pub enum UserChange {
@@ -26,10 +34,12 @@ pub async fn find_managed_users(database: &PgPool) -> sqlx::Result<Vec<ManagedUs
             users.id AS "id: UserId",
             users.email,
             users.created_at,
-            count(subjects.id) AS "subject_count!"
+            (SELECT count(*) FROM subjects WHERE user_id = users.id) AS "subject_count!",
+            users.may_use_shared_model,
+            coalesce(usage.request_count, 0) AS "shared_request_count!"
         FROM users
-        LEFT JOIN subjects ON subjects.user_id = users.id
-        GROUP BY users.id
+        LEFT JOIN shared_model_usage AS usage
+            ON usage.user_id = users.id AND usage.month = date_trunc('month', now())
         ORDER BY users.created_at
         "#,
     )
@@ -61,6 +71,21 @@ pub async fn replace_password(
         .execute(&mut *transaction)
         .await?;
     transaction.commit().await?;
+    Ok(describe_change(result.rows_affected()))
+}
+
+pub async fn change_shared_model_access(
+    database: &PgPool,
+    user_id: UserId,
+    access: SharedModelAccess,
+) -> sqlx::Result<UserChange> {
+    let result = sqlx::query!(
+        "UPDATE users SET may_use_shared_model = $2 WHERE id = $1",
+        user_id.0,
+        access == SharedModelAccess::Allowed,
+    )
+    .execute(database)
+    .await?;
     Ok(describe_change(result.rows_affected()))
 }
 

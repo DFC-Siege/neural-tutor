@@ -45,6 +45,7 @@ pub struct UsableTool {
 #[serde(tag = "status", rename_all = "snake_case")]
 pub enum ToolAvailability {
     WaitingForModel,
+    Paused,
     Requested,
     Crashed,
     Changing,
@@ -55,7 +56,18 @@ pub enum ToolAvailability {
 #[derive(Clone, Copy)]
 pub enum BuilderChoice {
     Chosen,
+    Paused,
     Missing,
+}
+
+impl BuilderChoice {
+    pub fn from_pause(is_paused: Option<bool>) -> Self {
+        match is_paused {
+            Some(true) => Self::Paused,
+            Some(false) => Self::Chosen,
+            None => Self::Missing,
+        }
+    }
 }
 
 impl ToolAvailability {
@@ -65,6 +77,7 @@ impl ToolAvailability {
             (CustomToolState::Broken, _) => Self::Broken,
             (CustomToolState::Changing, _) => Self::Changing,
             (_, BuilderChoice::Missing) => Self::WaitingForModel,
+            (_, BuilderChoice::Paused) => Self::Paused,
             (CustomToolState::Requested, BuilderChoice::Chosen) => Self::Requested,
             (CustomToolState::Crashed, BuilderChoice::Chosen) => Self::Crashed,
         }

@@ -69,10 +69,10 @@ pub async fn find_own_tools(database: &PgPool, user_id: UserId) -> sqlx::Result<
                 SELECT count(DISTINCT inquiry_id) FROM custom_tool_uses
                 WHERE tool_id = custom_tools.id
             ) AS "lesson_count!",
-            EXISTS (
-                SELECT FROM language_model_purposes
+            (
+                SELECT coalesce(paused_until > now(), false) FROM language_model_purposes
                 WHERE user_id = $1 AND language_model_purposes.purpose = 'tool_building'
-            ) AS "has_builder!"
+            ) AS "builder_is_paused?"
         FROM custom_tools
         LEFT JOIN shared_tools ON shared_tools.id = custom_tools.shared_tool_id
         WHERE user_id = $1
@@ -85,10 +85,7 @@ pub async fn find_own_tools(database: &PgPool, user_id: UserId) -> sqlx::Result<
     Ok(rows
         .into_iter()
         .map(|row| {
-            let builder = match row.has_builder {
-                true => BuilderChoice::Chosen,
-                false => BuilderChoice::Missing,
-            };
+            let builder = BuilderChoice::from_pause(row.builder_is_paused);
             let code = row.code.map(String::from).unwrap_or_default();
             let sharing = match (row.is_offered, row.shared_code) {
                 (true, _) => ToolSharing::Offered,

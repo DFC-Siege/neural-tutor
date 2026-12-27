@@ -4,11 +4,7 @@ import { translate } from '../localization/translate'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import { useServerAction } from '../server/server_action'
 import {
-  addLanguageModel,
-  changeLanguageModel,
-  languageModels,
   providerNames,
-  type IdentifiedConnection,
   type LanguageModelConnection,
   type LanguageModelConnectionSummary,
   type LanguageModelProvider,
@@ -25,7 +21,12 @@ const suggestions: Record<LanguageModelProvider, ConnectionSuggestion> = {
   open_ai_compatible: { modelName: '', baseUrl: 'https://openrouter.ai/api/v1' },
 }
 
-const props = defineProps<{ savedConnection: IdentifiedConnection | null }>()
+const props = defineProps<{
+  savedConnection: LanguageModelConnectionSummary | null
+  availableProviders: LanguageModelProvider[]
+  keyNotice: string
+  save: (connection: LanguageModelConnection) => Promise<void>
+}>()
 const emit = defineEmits<{ close: [] }>()
 
 const { state, runAction } = useServerAction()
@@ -35,11 +36,6 @@ const modelName = ref(suggestions.anthropic.modelName)
 const apiKey = ref('')
 const savedApiKeyAction = ref<OptionalApiKeyChange['action']>('keep')
 
-const availableProviders = computed(() =>
-  (Object.keys(providerNames) as LanguageModelProvider[]).filter(
-    (name) => name !== 'claude_code' || languageModels.value?.claude_code === 'enabled',
-  ),
-)
 const usesAddress = computed(
   () => provider.value === 'ollama' || provider.value === 'open_ai_compatible',
 )
@@ -118,11 +114,7 @@ function buildConnection(): LanguageModelConnection {
 
 function submit() {
   return runAction(async () => {
-    if (props.savedConnection === null) {
-      await addLanguageModel(buildConnection())
-    } else {
-      await changeLanguageModel(props.savedConnection.id, buildConnection())
-    }
+    await props.save(buildConnection())
     emit('close')
   })
 }
@@ -180,8 +172,9 @@ function submit() {
       }}
     </small>
     <small v-if="usesApiKey" class="text-muted">
-      {{ translate('Your key is stored encrypted and is never shown again.') }}
+      {{ keyNotice }}
     </small>
+    <slot></slot>
     <div class="flex gap-2">
       <button type="submit" class="primary-button" :disabled="state.status === 'running'">
         {{ translate('Save') }}

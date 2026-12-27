@@ -1,8 +1,6 @@
 use serde::{Deserialize, Serialize};
 use url::Url;
 
-use crate::privacy::private::Private;
-
 #[derive(Serialize, Deserialize)]
 pub struct ApiKey(String);
 
@@ -79,9 +77,14 @@ impl ModelName {
     }
 }
 
-impl From<Private<LanguageModelConnection>> for LanguageModelConnection {
-    fn from(private: Private<LanguageModelConnection>) -> Self {
-        private.0
+impl LanguageModelConnection {
+    pub fn into_model_name(self) -> ModelName {
+        match self {
+            Self::Anthropic { model_name, .. }
+            | Self::ClaudeCode { model_name }
+            | Self::Ollama { model_name, .. }
+            | Self::OpenAiCompatible { model_name, .. } => model_name,
+        }
     }
 }
 

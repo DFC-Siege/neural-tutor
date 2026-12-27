@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::connection::LanguageModelConnection;
+use super::model_choice::ModelChoice;
 use crate::{accounts::user::UserId, privacy::private::Private};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
@@ -11,7 +11,7 @@ pub struct ConnectionId(pub Uuid);
 
 pub struct SavedConnection {
     pub id: ConnectionId,
-    pub connection: LanguageModelConnection,
+    pub choice: ModelChoice,
 }
 
 pub enum ConnectionSelection {
@@ -28,7 +28,7 @@ pub async fn find_connections(
         r#"
         SELECT
             id AS "id: ConnectionId",
-            encrypted_connection AS "connection: Private<LanguageModelConnection>"
+            encrypted_connection AS "choice: Private<ModelChoice>"
         FROM language_model_connections
         WHERE user_id = $1
         ORDER BY created_at
@@ -49,7 +49,7 @@ pub async fn find_connection(
         r#"
         SELECT
             id AS "id: ConnectionId",
-            encrypted_connection AS "connection: Private<LanguageModelConnection>"
+            encrypted_connection AS "choice: Private<ModelChoice>"
         FROM language_model_connections
         WHERE user_id = $1 AND id = $2
         "#,
@@ -69,7 +69,7 @@ pub async fn find_selected_connection(
         r#"
         SELECT
             connections.id AS "id: ConnectionId",
-            connections.encrypted_connection AS "connection: Private<LanguageModelConnection>"
+            connections.encrypted_connection AS "choice: Private<ModelChoice>"
         FROM language_model_connections AS connections
         LEFT JOIN language_model_selections AS selections
             ON selections.connection_id = connections.id
@@ -86,7 +86,7 @@ pub async fn find_selected_connection(
 pub async fn insert_connection(
     database: &PgPool,
     user_id: UserId,
-    connection: &LanguageModelConnection,
+    choice: &ModelChoice,
 ) -> sqlx::Result<ConnectionId> {
     let connection_id = ConnectionId(Uuid::now_v7());
     sqlx::query!(
@@ -96,7 +96,7 @@ pub async fn insert_connection(
         "#,
         connection_id.0,
         user_id.0,
-        Private(connection) as _,
+        Private(choice) as _,
     )
     .execute(database)
     .await?;
@@ -116,7 +116,7 @@ pub async fn update_connection(
         "#,
         user_id.0,
         saved_connection.id.0,
-        Private(&saved_connection.connection) as _,
+        Private(&saved_connection.choice) as _,
     )
     .execute(database)
     .await?;

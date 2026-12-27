@@ -59,7 +59,9 @@ Use `reset-administrator-password` the same way when someone forgets their passw
 
 A learner who gets a new password from an administrator needs their recovery code to open their lessons, or has to start over. Nobody can open them without it.
 
-In the panel you can turn off registration, add or delete users, reset passwords and add administrators.
+In the panel you can turn off registration, add or delete users, reset passwords, review tools and add administrators.
+
+You can also share one language model with users who have no key of their own. Nobody can use it until you allow it for them on the page with users, and each user has a monthly limit of requests. Everything they ask goes through your account at the provider, and they are told so. Checking lessons and making tools in the background use at most half of the limit. This key cannot be locked with a password, because the server uses it while you are logged out. Anyone with full access to the server, the database or a backup can read it, so use a separate key with a low spending limit.
 
 Keep port 3001 private. From another computer, use a tunnel and open http://localhost:3001:
 

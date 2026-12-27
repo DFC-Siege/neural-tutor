@@ -15,6 +15,7 @@ mod own_tools;
 mod practice;
 mod privacy;
 mod search;
+mod shared_language_model;
 mod sources;
 mod speech;
 mod support;

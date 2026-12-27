@@ -89,3 +89,12 @@ pub async fn pause_purpose(
     .await?;
     Ok(())
 }
+
+pub async fn resume_paused_work(database: &PgPool) -> sqlx::Result<()> {
+    sqlx::query!(
+        "UPDATE language_model_purposes SET paused_until = NULL WHERE paused_until IS NOT NULL"
+    )
+    .execute(database)
+    .await?;
+    Ok(())
+}

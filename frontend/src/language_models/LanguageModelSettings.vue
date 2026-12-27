@@ -4,19 +4,25 @@ import { translate } from '../localization/translate'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import {
+  addLanguageModel,
+  changeLanguageModel,
   deleteLanguageModel,
+  describeModel,
+  describeProvider,
   languageModels,
   providerNames,
   reloadLanguageModels,
   selectLanguageModel,
   type IdentifiedConnection,
+  type LanguageModelConnection,
+  type LanguageModelProvider,
+  type OwnConnection,
 } from './language_model_connection'
 import LanguageModelForm from './LanguageModelForm.vue'
+import SharedModelOffer from './SharedModelOffer.vue'
 
 type FormState =
-  | { status: 'closed' }
-  | { status: 'adding' }
-  | { status: 'editing'; connection: IdentifiedConnection }
+  { status: 'closed' } | { status: 'adding' } | { status: 'editing'; connection: OwnConnection }
 
 const { state, runAction } = useServerAction()
 const formState = ref<FormState>({ status: 'closed' })
@@ -24,12 +30,27 @@ const editedConnection = computed(() =>
   formState.value.status === 'editing' ? formState.value.connection : null,
 )
 
+const availableProviders = computed(() =>
+  (Object.keys(providerNames) as LanguageModelProvider[]).filter(
+    (name) => name !== 'claude_code' || languageModels.value?.claude_code === 'enabled',
+  ),
+)
+const usesSharedModel = computed(() =>
+  languageModels.value?.connections.some(({ provider }) => provider === 'shared'),
+)
+
 onMounted(() => runAction(reloadLanguageModels))
 
-function confirmDeletion({ id, model_name }: IdentifiedConnection) {
-  if (window.confirm(translate('Remove {name}?', { name: model_name }))) {
+function save(connection: LanguageModelConnection) {
+  return editedConnection.value === null
+    ? addLanguageModel(connection)
+    : changeLanguageModel(editedConnection.value.id, connection)
+}
+
+function confirmDeletion(connection: IdentifiedConnection) {
+  if (window.confirm(translate('Remove {name}?', { name: describeModel(connection) }))) {
     formState.value = { status: 'closed' }
-    return runAction(() => deleteLanguageModel(id))
+    return runAction(() => deleteLanguageModel(connection.id))
   }
 }
 </script>
@@ -51,11 +72,12 @@ function confirmDeletion({ id, model_name }: IdentifiedConnection) {
             @click.prevent="runAction(() => selectLanguageModel(connection.id))"
           />
           <span class="grid">
-            {{ connection.model_name }}
-            <small class="text-muted">{{ translate(providerNames[connection.provider]) }}</small>
+            {{ describeModel(connection) }}
+            <small class="text-muted">{{ describeProvider(connection) }}</small>
           </span>
         </label>
         <button
+          v-if="connection.provider !== 'shared'"
           type="button"
           class="icon-button"
           @click="formState = { status: 'editing', connection }"
@@ -67,6 +89,16 @@ function confirmDeletion({ id, model_name }: IdentifiedConnection) {
         </button>
       </li>
     </ul>
+    <SharedModelOffer
+      v-if="languageModels?.shared_model"
+      :shared-model="languageModels.shared_model"
+      :is-used="usesSharedModel === true"
+      :is-disabled="state.status === 'running'"
+      @use="runAction(() => addLanguageModel({ provider: 'shared' }))"
+    />
+    <p v-else-if="usesSharedModel" class="text-error">
+      {{ translate('This server no longer provides you a language model.') }}
+    </p>
     <ActionFeedback :state="state" :running-message="translate('One moment…')" />
     <button
       v-if="formState.status === 'closed'"
@@ -80,6 +112,9 @@ function confirmDeletion({ id, model_name }: IdentifiedConnection) {
       v-else
       :key="editedConnection?.id ?? 'new'"
       :saved-connection="editedConnection"
+      :available-providers="availableProviders"
+      :key-notice="translate('Your key is stored encrypted and is never shown again.')"
+      :save="save"
       @close="formState = { status: 'closed' }"
     />
   </div>

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { compareCode } from '../../administration/code_difference'
+import { compareCode } from '../../administration/tools/code_difference'
 
 test('only the changed lines are marked', () => {
   const difference = compareCode('start()\nred()\nend()', 'start()\nblue()\nwait()\nend()')

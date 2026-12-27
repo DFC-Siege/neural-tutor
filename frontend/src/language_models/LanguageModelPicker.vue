@@ -4,6 +4,7 @@ import { translate } from '../localization/translate'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import {
+  describeModel,
   languageModels,
   reloadLanguageModels,
   selectLanguageModel,
@@ -45,7 +46,7 @@ function changeSelection(event: Event) {
           :key="connection.id"
           :value="connection.id"
         >
-          {{ connection.model_name }}
+          {{ describeModel(connection) }}
         </option>
       </select>
     </label>

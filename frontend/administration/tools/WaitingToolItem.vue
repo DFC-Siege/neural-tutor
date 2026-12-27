@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { translate } from '../src/localization/translate'
-import type { SharedTool } from '../src/custom_tools/custom_tool'
-import SharedToolItem from '../src/custom_tools/SharedToolItem.vue'
+import { translate } from '../../src/localization/translate'
+import type { SharedTool } from '../../src/custom_tools/custom_tool'
+import SharedToolItem from '../../src/custom_tools/SharedToolItem.vue'
 import { compareCode, type CodeLine } from './code_difference'
 import type { ReviewDecision, WaitingTool } from './tool_review'
 
