@@ -9,6 +9,8 @@ export const WHY_QUESTION = 'Why is that?'
 export type InquiryDepth =
   'goes_deeper' | 'definition' | 'axiom' | 'empirical_fact' | 'open_question'
 
+export type NewLesson = { video_would_help: boolean }
+
 export type Inquiry = {
   id: string
   parent_inquiry_id: string | null

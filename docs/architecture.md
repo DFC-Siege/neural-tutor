@@ -66,7 +66,7 @@ Learners can attach images and files to a question. The browser turns PDFs, offi
 
 Every learner has their own list of tools, and can ask for changes, undo the last one or remove a tool. A learner can offer a tool to everyone. That stores a readable copy for the administrators, who can share it. Tools that are not offered stay private. A shared tool is copied to the list of each learner whose lesson uses it, so changes by one learner or a newer shared version never alter the lessons of others.
 
-After a new lesson, a model that searches the web looks for videos on YouTube. The application reads the title, description and length of each one from YouTube, which also shows whether it still exists. The model then keeps at most two that explain this very lesson, and often none.
+The first lesson of a subject or chapter also says whether a video would teach something the text cannot. Only then does the search for videos start by itself. Follow-up questions never start it, but the learner can always ask for a video. A model that searches the web then looks on YouTube. The application reads the title, description and length of each one from YouTube, which also shows whether it still exists. The model then keeps at most two that explain this very lesson, and often none.
 
 Exercises appear below the explanation. The server checks most answers itself, and the language model grades the open ones. Quizzes work the same way.
 

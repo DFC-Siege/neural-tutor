@@ -1,6 +1,6 @@
 import { encodeAttachments, type QuestionAttachment } from '../media/attachments/attachment'
 import { sendRequest } from '../server/request'
-import type { Inquiry } from './inquiries/inquiry'
+import type { Inquiry, NewLesson } from './inquiries/inquiry'
 import type { ToolKind } from '../tools/lesson_tool'
 import type { LearningPlan } from './plan/learning_plan'
 
@@ -13,6 +13,11 @@ export type SubjectDetails = {
   inquiries: Inquiry[]
 }
 
+type IntroducedSubject = {
+  subject_id: string
+  new_lesson: (NewLesson & { inquiry_id: string }) | null
+}
+
 export function loadSubject(subjectId: string) {
   return sendRequest<SubjectDetails>('GET', `/subjects/${subjectId}`)
 }
@@ -22,12 +27,8 @@ export function introduceSubject(
   attachments: QuestionAttachment[],
   cancellation: AbortSignal,
 ) {
-  return sendRequest<{ subject_id: string; new_inquiry_id: string | null }>(
-    'POST',
-    '/subjects',
-    { title, ...encodeAttachments(attachments) },
-    cancellation,
-  )
+  const request = { title, ...encodeAttachments(attachments) }
+  return sendRequest<IntroducedSubject>('POST', '/subjects', request, cancellation)
 }
 
 export function askAboutSubject(

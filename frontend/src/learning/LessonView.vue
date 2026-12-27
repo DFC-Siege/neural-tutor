@@ -14,7 +14,7 @@ import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import { useKeyboardShortcuts } from '../user_interface/keyboard_shortcuts'
 import InquiryItem from './inquiries/InquiryItem.vue'
-import { WHY_QUESTION, describeQuestion, type Inquiry } from './inquiries/inquiry'
+import { WHY_QUESTION, describeQuestion, type Inquiry, type NewLesson } from './inquiries/inquiry'
 import { listLessonParts } from './inquiries/lesson_parts'
 import QuestionForm from './inquiries/QuestionForm.vue'
 import { askAboutSubject } from './subject'
@@ -26,7 +26,7 @@ const props = defineProps<{
   opensAtLastPart: boolean
   reloadSubject: () => Promise<void>
   startLabel: string
-  start: (cancellation: AbortSignal) => Promise<void>
+  start: (cancellation: AbortSignal) => Promise<NewLesson | null>
 }>()
 
 const route = useRoute()
@@ -128,11 +128,13 @@ function askQuestion(question: string, attachments: QuestionAttachment[] = []) {
 
 function startLesson() {
   return runAction(async (cancellation) => {
-    await props.start(cancellation)
+    const newLesson = await props.start(cancellation)
     await props.reloadSubject()
     if (lastInquiryId.value !== null) {
       openInquiry(lastInquiryId.value)
-      searchVideosForNewLesson(lastInquiryId.value)
+      if (newLesson?.video_would_help) {
+        searchVideosForNewLesson(lastInquiryId.value)
+      }
     }
   })
 }

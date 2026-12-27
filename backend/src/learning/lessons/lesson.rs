@@ -27,6 +27,7 @@ pub struct Lesson {
     pub tools_useful_for_subject: Vec<LessonToolKind>,
     pub reused_custom_tools: Vec<ReusedToolDraft>,
     pub new_custom_tools: Vec<NewToolDraft>,
+    pub video_would_help: bool,
 }
 
 #[derive(Deserialize, JsonSchema)]

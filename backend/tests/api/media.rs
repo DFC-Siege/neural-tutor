@@ -85,7 +85,7 @@ async fn images_with_a_question_reach_the_model_and_return_in_follow_ups(databas
     let image = BASE64_STANDARD.encode(b"\x89PNG steam engine");
     let request = json!({ "title": "Entropy", "images": [image] });
     let response = client.send(Method::POST, "/api/subjects", request).await;
-    let inquiry_id = response.body["new_inquiry_id"].clone();
+    let inquiry_id = response.body["new_lesson"]["inquiry_id"].clone();
     let subject_path = format!(
         "/api/subjects/{}",
         response.body["subject_id"].as_str().unwrap()
@@ -139,7 +139,7 @@ async fn video_searches_need_a_searching_model_and_may_find_nothing(database: Pg
     let response = client
         .send(Method::POST, "/api/subjects", json!({ "title": "Entropy" }))
         .await;
-    let inquiry_id = response.body["new_inquiry_id"].as_str().unwrap();
+    let inquiry_id = response.body["new_lesson"]["inquiry_id"].as_str().unwrap();
     let path = format!("/api/inquiries/{inquiry_id}/video-searches");
 
     let refusal = client.send(Method::POST, &path, json!(null)).await;
@@ -155,6 +155,24 @@ async fn video_searches_need_a_searching_model_and_may_find_nothing(database: Pg
 }
 
 #[sqlx::test]
+async fn a_new_subject_tells_whether_a_video_would_help(database: PgPool) {
+    let mut lesson = entropy_lesson();
+    lesson["video_would_help"] = json!(true);
+    let language_model = FakeLanguageModel::answering_in_turn(vec![lesson.to_string()]).await;
+    let mut client = TestClient::registered(database, "learner@example.com").await;
+    client
+        .connect_language_model(&language_model.base_url)
+        .await;
+    let request = json!({ "title": "Entropy" });
+    let introduction = client
+        .send(Method::POST, "/api/subjects", request.clone())
+        .await;
+    assert_eq!(introduction.body["new_lesson"]["video_would_help"], true);
+    let repetition = client.send(Method::POST, "/api/subjects", request).await;
+    assert_eq!(repetition.body["new_lesson"], json!(null));
+}
+
+#[sqlx::test]
 async fn files_with_a_question_reach_the_model_and_can_be_forgotten(database: PgPool) {
     let language_model = FakeLanguageModel::teaching_entropy().await;
     let mut client = TestClient::registered(database.clone(), "learner@example.com").await;
@@ -164,7 +182,7 @@ async fn files_with_a_question_reach_the_model_and_can_be_forgotten(database: Pg
     let file = json!({ "name": "steam.py", "text": "def boil():\n    return 'steam'\n" });
     let request = json!({ "title": "Entropy", "files": [file, file] });
     let response = client.send(Method::POST, "/api/subjects", request).await;
-    let inquiry_id = response.body["new_inquiry_id"].clone();
+    let inquiry_id = response.body["new_lesson"]["inquiry_id"].clone();
     let subject_path = format!(
         "/api/subjects/{}",
         response.body["subject_id"].as_str().unwrap()

@@ -4,7 +4,7 @@ use sqlx::PgPool;
 
 use crate::support::{
     fake_language_model::{FakeLanguageModel, entropy_lesson},
-    test_client::TestClient,
+    test_client::{TestClient, TestResponse},
 };
 
 fn plan(chapter_titles: &[&str]) -> Value {
@@ -64,13 +64,10 @@ impl Learner {
         subject["plan"]["chapters"].as_array().unwrap().clone()
     }
 
-    async fn open_chapter(&mut self, chapter: &Value) -> StatusCode {
+    async fn open_chapter(&mut self, chapter: &Value) -> TestResponse {
         let chapter_id = chapter["id"].as_str().unwrap();
         let path = format!("{}/chapters/{chapter_id}/lesson", self.subject_path);
-        self.client
-            .send(Method::POST, &path, json!(null))
-            .await
-            .status
+        self.client.send(Method::POST, &path, json!(null)).await
     }
 
     async fn save_chapters(&mut self, chapters: Value) -> StatusCode {
@@ -89,16 +86,20 @@ fn list_titles(chapters: &[Value]) -> Vec<&str> {
 
 #[sqlx::test]
 async fn chapters_are_taught_when_they_are_opened(database: PgPool) {
-    let mut learner = Learner::with_plan(database, &[entropy_lesson()]).await;
+    let mut lesson = entropy_lesson();
+    lesson["video_would_help"] = json!(true);
+    let mut learner = Learner::with_plan(database, &[lesson]).await;
     let subject = learner.load_subject().await;
     assert_eq!(subject["inquiries"], json!([]));
     assert_eq!(subject["plan"]["wish"], "Understand why ice melts");
     let chapters = learner.load_chapters().await;
     assert_eq!(list_titles(&chapters), ["Mixing", "Counting", "Engines"]);
 
-    for _ in 0..2 {
-        let status = learner.open_chapter(&chapters[1]).await;
-        assert_eq!(status, StatusCode::NO_CONTENT);
+    for video_would_help in [true, false] {
+        let response = learner.open_chapter(&chapters[1]).await;
+        assert_eq!(response.status, StatusCode::OK);
+        let expected = json!({ "video_would_help": video_would_help });
+        assert_eq!(response.body, expected);
     }
     let requests = learner.language_model.received_requests();
     assert_eq!(requests.len(), 2);

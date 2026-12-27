@@ -1,3 +1,5 @@
+use serde::Serialize;
+
 use super::{
     inquiry::{Inquiry, InquiryId, InquiryPlacement},
     inquiry_history::{find_previous_inquiries, find_recent_questions},
@@ -47,6 +49,11 @@ struct LessonRequest<'a> {
     previous_inquiries: &'a [Inquiry],
     plan: Option<PlanPosition<'a>>,
     attachments: &'a QuestionAttachments,
+}
+
+#[derive(Serialize)]
+pub struct TaughtChapter {
+    video_would_help: bool,
 }
 
 struct PreparedLesson {
@@ -152,7 +159,7 @@ pub async fn open_chapter(
     user_id: UserId,
     subject_id: SubjectId,
     chapter_id: ChapterId,
-) -> ApplicationResult<()> {
+) -> ApplicationResult<TaughtChapter> {
     let database = &state.database;
     let subject = find_subject_by_id(database, user_id, subject_id)
         .await?
@@ -164,7 +171,9 @@ pub async fn open_chapter(
         .find_chapter(chapter_id)
         .ok_or(ApplicationError::NotFound)?;
     if chapter.has_lesson {
-        return Ok(());
+        return Ok(TaughtChapter {
+            video_would_help: false,
+        });
     }
     let earlier_questions = find_recent_questions(database, user_id, subject_id).await?;
     let question = Question::parse(&chapter.title)?;
@@ -192,8 +201,10 @@ pub async fn open_chapter(
         lesson: &lesson,
         attachments: &QuestionAttachments::default(),
     };
-    save_lesson(database, user_id, answered_question).await?;
-    Ok(())
+    let SavedLesson {
+        video_would_help, ..
+    } = save_lesson(database, user_id, answered_question).await?;
+    Ok(TaughtChapter { video_would_help })
 }
 
 async fn prepare_lesson(

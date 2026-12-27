@@ -17,7 +17,10 @@ use super::{
 use crate::{
     accounts::authenticated_user::AuthenticatedUser,
     knowledge_graph::subject::{SubjectId, SubjectTitle},
-    learning::{exploration::open_chapter, routes::SubjectReference},
+    learning::{
+        exploration::{TaughtChapter, open_chapter},
+        routes::SubjectReference,
+    },
     server::{
         application_error::{ApplicationError, ApplicationResult},
         application_state::ApplicationState,
@@ -124,7 +127,8 @@ async fn teach_chapter(
     State(state): State<ApplicationState>,
     authenticated_user: AuthenticatedUser,
     Path((subject_id, chapter_id)): Path<(SubjectId, ChapterId)>,
-) -> ApplicationResult<StatusCode> {
-    open_chapter(&state, authenticated_user.user_id, subject_id, chapter_id).await?;
-    Ok(StatusCode::NO_CONTENT)
+) -> ApplicationResult<Json<TaughtChapter>> {
+    let user_id = authenticated_user.user_id;
+    let taught_chapter = open_chapter(&state, user_id, subject_id, chapter_id).await?;
+    Ok(Json(taught_chapter))
 }

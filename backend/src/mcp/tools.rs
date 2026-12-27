@@ -130,7 +130,7 @@ impl LearningTools {
         description = "Save an explanation you gave the learner into their knowledge graph. Set \
         parent_inquiry_id when the question continues an earlier one. Citations refer to positions \
         in passage_ids, starting at 1, and their quotes must be copied word for word. Leave reused_custom_tools \
-        and new_custom_tools empty."
+        and new_custom_tools empty, and video_would_help false."
     )]
     async fn save_lesson(
         &self,

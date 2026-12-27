@@ -51,7 +51,13 @@ pub struct SubjectReference {
 #[derive(Serialize)]
 struct IntroducedSubject {
     subject_id: SubjectId,
-    new_inquiry_id: Option<InquiryId>,
+    new_lesson: Option<NewLesson>,
+}
+
+#[derive(Serialize)]
+struct NewLesson {
+    inquiry_id: InquiryId,
+    video_would_help: bool,
 }
 
 #[derive(Serialize)]
@@ -160,7 +166,7 @@ async fn introduce_new_subject(
         if !inquiries.is_empty() {
             return Ok(Json(IntroducedSubject {
                 subject_id: subject.id,
-                new_inquiry_id: None,
+                new_lesson: None,
             }));
         }
     }
@@ -168,10 +174,14 @@ async fn introduce_new_subject(
     let SavedLesson {
         subject_id,
         inquiry_id,
+        video_would_help,
     } = introduce_subject(&state, user_id, &title, &attachments).await?;
     Ok(Json(IntroducedSubject {
         subject_id,
-        new_inquiry_id: Some(inquiry_id),
+        new_lesson: Some(NewLesson {
+            inquiry_id,
+            video_would_help,
+        }),
     }))
 }
 

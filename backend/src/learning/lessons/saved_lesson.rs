@@ -48,6 +48,7 @@ pub struct AnsweredQuestion<'a> {
 pub struct SavedLesson {
     pub subject_id: SubjectId,
     pub inquiry_id: InquiryId,
+    pub video_would_help: bool,
 }
 
 pub async fn save_lesson(
@@ -86,6 +87,7 @@ pub async fn save_lesson(
         return Ok(SavedLesson {
             subject_id,
             inquiry_id,
+            video_would_help: false,
         });
     }
     if subject.category_id.is_none() || placement == InquiryPlacement::Introduction {
@@ -151,6 +153,7 @@ pub async fn save_lesson(
     Ok(SavedLesson {
         subject_id,
         inquiry_id,
+        video_would_help: lesson.video_would_help,
     })
 }
 

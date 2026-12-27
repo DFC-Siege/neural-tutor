@@ -47,13 +47,13 @@ async function submit() {
       emit('introduced', subject_id)
       return
     }
-    const { subject_id, new_inquiry_id } = await introduceSubject(
+    const { subject_id, new_lesson } = await introduceSubject(
       title.value,
       attachments.value,
       cancellation,
     )
-    if (new_inquiry_id !== null) {
-      searchVideosForNewLesson(new_inquiry_id)
+    if (new_lesson?.video_would_help) {
+      searchVideosForNewLesson(new_lesson.inquiry_id)
     }
     emit('introduced', subject_id)
   })

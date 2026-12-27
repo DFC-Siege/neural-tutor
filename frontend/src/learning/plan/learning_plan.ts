@@ -1,5 +1,6 @@
 import { translate } from '../../localization/translate'
 import { sendRequest } from '../../server/request'
+import type { NewLesson } from '../inquiries/inquiry'
 
 export type Chapter = {
   id: string
@@ -41,7 +42,7 @@ export function removePlan(subjectId: string) {
 
 export function openChapter(subjectId: string, chapterId: string, cancellation: AbortSignal) {
   const path = `/subjects/${subjectId}/chapters/${chapterId}/lesson`
-  return sendRequest<void>('POST', path, undefined, cancellation)
+  return sendRequest<NewLesson>('POST', path, undefined, cancellation)
 }
 
 export function findNextChapter(chapters: Chapter[]): Chapter | undefined {

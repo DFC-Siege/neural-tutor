@@ -32,7 +32,8 @@ async function finishPlanning() {
 }
 
 async function introduce(cancellation: AbortSignal) {
-  await introduceSubject(props.subject.title, [], cancellation)
+  const { new_lesson } = await introduceSubject(props.subject.title, [], cancellation)
+  return new_lesson
 }
 </script>
 
