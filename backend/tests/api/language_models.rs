@@ -72,6 +72,7 @@ async fn public_only_server_does_not_contact_private_hosts(database: PgPool) {
     let base_url = language_model.base_url.replace("127.0.0.1", "localhost");
     let mut client = TestClient::new(database, "public-only");
     let credentials = json!({ "email": "learner@example.com", "password": "a long password" });
+    client.open_registration().await;
     client.send(Method::POST, "/api/account", credentials).await;
     client.connect_language_model(&base_url).await;
 

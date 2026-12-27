@@ -39,6 +39,8 @@ Create an administrator:
 (cd backend && cargo run -- create-administrator you@example.com)
 ```
 
+Registration starts closed. Open it under Settings in the administration, or add a user there.
+
 Run the checks:
 
 ```sh

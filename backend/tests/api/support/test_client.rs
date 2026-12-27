@@ -6,6 +6,7 @@ use axum::{
 use clap::Parser;
 use http_body_util::BodyExt;
 use neural_tutor::{
+    accounts::registration::{RegistrationPolicy, change_registration_policy},
     router::{build_administration_router, build_router},
     server::{application_state::ApplicationState, configuration::Configuration},
 };
@@ -71,7 +72,14 @@ impl TestClient {
         client
     }
 
+    pub async fn open_registration(&self) {
+        change_registration_policy(&self.state.database, RegistrationPolicy::Open)
+            .await
+            .unwrap();
+    }
+
     async fn register(&mut self, email: &str) {
+        self.open_registration().await;
         let credentials = json!({ "email": email, "password": "a long password" });
         let response = self.send(Method::POST, "/api/account", credentials).await;
         assert_eq!(response.status, StatusCode::CREATED);

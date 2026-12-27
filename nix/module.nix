@@ -148,7 +148,6 @@ in
 
     services.nginx = lib.mkIf (cfg.domain != null) {
       enable = true;
-      recommendedProxySettings = true;
       commonHttpConfig = ''
         limit_req_zone $binary_remote_addr zone=${name}:10m rate=30r/m;
       '';
@@ -160,6 +159,7 @@ in
             address = cfg.settings.LISTEN_ADDRESS or "127.0.0.1:3000";
             proxy = {
               proxyPass = "http://${address}";
+              recommendedProxySettings = true;
               extraConfig = ''
                 client_max_body_size 32m;
                 proxy_read_timeout 15m;

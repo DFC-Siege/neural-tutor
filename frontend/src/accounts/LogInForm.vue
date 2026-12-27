@@ -105,6 +105,9 @@ async function openAccount(credentials: Credentials) {
     >
       {{ translate(texts.alternative) }}
     </button>
+    <p v-else-if="registrationPolicy === 'closed'" class="text-sm text-muted">
+      {{ translate('No account yet? Ask the administrator of this server for one.') }}
+    </p>
     <button
       v-if="selectedForm === 'log_in'"
       type="button"

@@ -35,15 +35,11 @@ pub async fn log_in_administrator(database: &PgPool) -> TestClient {
 }
 
 #[sqlx::test]
-async fn closed_registration_only_allows_users_added_by_an_administrator(database: PgPool) {
+async fn registration_is_closed_until_an_administrator_opens_it(database: PgPool) {
     let mut administrator = log_in_administrator(&database).await;
-    let policy = json!({ "policy": "closed" });
-    administrator
-        .send(Method::PUT, "/api/registration", policy.clone())
-        .await;
-
     let mut visitor = TestClient::new(database.clone(), "unrestricted");
-    assert_eq!(visitor.get("/api/registration").await.body, policy);
+    let policy = visitor.get("/api/registration").await.body;
+    assert_eq!(policy, json!({ "policy": "closed" }));
     let user = credentials("user@example.com");
     let response = visitor
         .send(Method::POST, "/api/account", user.clone())
@@ -56,6 +52,14 @@ async fn closed_registration_only_allows_users_added_by_an_administrator(databas
     assert_eq!(response.status, StatusCode::CREATED);
     let response = visitor.send(Method::POST, "/api/session", user).await;
     assert_eq!(response.status, StatusCode::PRECONDITION_REQUIRED);
+
+    let policy = json!({ "policy": "open" });
+    administrator
+        .send(Method::PUT, "/api/registration", policy)
+        .await;
+    let newcomer = credentials("newcomer@example.com");
+    let response = visitor.send(Method::POST, "/api/account", newcomer).await;
+    assert_eq!(response.status, StatusCode::CREATED);
 }
 
 #[sqlx::test]

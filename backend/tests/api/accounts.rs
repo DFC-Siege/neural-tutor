@@ -63,6 +63,7 @@ async fn email_can_only_be_registered_once(database: PgPool) {
 async fn short_password_is_rejected(database: PgPool) {
     let mut client = TestClient::new(database, "unrestricted");
     let credentials = json!({ "email": "learner@example.com", "password": "short" });
+    client.open_registration().await;
     let response = client.send(Method::POST, "/api/account", credentials).await;
     assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
 }
