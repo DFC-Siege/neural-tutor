@@ -16,6 +16,7 @@ pub struct MediaId(pub Uuid);
 pub enum MediaContent {
     Diagram(Diagram),
     Image { format: ImageFormat },
+    QuestionImage { format: ImageFormat },
     YoutubeVideo { video_id: YoutubeVideoId },
 }
 
@@ -121,7 +122,9 @@ pub async fn find_image(
     .fetch_optional(database)
     .await?;
     Ok(row.and_then(|row| match (row.content.0, row.image_data) {
-        (MediaContent::Image { format }, Some(data)) => Some(StoredImage { format, data }),
+        (MediaContent::Image { format } | MediaContent::QuestionImage { format }, Some(data)) => {
+            Some(StoredImage { format, data })
+        }
         _ => None,
     }))
 }

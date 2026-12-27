@@ -4,11 +4,12 @@ import { translate, type TranslationKey } from '../../localization/translate'
 import AnnotatedText from '../../annotations/lesson_text/AnnotatedText.vue'
 import LessonExerciseList from '../../exercises/LessonExerciseList.vue'
 import CorrectionDetails from '../../lesson_review/CorrectionDetails.vue'
+import { isQuestionImage, type MediaItem } from '../../media/media'
 import CitationList from '../../sources/CitationList.vue'
 import LessonToolList from '../../tools/LessonToolList.vue'
 import InlineMarkdown from '../../user_interface/InlineMarkdown.vue'
 import { renderMarkdown } from '../../user_interface/markdown'
-import type { Inquiry, InquiryDepth } from './inquiry'
+import { describeQuestion, type Inquiry, type InquiryDepth } from './inquiry'
 
 const props = defineProps<{
   subjectId: string
@@ -16,6 +17,7 @@ const props = defineProps<{
   earlierInquiry: Inquiry | undefined
   isOpen: boolean
   isSelected: boolean
+  media: MediaItem[]
 }>()
 defineEmits<{ select: []; showEarlier: [inquiryId: string] }>()
 
@@ -34,6 +36,7 @@ watch(
   () => (hasBeenOpened.value = true),
 )
 
+const questionImages = computed(() => props.media.filter(isQuestionImage))
 const explanation = computed(() => renderMarkdown(props.inquiry.explanation))
 </script>
 
@@ -49,7 +52,8 @@ const explanation = computed(() => renderMarkdown(props.inquiry.explanation))
       class="text-link block max-w-full truncate text-left text-sm"
       @click="$emit('showEarlier', earlierInquiry.id)"
     >
-      {{ translate('Follows from:') }} <InlineMarkdown :text="earlierInquiry.question" />
+      {{ translate('Follows from:') }}
+      <InlineMarkdown :text="describeQuestion(earlierInquiry.question)" />
     </button>
     <h2>
       <button
@@ -61,10 +65,25 @@ const explanation = computed(() => renderMarkdown(props.inquiry.explanation))
         @click="$emit('select')"
       >
         <span aria-hidden="true" class="mr-2 text-sm text-muted">{{ isOpen ? '▾' : '▸' }}</span>
-        <InlineMarkdown class="whitespace-pre-line" :text="inquiry.question" />
+        <InlineMarkdown class="whitespace-pre-line" :text="describeQuestion(inquiry.question)" />
       </button>
     </h2>
     <div v-if="hasBeenOpened" v-show="isOpen">
+      <div v-if="questionImages.length > 0" class="my-3 flex flex-wrap gap-2">
+        <a
+          v-for="{ id } in questionImages"
+          :key="id"
+          :href="`/api/media/${id}/image`"
+          target="_blank"
+          rel="noopener"
+        >
+          <img
+            :src="`/api/media/${id}/image`"
+            :alt="translate('Image with this question')"
+            class="max-h-48 rounded-control object-contain"
+          />
+        </a>
+      </div>
       <AnnotatedText :subject-id="subjectId" :inquiry-id="inquiry.id" :html="explanation" />
       <CorrectionDetails :inquiry-id="inquiry.id" />
       <LessonToolList :tools="inquiry.tools" />

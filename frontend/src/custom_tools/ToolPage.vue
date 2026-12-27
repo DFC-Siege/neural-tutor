@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { translate } from '../localization/translate'
+import { describeQuestion } from '../learning/inquiries/inquiry'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import {
@@ -66,7 +67,7 @@ async function reloadTool() {
           {{ translate('Use it with') }}
           <select v-model="choice" class="text-field">
             <option v-for="toolUse in toolUses" :key="toolUse.id" :value="toolUse.id">
-              {{ toolUse.subject_title }} · {{ toolUse.question }}
+              {{ toolUse.subject_title }} · {{ describeQuestion(toolUse.question) }}
             </option>
             <option :value="exampleChoice">{{ translate('An example') }}</option>
           </select>

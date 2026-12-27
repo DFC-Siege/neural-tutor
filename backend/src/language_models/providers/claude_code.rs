@@ -2,7 +2,7 @@ use std::{env::temp_dir, process::Stdio};
 
 use schemars::{JsonSchema, schema_for};
 use serde::{Deserialize, de::DeserializeOwned};
-use serde_json::Value;
+use serde_json::{Value, json};
 use tokio::{io::AsyncWriteExt, process::Command, time::timeout};
 
 use super::{LanguageModelError, LanguageModelPrompt, REQUEST_TIMEOUT};
@@ -35,7 +35,8 @@ pub async fn request_answer<Answer: DeserializeOwned + JsonSchema>(
     let mut command = Command::new("claude");
     command
         .args(["--print", "--safe-mode", "--strict-mcp-config"])
-        .args(["--no-session-persistence", "--output-format=json"])
+        .args(["--no-session-persistence", "--verbose"])
+        .args(["--input-format=stream-json", "--output-format=stream-json"])
         .arg("--effort=low")
         .arg(format!("--model={}", model_name.as_str()))
         .arg(format!("--system-prompt={}", prompt.instructions))
@@ -54,11 +55,29 @@ pub async fn request_answer<Answer: DeserializeOwned + JsonSchema>(
     for variable in SECRET_VARIABLES {
         command.env_remove(variable);
     }
-    let output = timeout(REQUEST_TIMEOUT, run_command(command, &prompt.message))
-        .await
-        .map_err(|_| LanguageModelError::TimedOut)?
-        .map_err(|error| LanguageModelError::Unreachable(format!("Claude Code: {error}")))?;
+    let output = timeout(
+        REQUEST_TIMEOUT,
+        run_command(command, &describe_message(&prompt)),
+    )
+    .await
+    .map_err(|_| LanguageModelError::TimedOut)?
+    .map_err(|error| LanguageModelError::Unreachable(format!("Claude Code: {error}")))?;
     parse_answer(&output)
+}
+
+fn describe_message(prompt: &LanguageModelPrompt) -> String {
+    let text = json!({ "type": "text", "text": prompt.message });
+    let images = prompt.images.iter().map(|image| {
+        let source = json!({
+            "type": "base64",
+            "media_type": image.content_type,
+            "data": image.encode(),
+        });
+        json!({ "type": "image", "source": source })
+    });
+    let content: Value = images.chain([text]).collect();
+    let message = json!({ "type": "user", "message": { "role": "user", "content": content } });
+    format!("{message}\n")
 }
 
 async fn run_command(mut command: Command, message: &str) -> std::io::Result<Vec<u8>> {
@@ -71,7 +90,9 @@ async fn run_command(mut command: Command, message: &str) -> std::io::Result<Vec
 
 fn parse_answer<Answer: DeserializeOwned>(output: &[u8]) -> Result<Answer, LanguageModelError> {
     let unusable = |error: serde_json::Error| LanguageModelError::UnusableAnswer(error.to_string());
-    let answer: CommandAnswer = serde_json::from_slice(output).map_err(unusable)?;
+    let last_line = output.trim_ascii_end().rsplit(|byte| *byte == b'\n').next();
+    let answer: CommandAnswer =
+        serde_json::from_slice(last_line.unwrap_or_default()).map_err(unusable)?;
     if answer.is_error {
         return Err(LanguageModelError::Rejected(answer.result));
     }

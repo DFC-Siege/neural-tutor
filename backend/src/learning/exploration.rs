@@ -22,6 +22,7 @@ use crate::{
         language_model::LanguageModel,
         model_purpose::{ModelPurpose, find_connection_id_for},
     },
+    media::question_image::{QuestionImage, find_question_images},
     practice::practice_card::describe_cards_of_subject,
     server::{
         application_error::{ApplicationError, ApplicationResult},
@@ -41,6 +42,7 @@ struct LessonRequest<'a> {
     question: &'a Question,
     previous_inquiries: &'a [Inquiry],
     plan: Option<PlanPosition<'a>>,
+    images: &'a [QuestionImage],
 }
 
 struct PreparedLesson {
@@ -52,19 +54,21 @@ pub async fn introduce_subject(
     state: &ApplicationState,
     user_id: UserId,
     requested_title: &SubjectTitle,
+    images: &[QuestionImage],
 ) -> ApplicationResult<SavedLesson> {
     let database = &state.database;
     let language_model = LanguageModel::of_user(state, user_id).await?;
     let RequestedSubject {
         title: subject_title,
         subject,
-    } = find_requested_subject(database, user_id, &language_model, requested_title).await?;
+    } = find_requested_subject(database, user_id, &language_model, requested_title, images).await?;
     let request = LessonRequest {
         subject_title: &subject_title,
         subject: subject.as_ref(),
         question: &Question::from_request(requested_title, &subject_title),
         previous_inquiries: &[],
         plan: None,
+        images,
     };
     let PreparedLesson { lesson, passages } =
         prepare_lesson(state, user_id, &language_model, request).await?;
@@ -80,6 +84,7 @@ pub async fn introduce_subject(
         placement: InquiryPlacement::Introduction,
         passages: &passages,
         lesson: &lesson,
+        images,
     };
     Ok(save_lesson(database, user_id, answered_question).await?)
 }
@@ -90,6 +95,7 @@ pub async fn ask_about_subject(
     subject_id: SubjectId,
     question: &Question,
     parent_inquiry_id: Option<InquiryId>,
+    images: &[QuestionImage],
 ) -> ApplicationResult<SavedLesson> {
     let database = &state.database;
     let subject = find_subject_by_id(database, user_id, subject_id)
@@ -115,6 +121,7 @@ pub async fn ask_about_subject(
             .as_ref()
             .zip(current_chapter)
             .map(|(plan, chapter)| PlanPosition::QuestionInChapter { plan, chapter }),
+        images,
     };
     let PreparedLesson { lesson, passages } =
         prepare_lesson(state, user_id, &language_model, request).await?;
@@ -124,6 +131,7 @@ pub async fn ask_about_subject(
         placement: parent_inquiry_id.into(),
         passages: &passages,
         lesson: &lesson,
+        images,
     };
     Ok(save_lesson(database, user_id, answered_question).await?)
 }
@@ -161,6 +169,7 @@ pub async fn open_chapter(
             subject_summary: &subject.summary,
             earlier_questions: &earlier_questions,
         }),
+        images: &[],
     };
     let PreparedLesson { lesson, passages } =
         prepare_lesson(state, user_id, &language_model, request).await?;
@@ -170,6 +179,7 @@ pub async fn open_chapter(
         placement: InquiryPlacement::Chapter(chapter_id),
         passages: &passages,
         lesson: &lesson,
+        images: &[],
     };
     save_lesson(database, user_id, answered_question).await?;
     Ok(())
@@ -188,7 +198,12 @@ async fn prepare_lesson(
         question,
         previous_inquiries,
         plan,
+        images,
     } = request;
+    let previous_ids: Vec<_> = previous_inquiries
+        .iter()
+        .map(|inquiry| inquiry.id)
+        .collect();
     let known_subject_titles =
         find_recent_subject_titles(database, user_id, MAXIMUM_KNOWN_SUBJECTS_IN_PROMPT).await?;
     let known_category_paths = find_category_paths(database, user_id).await?;
@@ -223,6 +238,8 @@ async fn prepare_lesson(
         known_category_paths: &known_category_paths,
         known_cards: &known_cards,
         passages: &passages,
+        earlier_images: find_question_images(database, user_id, &previous_ids).await?,
+        images,
         custom_tools: &find_catalog(&mut *database.acquire().await?, user_id).await?,
         tool_builder: find_connection_id_for(database, user_id, ModelPurpose::ToolBuilding).await?,
     });

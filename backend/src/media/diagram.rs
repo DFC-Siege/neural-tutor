@@ -63,6 +63,7 @@ pub async fn draw_diagram(
     let prompt = LanguageModelPrompt {
         instructions: DIAGRAM_INSTRUCTIONS.to_owned(),
         message: format!("{}\n\n{}", inquiry.question, inquiry.explanation),
+        images: Vec::new(),
     };
     let language_model = LanguageModel::of_user(state, user_id).await?;
     let draft: DiagramDraft = language_model.request_answer(prompt).await?;

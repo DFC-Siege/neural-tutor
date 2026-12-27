@@ -2,6 +2,8 @@
 import { onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { translate, type TranslationKey } from '../localization/translate'
 import LanguageModelPicker from '../language_models/LanguageModelPicker.vue'
+import type { QuestionImage } from '../media/question_images'
+import QuestionImagePicker from '../media/QuestionImagePicker.vue'
 import { searchVideosForNewLesson } from '../media/video_search'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
@@ -27,7 +29,9 @@ const runningMessages: Record<LearningStart, TranslationKey> = {
 const title = ref('')
 const wish = ref('')
 const selectedStart = ref<LearningStart>('explanation')
+const images = ref<QuestionImage[]>([])
 const input = useTemplateRef('input')
+const imagePicker = useTemplateRef('imagePicker')
 
 useKeyboardShortcuts({ '/': () => input.value?.focus() })
 onBeforeUnmount(cancelAction)
@@ -39,7 +43,11 @@ function submit() {
       emit('introduced', subject_id)
       return
     }
-    const { subject_id, new_inquiry_id } = await introduceSubject(title.value, cancellation)
+    const { subject_id, new_inquiry_id } = await introduceSubject(
+      title.value,
+      images.value,
+      cancellation,
+    )
     if (new_inquiry_id !== null) {
       searchVideosForNewLesson(new_inquiry_id)
     }
@@ -61,6 +69,7 @@ function submit() {
         maxlength="200"
         required
         :disabled="state.status === 'running'"
+        @paste="imagePicker?.addPastedFiles($event)"
         @keydown.esc="input?.blur()"
       />
     </label>
@@ -74,13 +83,19 @@ function submit() {
     <fieldset v-if="selectedStart === 'plan'" class="grid" :disabled="state.status === 'running'">
       <WishField v-model="wish" />
     </fieldset>
+    <QuestionImagePicker
+      v-else
+      ref="imagePicker"
+      v-model="images"
+      :is-disabled="state.status === 'running'"
+    />
     <LanguageModelPicker :is-disabled="state.status === 'running'" />
     <button v-if="state.status !== 'running'" type="submit" class="primary-button">
       {{ translate('Learn') }}
     </button>
     <ActionFeedback
       :state="state"
-      :running-message="runningMessages[selectedStart]"
+      :running-message="translate(runningMessages[selectedStart])"
       :cancel="cancelAction"
     />
   </form>

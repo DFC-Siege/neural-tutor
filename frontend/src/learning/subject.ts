@@ -1,3 +1,4 @@
+import { encodeImages, type QuestionImage } from '../media/question_images'
 import { sendRequest } from '../server/request'
 import type { Inquiry } from './inquiries/inquiry'
 import type { ToolKind } from '../tools/lesson_tool'
@@ -16,11 +17,15 @@ export function loadSubject(subjectId: string) {
   return sendRequest<SubjectDetails>('GET', `/subjects/${subjectId}`)
 }
 
-export function introduceSubject(title: string, cancellation: AbortSignal) {
+export function introduceSubject(
+  title: string,
+  images: QuestionImage[],
+  cancellation: AbortSignal,
+) {
   return sendRequest<{ subject_id: string; new_inquiry_id: string | null }>(
     'POST',
     '/subjects',
-    { title },
+    { title, images: encodeImages(images) },
     cancellation,
   )
 }
@@ -28,10 +33,11 @@ export function introduceSubject(title: string, cancellation: AbortSignal) {
 export function askAboutSubject(
   subjectId: string,
   question: string,
+  images: QuestionImage[],
   parentInquiryId: string | null,
   cancellation: AbortSignal,
 ) {
-  const inquiry = { question, parent_inquiry_id: parentInquiryId }
+  const inquiry = { question, images: encodeImages(images), parent_inquiry_id: parentInquiryId }
   const path = `/subjects/${subjectId}/inquiries`
   return sendRequest<{ inquiry_id: string }>('POST', path, inquiry, cancellation)
 }

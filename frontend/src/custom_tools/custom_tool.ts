@@ -82,6 +82,10 @@ export function reportCrash(useId: string, version: number, message: string) {
   return sendRequest<void>('POST', `/custom-tool-uses/${useId}/crashes`, { version, message })
 }
 
+export function makeTool(purpose: string) {
+  return sendRequest<void>('POST', '/custom-tools', { purpose })
+}
+
 export function requestChange(toolId: string, request: string) {
   return sendRequest<void>('POST', `/custom-tools/${toolId}/changes`, { request })
 }

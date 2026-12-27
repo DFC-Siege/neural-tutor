@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { translate } from '../localization/translate'
+import { describeQuestion } from '../learning/inquiries/inquiry'
 import { locateLesson } from '../knowledge_graph/lesson_location'
 import { describeError } from '../server/request'
 import InlineMarkdown from '../user_interface/InlineMarkdown.vue'
@@ -175,7 +176,10 @@ function closeWhenFocusLeaves({ relatedTarget }: FocusEvent) {
           @click="isOpen = false"
         >
           <small class="text-muted">{{ lesson.subject_title }}</small>
-          <InlineMarkdown class="line-clamp-1 font-semibold" :text="lesson.question" />
+          <InlineMarkdown
+            class="line-clamp-1 font-semibold"
+            :text="describeQuestion(lesson.question)"
+          />
           <InlineMarkdown
             class="line-clamp-2 text-sm text-muted"
             :text="removeLinks(lesson.excerpt)"

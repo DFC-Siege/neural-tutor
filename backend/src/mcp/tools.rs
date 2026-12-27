@@ -181,6 +181,7 @@ impl LearningTools {
             placement: parameters.parent_inquiry_id.into(),
             passages: &passages,
             lesson: &parameters.lesson,
+            images: &[],
         };
         let saved_lesson = save_lesson(database, user_id, answered_question).await?;
         Ok(SavedLessonReference {

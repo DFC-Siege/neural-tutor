@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     crash::{Crash, CustomToolUseId, record_crash},
-    custom_tool::CustomToolId,
+    custom_tool::{CustomToolId, request_tool},
     own_tool::{
         OwnTool, ToolChange, cancel_change, find_own_tools, remove_tool, request_change,
         restore_previous_content,
@@ -43,6 +43,16 @@ struct CrashReport {
 }
 
 #[derive(Deserialize)]
+struct NewToolRequest {
+    purpose: String,
+}
+
+#[derive(Serialize)]
+struct ToolReference {
+    tool_id: CustomToolId,
+}
+
+#[derive(Deserialize)]
 struct ChangeRequest {
     request: String,
 }
@@ -50,7 +60,7 @@ struct ChangeRequest {
 pub fn custom_tool_routes() -> Router<ApplicationState> {
     Router::new()
         .merge(progress_routes())
-        .route("/custom-tools", get(show_tools))
+        .route("/custom-tools", get(show_tools).post(make_tool))
         .route("/custom-tools/{tool_id}", delete(remove_own_tool))
         .route(
             "/custom-tools/{tool_id}/changes",
@@ -73,6 +83,23 @@ async fn show_tools(
     }))
 }
 
+async fn make_tool(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+    Json(request): Json<NewToolRequest>,
+) -> ApplicationResult<(StatusCode, Json<ToolReference>)> {
+    let purpose = parse_request(&request.purpose).ok_or(ApplicationError::InvalidInput(
+        "Describe the tool in at most 2000 characters",
+    ))?;
+    let mut database = state.database.acquire().await?;
+    let tool_id = request_tool(&mut database, authenticated_user.user_id, purpose, &[])
+        .await?
+        .ok_or(ApplicationError::InvalidInput(
+            "Choose a model under New tools in the settings first",
+        ))?;
+    Ok((StatusCode::CREATED, Json(ToolReference { tool_id })))
+}
+
 async fn remove_own_tool(
     State(state): State<ApplicationState>,
     authenticated_user: AuthenticatedUser,
@@ -90,13 +117,9 @@ async fn change_tool(
     Path(tool_id): Path<CustomToolId>,
     Json(change): Json<ChangeRequest>,
 ) -> ApplicationResult<StatusCode> {
-    let request = change.request.trim();
-    let has_valid_length = (1..=MAXIMUM_REQUEST_CHARACTERS).contains(&request.chars().count());
-    if !has_valid_length || request.contains('\0') {
-        return Err(ApplicationError::InvalidInput(
-            "Describe the change in at most 2000 characters",
-        ));
-    }
+    let request = parse_request(&change.request).ok_or(ApplicationError::InvalidInput(
+        "Describe the change in at most 2000 characters",
+    ))?;
     match request_change(
         &state.database,
         authenticated_user.user_id,
@@ -167,4 +190,10 @@ async fn report_crash(
     };
     record_crash(&state.database, authenticated_user.user_id, crash).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+fn parse_request(request: &str) -> Option<&str> {
+    let request = request.trim();
+    let has_valid_length = (1..=MAXIMUM_REQUEST_CHARACTERS).contains(&request.chars().count());
+    (has_valid_length && !request.contains('\0')).then_some(request)
 }

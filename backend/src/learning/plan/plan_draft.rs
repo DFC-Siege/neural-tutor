@@ -103,6 +103,7 @@ pub fn build_plan_prompt(context: PlanContext) -> LanguageModelPrompt {
             context.request,
             context.wish,
         ),
+        images: Vec::new(),
     }
 }
 

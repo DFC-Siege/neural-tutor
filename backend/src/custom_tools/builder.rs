@@ -154,6 +154,7 @@ fn build_prompt(tool: &UnfinishedTool) -> LanguageModelPrompt {
         ToolWork::Build => LanguageModelPrompt {
             instructions: BUILDING_INSTRUCTIONS.to_owned(),
             message: request,
+            images: Vec::new(),
         },
         ToolWork::Repair {
             code,
@@ -161,6 +162,7 @@ fn build_prompt(tool: &UnfinishedTool) -> LanguageModelPrompt {
         } => LanguageModelPrompt {
             instructions: format!("{BUILDING_INSTRUCTIONS}\n\n{REPAIR_INSTRUCTIONS}"),
             message: format!("{request}\nError:\n{crash_message}\n\nCode:\n{code}"),
+            images: Vec::new(),
         },
         ToolWork::Change {
             code,
@@ -168,6 +170,7 @@ fn build_prompt(tool: &UnfinishedTool) -> LanguageModelPrompt {
         } => LanguageModelPrompt {
             instructions: format!("{BUILDING_INSTRUCTIONS}\n\n{CHANGE_INSTRUCTIONS}"),
             message: format!("{request}\nChange:\n{change_request}\n\nCode:\n{code}"),
+            images: Vec::new(),
         },
     }
 }

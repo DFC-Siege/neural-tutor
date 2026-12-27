@@ -44,7 +44,7 @@ pub async fn plan_requested_subject(
     let database = &state.database;
     let language_model = LanguageModel::of_user(state, user_id).await?;
     let RequestedSubject { title, subject } =
-        find_requested_subject(database, user_id, &language_model, request).await?;
+        find_requested_subject(database, user_id, &language_model, request, &[]).await?;
     if let Some(subject) = subject
         && find_learning_plan(database, user_id, subject.id)
             .await?

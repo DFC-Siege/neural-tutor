@@ -5,6 +5,7 @@ pub mod web_search;
 
 use std::time::Duration;
 
+use base64::{Engine, prelude::BASE64_STANDARD};
 use schemars::JsonSchema;
 use serde::de::DeserializeOwned;
 use thiserror::Error;
@@ -50,6 +51,18 @@ impl ProviderAccess {
 pub struct LanguageModelPrompt {
     pub instructions: String,
     pub message: String,
+    pub images: Vec<PromptImage>,
+}
+
+pub struct PromptImage {
+    pub content_type: &'static str,
+    pub data: Vec<u8>,
+}
+
+impl PromptImage {
+    fn encode(&self) -> String {
+        BASE64_STANDARD.encode(&self.data)
+    }
 }
 
 #[derive(Debug, Error)]

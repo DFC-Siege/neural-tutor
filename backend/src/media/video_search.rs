@@ -185,6 +185,7 @@ fn build_choice_prompt(lesson: &str, candidates: &[Candidate]) -> LanguageModelP
     LanguageModelPrompt {
         instructions: CHOICE_INSTRUCTIONS.to_owned(),
         message: format!("{lesson}\n\nFound videos:\n{videos}"),
+        images: Vec::new(),
     }
 }
 

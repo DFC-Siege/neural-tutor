@@ -1,6 +1,6 @@
 use axum::{
     Json, Router,
-    extract::{Path, State},
+    extract::{DefaultBodyLimit, Path, State},
     http::StatusCode,
     routing::{get, post},
 };
@@ -20,18 +20,23 @@ use crate::{
     custom_tools::custom_tool::CustomToolId,
     exercises::{answer_checking::ExerciseAnswer, grading::Grade},
     knowledge_graph::subject::{SubjectId, SubjectTitle, find_subject_by_title},
+    media::question_image::{MAXIMUM_QUESTION_BYTES, QuestionImage},
     server::{application_error::ApplicationResult, application_state::ApplicationState},
 };
 
 #[derive(Deserialize)]
 struct IntroductionRequest {
     title: String,
+    #[serde(default)]
+    images: Vec<String>,
 }
 
 #[derive(Deserialize)]
 struct InquiryRequest {
     question: String,
     parent_inquiry_id: Option<InquiryId>,
+    #[serde(default)]
+    images: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -58,7 +63,10 @@ struct AttemptRequest {
 pub fn learning_routes() -> Router<ApplicationState> {
     Router::new()
         .route("/custom-tools/{tool_id}/uses", get(show_uses_of_tool))
-        .route("/subjects", post(introduce_new_subject))
+        .route(
+            "/subjects",
+            post(introduce_new_subject).layer(DefaultBodyLimit::max(MAXIMUM_QUESTION_BYTES)),
+        )
         .route("/subjects/{subject_id}", get(show_subject))
         .route(
             "/subjects/{subject_id}/custom-tools",
@@ -66,7 +74,7 @@ pub fn learning_routes() -> Router<ApplicationState> {
         )
         .route(
             "/subjects/{subject_id}/inquiries",
-            post(ask_question_about_subject),
+            post(ask_question_about_subject).layer(DefaultBodyLimit::max(MAXIMUM_QUESTION_BYTES)),
         )
         .route(
             "/lesson-exercises/{exercise_id}/attempts",
@@ -114,7 +122,11 @@ async fn introduce_new_subject(
     let user_id = authenticated_user.user_id;
     let title = SubjectTitle::parse(&request.title)?;
 
-    if let Some(subject) = find_subject_by_title(&state.database, user_id, &title).await? {
+    let images = QuestionImage::parse_all(&request.images)?;
+
+    if images.is_empty()
+        && let Some(subject) = find_subject_by_title(&state.database, user_id, &title).await?
+    {
         let inquiries = find_inquiries_of_subject(&state.database, user_id, subject.id).await?;
         if !inquiries.is_empty() {
             return Ok(Json(IntroducedSubject {
@@ -127,7 +139,7 @@ async fn introduce_new_subject(
     let SavedLesson {
         subject_id,
         inquiry_id,
-    } = introduce_subject(&state, user_id, &title).await?;
+    } = introduce_subject(&state, user_id, &title, &images).await?;
     Ok(Json(IntroducedSubject {
         subject_id,
         new_inquiry_id: Some(inquiry_id),
@@ -141,12 +153,14 @@ async fn ask_question_about_subject(
     Json(request): Json<InquiryRequest>,
 ) -> ApplicationResult<(StatusCode, Json<InquiryReference>)> {
     let question = Question::parse(&request.question)?;
+    let images = QuestionImage::parse_all(&request.images)?;
     let SavedLesson { inquiry_id, .. } = ask_about_subject(
         &state,
         authenticated_user.user_id,
         subject_id,
         &question,
         request.parent_inquiry_id,
+        &images,
     )
     .await?;
     Ok((StatusCode::CREATED, Json(InquiryReference { inquiry_id })))

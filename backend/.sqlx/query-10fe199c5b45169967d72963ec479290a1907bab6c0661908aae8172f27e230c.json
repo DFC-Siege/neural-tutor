@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO media (id, user_id, inquiry_id, caption, content, image_data)\n            VALUES ($1, $2, $3, '', $4, $5)\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Jsonb",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "10fe199c5b45169967d72963ec479290a1907bab6c0661908aae8172f27e230c"
+}

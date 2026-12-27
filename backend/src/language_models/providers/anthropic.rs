@@ -1,7 +1,8 @@
 use anthropic::{
     CallError, Client,
     types::messages::{
-        ContentBlock, MessageCreateParams, MessageParam, WebSearchTool20250305,
+        Base64ImageSource, Base64ImageSourceMediaType, ContentBlock, ContentBlockParam,
+        ImageBlockParam, MessageCreateParams, MessageParam, WebSearchTool20250305,
         WebSearchToolResultBlockContent,
     },
 };
@@ -20,6 +21,26 @@ pub fn create_client(api_key: &str) -> Result<Client, LanguageModelError> {
         .map_err(|error| LanguageModelError::Rejected(error.to_string()))
 }
 
+fn describe_message(prompt: &LanguageModelPrompt) -> Vec<ContentBlockParam> {
+    let images = prompt.images.iter().map(|image| {
+        let source = Base64ImageSource::builder()
+            .data(image.encode())
+            .media_type(describe_media_type(image.content_type))
+            .build();
+        ImageBlockParam::new(source).into()
+    });
+    images.chain([prompt.message.as_str().into()]).collect()
+}
+
+fn describe_media_type(content_type: &str) -> Base64ImageSourceMediaType {
+    match content_type {
+        "image/png" => Base64ImageSourceMediaType::Png,
+        "image/gif" => Base64ImageSourceMediaType::Gif,
+        "image/webp" => Base64ImageSourceMediaType::WebP,
+        _ => Base64ImageSourceMediaType::Jpeg,
+    }
+}
+
 pub async fn request_answer<Answer: DeserializeOwned + JsonSchema>(
     client: &Client,
     model_name: &str,
@@ -27,7 +48,7 @@ pub async fn request_answer<Answer: DeserializeOwned + JsonSchema>(
 ) -> Result<Answer, LanguageModelError> {
     let parameters = MessageCreateParams::new(
         model_name,
-        [MessageParam::user(prompt.message)],
+        [MessageParam::user(describe_message(&prompt))],
         MAXIMUM_ANSWER_TOKENS,
     )
     .system(prompt.instructions);
@@ -92,7 +113,7 @@ mod tests {
     use anthropic::{transport::mock::MockHttpClient, types::messages::Message};
     use serde::Deserialize;
 
-    use super::*;
+    use super::{super::PromptImage, *};
 
     #[derive(Deserialize, JsonSchema)]
     #[serde(deny_unknown_fields)]
@@ -104,6 +125,7 @@ mod tests {
         LanguageModelPrompt {
             instructions: "Be brief".to_owned(),
             message: "What is the capital of France?".to_owned(),
+            images: Vec::new(),
         }
     }
 
@@ -115,6 +137,19 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(capital.name, "Paris");
+    }
+
+    #[tokio::test]
+    async fn images_are_sent_before_the_text() {
+        let mut prompt = example_prompt();
+        prompt.images = vec![PromptImage {
+            content_type: "image/png",
+            data: b"pixels".to_vec(),
+        }];
+        let content = serde_json::to_value(describe_message(&prompt)).unwrap();
+        assert_eq!(content[0]["source"]["media_type"], "image/png");
+        assert_eq!(content[0]["source"]["data"], "cGl4ZWxz");
+        assert_eq!(content[1]["text"], "What is the capital of France?");
     }
 
     #[tokio::test]

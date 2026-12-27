@@ -5,7 +5,7 @@ import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import DiagramView from './DiagramView.vue'
 import MediaForm from './MediaForm.vue'
-import { deleteMedia, drawDiagram, type MediaItem } from './media'
+import { deleteMedia, drawDiagram, isQuestionImage, type MediaItem } from './media'
 import { searchVideos, videoSearches } from './video_search'
 
 const props = defineProps<{
@@ -16,6 +16,7 @@ const props = defineProps<{
 
 const { state, runAction, cancelAction } = useServerAction()
 const isAddingMedia = ref(false)
+const lessonMedia = computed(() => props.media.filter((item) => !isQuestionImage(item)))
 const videoSearch = computed(() => videoSearches.value[props.inquiryId])
 
 function draw() {
@@ -40,7 +41,7 @@ function finishAdding() {
 
 <template>
   <div class="grid gap-3">
-    <figure v-for="{ id, caption, content } in media" :key="id" class="mt-3 grid gap-1">
+    <figure v-for="{ id, caption, content } in lessonMedia" :key="id" class="mt-3 grid gap-1">
       <DiagramView v-if="content.kind === 'diagram'" :diagram="content" :description="caption" />
       <img
         v-else-if="content.kind === 'image'"
@@ -49,7 +50,7 @@ function finishAdding() {
         :alt="caption"
       />
       <iframe
-        v-else
+        v-else-if="content.kind === 'youtube_video'"
         class="aspect-video w-full rounded-control"
         :src="`https://www.youtube-nocookie.com/embed/${content.video_id}`"
         :title="caption || translate('Video')"

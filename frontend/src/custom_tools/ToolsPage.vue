@@ -5,6 +5,7 @@ import { useServerAction } from '../server/server_action'
 import { toolDescriptions, toolNames } from '../tools/lesson_tool'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import { addSharedTool, isBeingMade, loadToolOverview, type ToolOverview } from './custom_tool'
+import NewToolForm from './NewToolForm.vue'
 import OwnToolItem from './OwnToolItem.vue'
 import { useProgressCheck } from './progress_check'
 import SharedToolItem from './SharedToolItem.vue'
@@ -42,10 +43,11 @@ function add(sharedToolId: string) {
           <p class="text-muted">
             {{
               translate(
-                'Ask for a tool in any lesson. An administrator can see the tools made for you, but not your lessons, and can share them with everyone.',
+                'Make a tool here or ask for one in any lesson. An administrator can see the tools made for you, but not your lessons, and can share them with everyone.',
               )
             }}
           </p>
+          <NewToolForm :reload-tools="reloadTools" />
           <ul v-if="overview.own_tools.length > 0" class="grid gap-3 sm:grid-cols-2">
             <OwnToolItem
               v-for="ownTool in overview.own_tools"

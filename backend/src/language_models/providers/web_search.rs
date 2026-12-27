@@ -48,6 +48,7 @@ pub async fn search_web(
         }
         .to_owned(),
         message: request,
+        images: Vec::new(),
     };
     let found_pages: Vec<String> = match connection {
         LanguageModelConnection::Anthropic {

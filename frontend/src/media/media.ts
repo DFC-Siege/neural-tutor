@@ -6,12 +6,19 @@ export type Diagram = {
 }
 
 export type MediaContent =
-  ({ kind: 'diagram' } & Diagram) | { kind: 'image' } | { kind: 'youtube_video'; video_id: string }
+  | ({ kind: 'diagram' } & Diagram)
+  | { kind: 'image' }
+  | { kind: 'question_image' }
+  | { kind: 'youtube_video'; video_id: string }
 
 export type MediaItem = { id: string; inquiry_id: string; caption: string; content: MediaContent }
 
 export function loadMedia(subjectId: string) {
   return sendRequest<MediaItem[]>('GET', `/subjects/${subjectId}/media`)
+}
+
+export function isQuestionImage({ content }: MediaItem) {
+  return content.kind === 'question_image'
 }
 
 export function drawDiagram(inquiryId: string, cancellation: AbortSignal) {

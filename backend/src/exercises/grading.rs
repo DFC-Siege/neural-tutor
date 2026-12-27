@@ -106,6 +106,7 @@ async fn grade_open_answers(
     let prompt = LanguageModelPrompt {
         instructions: GRADING_INSTRUCTIONS.to_owned(),
         message: open_answers.concat(),
+        images: Vec::new(),
     };
     let language_model = LanguageModel::of_user(state, user_id).await?;
     let answer: OpenGrades = language_model.request_answer(prompt).await?;

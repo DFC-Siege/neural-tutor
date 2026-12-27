@@ -32,7 +32,7 @@ async function finishPlanning() {
 }
 
 async function introduce(cancellation: AbortSignal) {
-  await introduceSubject(props.subject.title, cancellation)
+  await introduceSubject(props.subject.title, [], cancellation)
 }
 </script>
 

@@ -1,6 +1,6 @@
 use schemars::{JsonSchema, schema_for};
 use serde::{Deserialize, de::DeserializeOwned};
-use serde_json::json;
+use serde_json::{Value, json};
 use url::Url;
 
 use super::{LanguageModelError, LanguageModelPrompt, REQUEST_TIMEOUT};
@@ -43,6 +43,18 @@ struct ChatCompletionMessage {
     content: Option<String>,
 }
 
+fn describe_message(prompt: &LanguageModelPrompt) -> Value {
+    if prompt.images.is_empty() {
+        return json!(prompt.message);
+    }
+    let text = json!({ "type": "text", "text": prompt.message });
+    let images = prompt.images.iter().map(|image| {
+        let url = format!("data:{};base64,{}", image.content_type, image.encode());
+        json!({ "type": "image_url", "image_url": { "url": url } })
+    });
+    images.chain([text]).collect()
+}
+
 pub async fn request_answer<Answer: DeserializeOwned + JsonSchema>(
     endpoint: ChatCompletionEndpoint<'_>,
     network_access: NetworkAccess,
@@ -58,7 +70,7 @@ pub async fn request_answer<Answer: DeserializeOwned + JsonSchema>(
         "model": endpoint.model_name,
         "messages": [
             { "role": "system", "content": instructions },
-            { "role": "user", "content": prompt.message },
+            { "role": "user", "content": describe_message(&prompt) },
         ],
         "response_format": {
             "type": "json_schema",

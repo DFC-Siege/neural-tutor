@@ -65,6 +65,7 @@ pub async fn find_or_create_quiz(
              Write the test in the same language as this study material.",
             subject.title.as_str()
         ),
+        images: Vec::new(),
     };
     let language_model = LanguageModel::of_user(state, user_id).await?;
     let drafts: ExerciseDrafts = language_model.request_answer(prompt).await?;

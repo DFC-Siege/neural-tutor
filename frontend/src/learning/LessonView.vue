@@ -8,12 +8,13 @@ import CustomToolCard from '../custom_tools/CustomToolCard.vue'
 import { useSubjectTools } from '../custom_tools/subject_tools'
 import { loadMedia, type MediaItem } from '../media/media'
 import MediaGallery from '../media/MediaGallery.vue'
+import type { QuestionImage } from '../media/question_images'
 import { searchVideosForNewLesson, videoSearches } from '../media/video_search'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import { useKeyboardShortcuts } from '../user_interface/keyboard_shortcuts'
 import InquiryItem from './inquiries/InquiryItem.vue'
-import { WHY_QUESTION, type Inquiry } from './inquiries/inquiry'
+import { WHY_QUESTION, describeQuestion, type Inquiry } from './inquiries/inquiry'
 import { listLessonParts } from './inquiries/lesson_parts'
 import QuestionForm from './inquiries/QuestionForm.vue'
 import { askAboutSubject } from './subject'
@@ -110,16 +111,17 @@ function askWhy() {
   }
 }
 
-function askQuestion(question: string) {
+function askQuestion(question: string, images: QuestionImage[] = []) {
   const parentInquiryId = selectedInquiryId.value
   return runAction(async (cancellation) => {
     const { inquiry_id } = await askAboutSubject(
       props.subjectId,
       question,
+      images,
       parentInquiryId,
       cancellation,
     )
-    await props.reloadSubject()
+    await Promise.all([props.reloadSubject(), images.length > 0 ? reloadMedia() : undefined])
     await showInquiry(inquiry_id)
   })
 }
@@ -192,6 +194,7 @@ async function scrollTo(elementId: string, block: ScrollLogicalPosition) {
         :earlier-inquiry="earlierInquiry"
         :is-open="openInquiryIds.has(inquiry.id)"
         :is-selected="inquiry.id === selectedInquiryId"
+        :media="media.filter(({ inquiry_id }) => inquiry_id === inquiry.id)"
         @select="toggleInquiry(inquiry.id)"
         @show-earlier="showInquiry"
       >
@@ -228,7 +231,7 @@ async function scrollTo(elementId: string, block: ScrollLogicalPosition) {
         <QuestionForm
           v-if="selectedInquiry"
           ref="questionForm"
-          :answered-question="selectedInquiry.question"
+          :answered-question="describeQuestion(selectedInquiry.question)"
           :is-disabled="state.status === 'running'"
           :ask-question="askQuestion"
         />

@@ -17,6 +17,7 @@ use crate::{
         model_purpose::{ModelPurpose, pause_purpose},
         providers::LanguageModelPrompt,
     },
+    media::question_image::find_question_images,
     server::{
         application_error::{ApplicationError, ApplicationResult},
         application_state::ApplicationState,
@@ -114,6 +115,7 @@ async fn find_mistakes(
             lesson.source_quotes.join("\n"),
             lesson.explanation,
         ),
+        images: find_question_images(&state.database, lesson.user_id, &[lesson.inquiry_id]).await?,
     };
     let review: LessonReview = language_model.request_answer(prompt).await?;
     Ok(review

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { translate } from '../localization/translate'
+import { describeQuestion } from '../learning/inquiries/inquiry'
 import { locateLesson } from '../knowledge_graph/lesson_location'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
@@ -69,7 +70,8 @@ async function check() {
           :to="locateLesson(correction)"
           @click="runAction(() => markCorrectionsSeen([correction]))"
         >
-          {{ correction.subject_title }}: <InlineMarkdown :text="correction.question" />
+          {{ correction.subject_title }}:
+          <InlineMarkdown :text="describeQuestion(correction.question)" />
         </RouterLink>
       </li>
     </ul>

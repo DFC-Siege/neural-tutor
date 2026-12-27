@@ -1,4 +1,5 @@
 use axum::http::{Method, StatusCode};
+use base64::{Engine, prelude::BASE64_STANDARD};
 use serde_json::json;
 use sqlx::PgPool;
 
@@ -60,6 +61,58 @@ async fn media_belongs_to_an_inquiry_of_the_user(database: PgPool) {
     assert_eq!(stranger.get(&media_path).await.body, json!([]));
     let response = stranger.send(Method::POST, &videos_path, video).await;
     assert_eq!(response.status, StatusCode::NOT_FOUND);
+}
+
+#[sqlx::test]
+async fn images_with_a_question_reach_the_model_and_return_in_follow_ups(database: PgPool) {
+    let language_model = FakeLanguageModel::teaching_entropy().await;
+    let mut client = TestClient::registered(database, "learner@example.com").await;
+    client
+        .connect_language_model(&language_model.base_url)
+        .await;
+    let image = BASE64_STANDARD.encode(b"\x89PNG steam engine");
+    let request = json!({ "title": "Entropy", "images": [image] });
+    let response = client.send(Method::POST, "/api/subjects", request).await;
+    let inquiry_id = response.body["new_inquiry_id"].clone();
+    let subject_path = format!(
+        "/api/subjects/{}",
+        response.body["subject_id"].as_str().unwrap()
+    );
+    let path = format!("{subject_path}/inquiries");
+    let second_image = BASE64_STANDARD.encode(b"GIF89a diagram");
+    let follow_up = json!({
+        "question": "And here?",
+        "parent_inquiry_id": inquiry_id,
+        "images": [second_image],
+    });
+    let response = client.send(Method::POST, &path, follow_up).await;
+    assert_eq!(response.status, StatusCode::CREATED);
+
+    let requests = language_model.received_requests();
+    let content = &requests[1]["messages"][1]["content"];
+    let urls: Vec<_> = (0..2)
+        .map(|index| content[index]["image_url"]["url"].as_str().unwrap())
+        .collect();
+    assert_eq!(urls[0], format!("data:image/png;base64,{image}"));
+    assert_eq!(urls[1], format!("data:image/gif;base64,{second_image}"));
+    let text = content[2]["text"].as_str().unwrap();
+    assert!(text.contains("added 1 images to this question"));
+
+    let media = client.get(&format!("{subject_path}/media")).await.body;
+    assert_eq!(media[0]["inquiry_id"], inquiry_id);
+    assert_eq!(media[0]["content"]["kind"], "question_image");
+    let image_path = format!("/api/media/{}/image", media[0]["id"].as_str().unwrap());
+    assert_eq!(client.get(&image_path).await.status, StatusCode::OK);
+
+    for images in [
+        vec!["bm90IGFuIGltYWdl"],
+        vec!["not base64!"],
+        vec![&image; 5],
+    ] {
+        let request = json!({ "question": "Why?", "parent_inquiry_id": null, "images": images });
+        let response = client.send(Method::POST, &path, request).await;
+        assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
+    }
 }
 
 #[sqlx::test]

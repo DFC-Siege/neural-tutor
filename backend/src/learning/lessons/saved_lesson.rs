@@ -24,6 +24,7 @@ use crate::{
         inquiry::{InquiryId, InquiryPlacement, NewInquiry, find_chapter_lesson, insert_inquiry},
         question::Question,
     },
+    media::question_image::{QuestionImage, insert_question_images},
     practice::practice_card::insert_cards,
     sources::{
         passage::{Passage, lock_existing_passages},
@@ -38,6 +39,7 @@ pub struct AnsweredQuestion<'a> {
     pub placement: InquiryPlacement,
     pub passages: &'a [Passage],
     pub lesson: &'a Lesson,
+    pub images: &'a [QuestionImage],
 }
 
 pub struct SavedLesson {
@@ -56,6 +58,7 @@ pub async fn save_lesson(
         placement,
         passages,
         lesson,
+        images,
     } = answered_question;
     let mut transaction = database.begin().await?;
     lock_knowledge_graph(&mut transaction, user_id).await?;
@@ -101,6 +104,7 @@ pub async fn save_lesson(
         depth: lesson.depth,
     };
     let inquiry_id = insert_inquiry(&mut transaction, user_id, new_inquiry).await?;
+    insert_question_images(&mut transaction, user_id, inquiry_id, images).await?;
     insert_citations(&mut transaction, inquiry_id, &citations).await?;
     insert_tools(&mut transaction, user_id, inquiry_id, &lesson.tools).await?;
     insert_custom_tools(&mut transaction, user_id, inquiry_id, lesson).await?;

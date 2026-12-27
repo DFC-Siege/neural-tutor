@@ -297,3 +297,30 @@ async fn starting_over_gives_a_failed_tool_another_chance(database: PgPool) {
     start_over(&mut learner.client, &use_path).await;
     assert_eq!(learner.show_tools().await[0]["tool"]["status"], "usable");
 }
+
+#[sqlx::test]
+async fn a_learner_can_make_a_tool_without_a_lesson(database: PgPool) {
+    let answers = vec![entropy_lesson(), built_tool("return 1")];
+    let mut learner = learn_with_builder(&database, answers).await;
+    let client = &mut learner.client;
+    let request = json!({ "purpose": " A row counter " });
+    let response = client
+        .send(Method::POST, "/api/custom-tools", request)
+        .await;
+    assert_eq!(response.status, StatusCode::CREATED);
+    assert_eq!(build(&database).await, BuildingProgress::ToolAttempted);
+    let own_tool = show_own_tools(client).await[0].clone();
+    assert_eq!(own_tool["purpose"], "A row counter");
+    assert_eq!(own_tool["tool"]["status"], "usable");
+    assert_eq!(own_tool["lesson_count"], 0);
+
+    let empty = json!({ "purpose": " " });
+    let response = client.send(Method::POST, "/api/custom-tools", empty).await;
+    assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
+    let mut stranger = TestClient::registered(database, "stranger@example.com").await;
+    let request = json!({ "purpose": "A row counter" });
+    let response = stranger
+        .send(Method::POST, "/api/custom-tools", request)
+        .await;
+    assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
+}

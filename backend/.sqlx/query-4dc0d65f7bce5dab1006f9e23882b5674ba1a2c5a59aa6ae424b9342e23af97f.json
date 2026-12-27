@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT content AS \"content: Json<MediaContent>\", image_data AS \"image_data!\"\n        FROM media\n        WHERE\n            user_id = $1\n            AND inquiry_id = ANY($2)\n            AND content ->> 'kind' = 'question_image'\n        ORDER BY id DESC\n        LIMIT $3\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "content: Json<MediaContent>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "media",
+            "name": "content"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "image_data!",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "media",
+            "name": "image_data"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "4dc0d65f7bce5dab1006f9e23882b5674ba1a2c5a59aa6ae424b9342e23af97f"
+}
