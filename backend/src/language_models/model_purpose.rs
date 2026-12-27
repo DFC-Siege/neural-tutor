@@ -40,7 +40,8 @@ pub async fn select_connection_for(
         r#"
         INSERT INTO language_model_purposes (user_id, purpose, connection_id)
         SELECT user_id, $2, id FROM language_model_connections WHERE user_id = $1 AND id = $3
-        ON CONFLICT (user_id, purpose) DO UPDATE SET connection_id = excluded.connection_id
+        ON CONFLICT (user_id, purpose) DO UPDATE
+        SET connection_id = excluded.connection_id, selected_at = now(), paused_until = NULL
         "#,
         user_id.0,
         purpose as ModelPurpose,
@@ -61,6 +62,25 @@ pub async fn clear_purpose(
 ) -> sqlx::Result<()> {
     sqlx::query!(
         "DELETE FROM language_model_purposes WHERE user_id = $1 AND purpose = $2",
+        user_id.0,
+        purpose as ModelPurpose,
+    )
+    .execute(database)
+    .await?;
+    Ok(())
+}
+
+pub async fn pause_purpose(
+    database: &PgPool,
+    user_id: UserId,
+    purpose: ModelPurpose,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        r#"
+        UPDATE language_model_purposes
+        SET paused_until = now() + interval '15 minutes'
+        WHERE user_id = $1 AND purpose = $2
+        "#,
         user_id.0,
         purpose as ModelPurpose,
     )

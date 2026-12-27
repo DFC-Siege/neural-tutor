@@ -1,5 +1,5 @@
 use axum::http::{Method, StatusCode};
-use serde_json::json;
+use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use crate::support::{fake_language_model::FakeLanguageModel, test_client::TestClient};
@@ -53,21 +53,30 @@ async fn notes_and_highlights_are_private(database: PgPool) {
     assert_eq!(notes[1]["passage"]["quote"], "counts");
     assert_eq!(notes[1]["passage"]["inquiry_id"], inquiry_id);
 
-    let highlight = |start: i32, end: i32| json!({ "start_position": start, "end_position": end, "quote": "possible arrangements" });
+    let highlight = |start: i32, end: i32, replaced_ids: Value| {
+        let passage = json!({
+            "start_position": start,
+            "end_position": end,
+            "quote": "possible arrangements",
+        });
+        json!({ "passage": passage, "replaced_bookmark_ids": replaced_ids })
+    };
     let response = stranger
-        .send(Method::POST, &bookmark_path, highlight(0, 10))
+        .send(Method::POST, &bookmark_path, highlight(0, 10, json!([])))
         .await;
     assert_eq!(response.status, StatusCode::NOT_FOUND);
     let response = client
-        .send(Method::POST, &bookmark_path, highlight(10, 10))
+        .send(Method::POST, &bookmark_path, highlight(10, 10, json!([])))
         .await;
     assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
-    for (start, end) in [(0, 10), (20, 30), (5, 15)] {
-        let response = client
-            .send(Method::POST, &bookmark_path, highlight(start, end))
-            .await;
+    for (start, end) in [(0, 10), (20, 30)] {
+        let request = highlight(start, end, json!([]));
+        let response = client.send(Method::POST, &bookmark_path, request).await;
         assert_eq!(response.status, StatusCode::CREATED);
     }
+    let first_id = client.get("/api/bookmarks").await.body[0]["id"].clone();
+    let request = highlight(5, 15, json!([first_id]));
+    client.send(Method::POST, &bookmark_path, request).await;
 
     let bookmarks = client.get("/api/bookmarks").await.body;
     assert_eq!(bookmarks.as_array().unwrap().len(), 2);

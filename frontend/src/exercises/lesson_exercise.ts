@@ -1,4 +1,4 @@
-import { ref, toRaw } from 'vue'
+import { ref } from 'vue'
 import { sendRequest } from '../server/request'
 import type { Exercise, ExerciseAnswer, Grade } from './exercise'
 
@@ -23,6 +23,6 @@ export async function checkAnswer(
 ) {
   const path = `/lesson-exercises/${exerciseId}/attempts`
   const grade = await sendRequest<Grade>('POST', path, { answer }, cancellation)
-  newAttempts.value[exerciseId] = { answer: structuredClone(toRaw(answer)), grade }
+  newAttempts.value[exerciseId] = { answer: JSON.parse(JSON.stringify(answer)), grade }
   return grade
 }

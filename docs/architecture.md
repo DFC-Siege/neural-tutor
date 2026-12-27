@@ -56,7 +56,7 @@ After a new lesson, a model that searches the web looks for videos on YouTube. T
 
 Exercises appear below the explanation. The server checks most answers itself, and the language model grades the open ones. Quizzes work the same way.
 
-When the learner chose a model for it, a background task checks each lesson once. The model lists exact quotes with their replacement, and only quotes that appear exactly once in the lesson are replaced. The old text is kept, so a correction can be undone. A failed check is tried again later, at most five times.
+When the learner chose a model for it, a background task checks each lesson once. The model lists exact quotes with their replacement, and the corrections are only applied when every quote appears exactly once in the lesson. The old text is kept, so a correction can be undone. A failed check is tried again later, at most five times or when a model is chosen again, and pauses the checks for a while.
 
 An inquiry either goes deeper or reaches a foundation: a definition, axiom, empirical fact or open question.
 

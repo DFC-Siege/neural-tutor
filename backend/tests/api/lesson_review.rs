@@ -87,11 +87,19 @@ async fn lessons_without_mistakes_and_failed_reviews_stay_unchanged(database: Pg
     let (mut client, language_model) = learn_with_review(&database, json!("no review")).await;
     assert_eq!(client.get("/api/lesson-corrections").await.body, json!([]));
     let request_count = language_model.received_requests().len();
+    let state = TestClient::create_state(database.clone(), "unrestricted");
     sqlx::query("UPDATE lesson_reviews SET reviewed_at = now() - interval '2 hours'")
         .execute(&database)
         .await
         .unwrap();
-    let state = TestClient::create_state(database, "unrestricted");
-    review_next_lesson(&state).await.unwrap();
+    let progress = review_next_lesson(&state).await.unwrap();
+    assert_eq!(progress, ReviewProgress::NothingToReview);
+
+    let models = client.get("/api/language-models").await.body;
+    let connection_id = models["selected_id"].as_str().unwrap();
+    let path = format!("/api/language-models/{connection_id}/purposes/lesson_review");
+    client.send(Method::PUT, &path, json!(null)).await;
+    let progress = review_next_lesson(&state).await.unwrap();
+    assert_eq!(progress, ReviewProgress::LessonReviewed);
     assert!(language_model.received_requests().len() > request_count);
 }

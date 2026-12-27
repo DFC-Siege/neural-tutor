@@ -27,5 +27,5 @@ test('a passage is found again after the text around it changed', () => {
     start_position: 0,
     end_position: 3,
   })
-  expect(locatePassage('nothing left', passage)).toBe(passage)
+  expect(locatePassage('nothing left', passage)).toBeUndefined()
 })

@@ -10,7 +10,7 @@ export function trimRange(text: string, { start_position, end_position }: TextRa
   }
 }
 
-export function locatePassage(text: string, passage: Passage): TextRange {
+export function locatePassage(text: string, passage: Passage): TextRange | undefined {
   const { start_position, end_position, quote } = passage
   if (text.slice(start_position, end_position) === quote) {
     return passage
@@ -21,7 +21,7 @@ export function locatePassage(text: string, passage: Passage): TextRange {
     Infinity,
   )
   return start === Infinity
-    ? passage
+    ? undefined
     : { start_position: start, end_position: start + quote.length }
 }
 
@@ -35,10 +35,13 @@ function findOccurrences(text: string, quote: string): number[] {
   return positions
 }
 
+export function isOverlapping(first: TextRange, second: TextRange): boolean {
+  return first.start_position < second.end_position && first.end_position > second.start_position
+}
+
 export function extendOverOverlaps(range: TextRange, existingRanges: TextRange[]): TextRange {
   const overlappingRanges = existingRanges.filter(
-    ({ start_position, end_position }) =>
-      start_position < range.end_position && end_position > range.start_position,
+    (existingRange) => isOverlapping(existingRange, range),
   )
   return {
     start_position: Math.min(

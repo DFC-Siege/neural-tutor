@@ -8,8 +8,7 @@ use serde::Deserialize;
 
 use super::{
     bookmark::{
-        Bookmark, BookmarkId, BookmarkInsertion, delete_bookmark, find_bookmarks,
-        replace_overlapping_bookmarks,
+        Bookmark, BookmarkId, BookmarkInsertion, delete_bookmark, find_bookmarks, replace_bookmarks,
     },
     favorite::{delete_favorite, find_favorites, insert_favorite},
     note::{
@@ -37,6 +36,12 @@ struct NoteRequest {
 struct PassageNoteRequest {
     content: String,
     passage: PassageRequest,
+}
+
+#[derive(Deserialize)]
+struct BookmarkRequest {
+    passage: PassageRequest,
+    replaced_bookmark_ids: Vec<BookmarkId>,
 }
 
 fn parse_note(content: &str) -> ApplicationResult<NoteContent> {
@@ -105,11 +110,20 @@ async fn add_bookmark(
     State(state): State<ApplicationState>,
     authenticated_user: AuthenticatedUser,
     Path(inquiry_id): Path<InquiryId>,
-    Json(request): Json<PassageRequest>,
+    Json(request): Json<BookmarkRequest>,
 ) -> ApplicationResult<StatusCode> {
-    let highlight = SelectedPassage::try_from(request)?;
+    let highlight = SelectedPassage::try_from(request.passage)?;
+    let replaced_ids = &request.replaced_bookmark_ids;
     let user_id = authenticated_user.user_id;
-    match replace_overlapping_bookmarks(&state.database, user_id, inquiry_id, &highlight).await? {
+    match replace_bookmarks(
+        &state.database,
+        user_id,
+        inquiry_id,
+        replaced_ids,
+        &highlight,
+    )
+    .await?
+    {
         BookmarkInsertion::Inserted => Ok(StatusCode::CREATED),
         BookmarkInsertion::InquiryNotFound => Err(ApplicationError::NotFound),
     }

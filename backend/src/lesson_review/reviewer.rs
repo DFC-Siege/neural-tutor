@@ -6,13 +6,16 @@ use tokio::time::sleep;
 use tracing::{error, info, warn};
 
 use super::{
-    correction::{save_failed_review, save_review},
-    mistake::Mistake,
+    correction::save_correction,
+    mistake::{Mistake, correct_mistakes},
+    review_outcome::{ReviewOutcome, record_failed_attempt, save_outcome},
     unreviewed_lesson::{UnreviewedLesson, find_unreviewed_lesson},
 };
 use crate::{
     language_models::{
-        language_model::LanguageModel, model_purpose::ModelPurpose, providers::LanguageModelPrompt,
+        language_model::LanguageModel,
+        model_purpose::{ModelPurpose, pause_purpose},
+        providers::LanguageModelPrompt,
     },
     server::{
         application_error::{ApplicationError, ApplicationResult},
@@ -66,17 +69,32 @@ pub async fn review_next_lesson(state: &ApplicationState) -> ApplicationResult<R
     let Some(lesson) = find_unreviewed_lesson(database).await? else {
         return Ok(ReviewProgress::NothingToReview);
     };
-    match find_mistakes(state, &lesson).await {
-        Ok(mistakes) => {
-            info!(mistake_count = mistakes.len(), "reviewed a lesson");
-            save_review(database, &lesson, mistakes).await?;
-        }
+    record_failed_attempt(database, &lesson).await?;
+    match review_lesson(state, &lesson).await {
+        Ok(outcome) => info!(?outcome, "reviewed a lesson"),
         Err(error) => {
             warn!(%error, "could not review a lesson");
-            save_failed_review(database, &lesson).await?;
+            pause_purpose(database, lesson.user_id, ModelPurpose::LessonReview).await?;
         }
     }
     Ok(ReviewProgress::LessonReviewed)
+}
+
+async fn review_lesson(
+    state: &ApplicationState,
+    lesson: &UnreviewedLesson,
+) -> ApplicationResult<ReviewOutcome> {
+    let database = &state.database;
+    let mistakes = find_mistakes(state, lesson).await?;
+    if mistakes.is_empty() {
+        save_outcome(database, lesson, ReviewOutcome::NoMistakes).await?;
+        return Ok(ReviewOutcome::NoMistakes);
+    }
+    let Some(corrected_text) = correct_mistakes(&lesson.explanation, &mistakes) else {
+        return Ok(ReviewOutcome::Failed);
+    };
+    save_correction(database, lesson, &corrected_text, mistakes).await?;
+    Ok(ReviewOutcome::Corrected)
 }
 
 async fn find_mistakes(
@@ -98,5 +116,9 @@ async fn find_mistakes(
         ),
     };
     let review: LessonReview = language_model.request_answer(prompt).await?;
-    Ok(review.mistakes)
+    Ok(review
+        .mistakes
+        .into_iter()
+        .filter(|mistake| mistake.quote != mistake.replacement)
+        .collect())
 }

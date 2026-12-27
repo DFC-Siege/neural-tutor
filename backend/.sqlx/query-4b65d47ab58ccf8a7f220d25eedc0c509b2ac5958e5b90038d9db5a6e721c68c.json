@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        DELETE FROM bookmarks\n        WHERE user_id = $1 AND inquiry_id = $2 AND id = ANY($3)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4b65d47ab58ccf8a7f220d25eedc0c509b2ac5958e5b90038d9db5a6e721c68c"
+}

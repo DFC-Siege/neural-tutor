@@ -20,8 +20,13 @@ export async function reloadBookmarks() {
   bookmarks.value = await sendRequest<Bookmark[]>('GET', '/bookmarks')
 }
 
-export async function addBookmark(inquiryId: string, passage: Passage) {
-  await sendRequest<void>('POST', `/inquiries/${inquiryId}/bookmarks`, passage)
+export async function addBookmark(
+  inquiryId: string,
+  passage: Passage,
+  replacedBookmarkIds: string[],
+) {
+  const request = { passage, replaced_bookmark_ids: replacedBookmarkIds }
+  await sendRequest<void>('POST', `/inquiries/${inquiryId}/bookmarks`, request)
   await reloadBookmarks()
 }
 

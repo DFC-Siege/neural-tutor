@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE lesson_reviews SET outcome = $2 WHERE inquiry_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        {
+          "Custom": {
+            "name": "lesson_review_outcome",
+            "kind": {
+              "Enum": [
+                "failed",
+                "no_mistakes",
+                "corrected"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "46eb797982aa5d2af64019863ee0d1e35f222ad76748763f937b1792535b76c5"
+}

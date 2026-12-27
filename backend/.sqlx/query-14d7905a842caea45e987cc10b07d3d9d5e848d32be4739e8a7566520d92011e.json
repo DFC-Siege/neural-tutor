@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO lesson_reviews (inquiry_id, user_id, outcome)\n        SELECT id, user_id, 'failed' FROM inquiries WHERE id = $1\n        ON CONFLICT (inquiry_id) DO UPDATE\n        SET attempt_count = lesson_reviews.attempt_count + 1, reviewed_at = now()\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "14d7905a842caea45e987cc10b07d3d9d5e848d32be4739e8a7566520d92011e"
+}

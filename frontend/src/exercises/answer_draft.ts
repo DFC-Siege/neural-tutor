@@ -1,4 +1,3 @@
-import { toRaw } from 'vue'
 import type { Exercise, ExerciseAnswer } from './exercise'
 
 export type AnswerDraft =
@@ -32,7 +31,7 @@ export function restoreAnswerDraft(answer: ExerciseAnswer): AnswerDraft {
     case 'calculation':
       return { kind: 'calculation', value: String(answer.value) }
     default:
-      return structuredClone(toRaw(answer))
+      return JSON.parse(JSON.stringify(answer))
   }
 }
 

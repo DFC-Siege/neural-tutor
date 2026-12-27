@@ -40,6 +40,7 @@ const route = useRoute()
 const router = useRouter()
 const { state, runAction } = useServerAction()
 const subject = ref<SubjectDetails>()
+const isOutdated = ref(false)
 const selectedView = ref<SubjectView>(route.query.view === 'practice' ? 'practice' : 'lesson')
 
 const overviewOfSubject = computed(() =>
@@ -90,7 +91,13 @@ watch(
   },
 )
 
-watch(correctedInquiryIds, () => runAction(reload))
+watch(correctedInquiryIds, () => (isOutdated.value = true))
+watch([isOutdated, () => state.value.status], () => {
+  if (isOutdated.value && state.value.status !== 'running') {
+    isOutdated.value = false
+    return runAction(reload)
+  }
+})
 
 async function reload() {
   const [loadedSubject] = await Promise.all([

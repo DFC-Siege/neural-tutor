@@ -48,28 +48,25 @@ pub async fn find_bookmarks(database: &PgPool, user_id: UserId) -> sqlx::Result<
     .await
 }
 
-pub async fn replace_overlapping_bookmarks(
+pub async fn replace_bookmarks(
     database: &PgPool,
     user_id: UserId,
     inquiry_id: InquiryId,
+    replaced_bookmark_ids: &[BookmarkId],
     highlight: &SelectedPassage,
 ) -> sqlx::Result<BookmarkInsertion> {
     let mut transaction = database.begin().await?;
     sqlx::query!(
         r#"
         DELETE FROM bookmarks
-        WHERE
-            user_id = $1
-            AND inquiry_id = $2
-            AND start_position < $4
-            AND end_position > $3
-            AND strpos($5, quote) > 0
+        WHERE user_id = $1 AND inquiry_id = $2 AND id = ANY($3)
         "#,
         user_id.0,
         inquiry_id.0,
-        highlight.start_position,
-        highlight.end_position,
-        highlight.quote,
+        &replaced_bookmark_ids
+            .iter()
+            .map(|id| id.0)
+            .collect::<Vec<_>>(),
     )
     .execute(&mut *transaction)
     .await?;

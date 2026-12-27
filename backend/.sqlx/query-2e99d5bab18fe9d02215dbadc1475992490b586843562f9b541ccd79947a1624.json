@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO language_model_purposes (user_id, purpose, connection_id)\n        SELECT user_id, $2, id FROM language_model_connections WHERE user_id = $1 AND id = $3\n        ON CONFLICT (user_id, purpose) DO UPDATE\n        SET connection_id = excluded.connection_id, selected_at = now(), paused_until = NULL\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        {
+          "Custom": {
+            "name": "language_model_purpose",
+            "kind": {
+              "Enum": [
+                "web_search",
+                "lesson_review"
+              ]
+            }
+          }
+        },
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2e99d5bab18fe9d02215dbadc1475992490b586843562f9b541ccd79947a1624"
+}

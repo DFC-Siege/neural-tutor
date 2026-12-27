@@ -287,3 +287,18 @@ pub async fn insert_inquiry(
     .fetch_one(database)
     .await
 }
+
+pub async fn replace_explanation(
+    database: &mut PgConnection,
+    inquiry_id: InquiryId,
+    explanation: &str,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "UPDATE inquiries SET explanation = $2 WHERE id = $1",
+        inquiry_id.0,
+        explanation,
+    )
+    .execute(database)
+    .await?;
+    Ok(())
+}

@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE language_model_purposes\n        SET paused_until = now() + interval '15 minutes'\n        WHERE user_id = $1 AND purpose = $2\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        {
+          "Custom": {
+            "name": "language_model_purpose",
+            "kind": {
+              "Enum": [
+                "web_search",
+                "lesson_review"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f1a66e88a241cb8697da3e4fcaeca272bb51752171385ca00f0b8e842a09e55a"
+}

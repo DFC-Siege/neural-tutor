@@ -13,8 +13,14 @@ export type LessonCorrection = LessonLocation & {
 
 export const lessonCorrections = ref<LessonCorrection[]>([])
 
+let latestRequestNumber = 0
+
 export async function reloadLessonCorrections() {
-  lessonCorrections.value = await sendRequest<LessonCorrection[]>('GET', '/lesson-corrections')
+  const requestNumber = ++latestRequestNumber
+  const corrections = await sendRequest<LessonCorrection[]>('GET', '/lesson-corrections')
+  if (requestNumber === latestRequestNumber) {
+    lessonCorrections.value = corrections
+  }
 }
 
 export async function markCorrectionsSeen(corrections: LessonCorrection[]) {

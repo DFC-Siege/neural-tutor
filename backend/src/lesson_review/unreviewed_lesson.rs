@@ -36,12 +36,19 @@ pub async fn find_unreviewed_lesson(database: &PgPool) -> sqlx::Result<Option<Un
             AND language_model_purposes.purpose = 'lesson_review'
         LEFT JOIN lesson_reviews ON lesson_reviews.inquiry_id = inquiries.id
         WHERE
-            lesson_reviews.inquiry_id IS NULL
-            OR (
-                lesson_reviews.outcome = 'failed'
-                AND lesson_reviews.attempt_count < $1
-                AND lesson_reviews.reviewed_at
-                    < now() - lesson_reviews.attempt_count * interval '1 hour'
+            coalesce(language_model_purposes.paused_until < now(), true)
+            AND (
+                lesson_reviews.inquiry_id IS NULL
+                OR (
+                    lesson_reviews.outcome = 'failed'
+                    AND lesson_reviews.reviewed_at < language_model_purposes.selected_at
+                )
+                OR (
+                    lesson_reviews.outcome = 'failed'
+                    AND lesson_reviews.attempt_count < $1
+                    AND lesson_reviews.reviewed_at
+                        < now() - lesson_reviews.attempt_count ^ 3 * interval '1 hour'
+                )
             )
         ORDER BY lesson_reviews.inquiry_id IS NOT NULL, inquiries.created_at DESC
         LIMIT 1

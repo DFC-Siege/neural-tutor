@@ -1,23 +1,19 @@
 use serde::Serialize;
-use sqlx::{PgConnection, PgPool, types::Json};
+use sqlx::{PgPool, types::Json};
 
 use super::{
-    mistake::{Mistake, correct_mistakes},
+    mistake::Mistake,
+    review_outcome::{ReviewOutcome, save_outcome},
     unreviewed_lesson::UnreviewedLesson,
 };
 use crate::{
     accounts::user::UserId,
     knowledge_graph::subject::SubjectId,
-    learning::{inquiry::InquiryId, plan::chapter::ChapterId},
+    learning::{
+        inquiry::{InquiryId, replace_explanation},
+        plan::chapter::ChapterId,
+    },
 };
-
-#[derive(Debug, Clone, Copy, sqlx::Type)]
-#[sqlx(type_name = "lesson_review_outcome", rename_all = "snake_case")]
-enum ReviewOutcome {
-    Failed,
-    NoMistakes,
-    Corrected,
-}
 
 #[derive(Serialize)]
 pub struct LessonCorrection {
@@ -35,64 +31,26 @@ pub enum UndoOutcome {
     NotFound,
 }
 
-pub async fn save_review(
+pub async fn save_correction(
     database: &PgPool,
     lesson: &UnreviewedLesson,
-    mistakes: Vec<Mistake>,
+    corrected_text: &str,
+    corrected_mistakes: Vec<Mistake>,
 ) -> sqlx::Result<()> {
     let mut transaction = database.begin().await?;
-    let correction = correct_mistakes(&lesson.explanation, mistakes);
-    if correction.corrected_mistakes.is_empty() {
-        insert_review(&mut transaction, lesson, ReviewOutcome::NoMistakes).await?;
-        return transaction.commit().await;
-    }
-    insert_review(&mut transaction, lesson, ReviewOutcome::Corrected).await?;
+    save_outcome(&mut *transaction, lesson, ReviewOutcome::Corrected).await?;
     sqlx::query!(
         r#"
         INSERT INTO lesson_corrections (inquiry_id, user_id, previous_explanation, corrections)
         SELECT id, user_id, explanation, $2 FROM inquiries WHERE id = $1
         "#,
         lesson.inquiry_id.0,
-        Json(correction.corrected_mistakes) as _,
+        Json(corrected_mistakes) as _,
     )
     .execute(&mut *transaction)
     .await?;
-    sqlx::query!(
-        "UPDATE inquiries SET explanation = $2 WHERE id = $1",
-        lesson.inquiry_id.0,
-        correction.text,
-    )
-    .execute(&mut *transaction)
-    .await?;
+    replace_explanation(&mut transaction, lesson.inquiry_id, corrected_text).await?;
     transaction.commit().await
-}
-
-pub async fn save_failed_review(database: &PgPool, lesson: &UnreviewedLesson) -> sqlx::Result<()> {
-    let mut connection = database.acquire().await?;
-    insert_review(&mut connection, lesson, ReviewOutcome::Failed).await
-}
-
-async fn insert_review(
-    database: &mut PgConnection,
-    lesson: &UnreviewedLesson,
-    outcome: ReviewOutcome,
-) -> sqlx::Result<()> {
-    sqlx::query!(
-        r#"
-        INSERT INTO lesson_reviews (inquiry_id, user_id, outcome)
-        SELECT id, user_id, $2 FROM inquiries WHERE id = $1 FOR UPDATE
-        ON CONFLICT (inquiry_id) DO UPDATE
-        SET
-            outcome = excluded.outcome,
-            attempt_count = lesson_reviews.attempt_count + 1,
-            reviewed_at = now()
-        "#,
-        lesson.inquiry_id.0,
-        outcome as ReviewOutcome,
-    )
-    .execute(database)
-    .await?;
-    Ok(())
 }
 
 pub async fn find_corrections(
@@ -142,25 +100,22 @@ pub async fn undo_correction(
     user_id: UserId,
     inquiry_id: InquiryId,
 ) -> sqlx::Result<UndoOutcome> {
-    let result = sqlx::query!(
+    let mut transaction = database.begin().await?;
+    let previous_explanation = sqlx::query_scalar!(
         r#"
-        WITH undone AS (
-            DELETE FROM lesson_corrections
-            WHERE user_id = $1 AND inquiry_id = $2
-            RETURNING inquiry_id, previous_explanation
-        )
-        UPDATE inquiries
-        SET explanation = undone.previous_explanation
-        FROM undone
-        WHERE inquiries.id = undone.inquiry_id
+        DELETE FROM lesson_corrections
+        WHERE user_id = $1 AND inquiry_id = $2
+        RETURNING previous_explanation
         "#,
         user_id.0,
         inquiry_id.0,
     )
-    .execute(database)
+    .fetch_optional(&mut *transaction)
     .await?;
-    Ok(match result.rows_affected() {
-        0 => UndoOutcome::NotFound,
-        _ => UndoOutcome::Undone,
-    })
+    let Some(previous_explanation) = previous_explanation else {
+        return Ok(UndoOutcome::NotFound);
+    };
+    replace_explanation(&mut transaction, inquiry_id, &previous_explanation).await?;
+    transaction.commit().await?;
+    Ok(UndoOutcome::Undone)
 }

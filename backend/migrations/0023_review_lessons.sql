@@ -4,6 +4,8 @@ CREATE TABLE language_model_purposes (
     user_id uuid NOT NULL,
     purpose language_model_purpose NOT NULL,
     connection_id uuid NOT NULL,
+    selected_at timestamptz NOT NULL DEFAULT now(),
+    paused_until timestamptz,
     PRIMARY KEY (user_id, purpose),
     FOREIGN KEY (user_id, connection_id)
         REFERENCES language_model_connections (user_id, id) ON DELETE CASCADE

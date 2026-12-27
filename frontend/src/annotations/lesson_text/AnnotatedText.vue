@@ -13,6 +13,7 @@ import {
 } from '../passages/passage_marks'
 import {
   extendOverOverlaps,
+  isOverlapping,
   locatePassage,
   trimRange,
   type Passage,
@@ -132,10 +133,17 @@ function hidePopup() {
 
 function highlight(passage: Passage) {
   const text = textContainer.value?.textContent ?? ''
-  const highlightedRanges = inquiryBookmarks.value.map((bookmark) => locatePassage(text, bookmark))
-  const range = extendOverOverlaps(passage, highlightedRanges)
+  const touchedHighlights = inquiryBookmarks.value.flatMap((bookmark) => {
+    const range = locatePassage(text, bookmark)
+    return range && isOverlapping(range, passage) ? [{ id: bookmark.id, range }] : []
+  })
+  const range = extendOverOverlaps(
+    passage,
+    touchedHighlights.map(({ range }) => range),
+  )
+  const replacedBookmarkIds = touchedHighlights.map(({ id }) => id)
   return runAction(async () => {
-    await addBookmark(props.inquiryId, quotePassage(range))
+    await addBookmark(props.inquiryId, quotePassage(range), replacedBookmarkIds)
     window.getSelection()?.removeAllRanges()
     hidePopup()
   })

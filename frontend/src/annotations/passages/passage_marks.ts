@@ -51,6 +51,9 @@ function measureTextBefore(container: HTMLElement, node: Node, offset: number): 
 
 function markPassage(container: HTMLElement, passage: PassageMark) {
   const range = locatePassage(container.textContent ?? '', passage)
+  if (range === undefined) {
+    return
+  }
   let position = 0
   let isFirstMark = true
   for (const textNode of findTextNodes(container)) {
