@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use super::{
     exploration::{ask_about_subject, introduce_subject},
     inquiry::{InquiryId, find_inquiries_of_subject},
+    lessons::custom_tool_use::{CustomToolUse, find_custom_tools_of_subject},
     lessons::lesson_exercise::{LessonExerciseId, attempt_exercise},
     lessons::saved_lesson::SavedLesson,
     question::Question,
@@ -58,6 +59,10 @@ pub fn learning_routes() -> Router<ApplicationState> {
         .route("/subjects", post(introduce_new_subject))
         .route("/subjects/{subject_id}", get(show_subject))
         .route(
+            "/subjects/{subject_id}/custom-tools",
+            get(show_custom_tools),
+        )
+        .route(
             "/subjects/{subject_id}/inquiries",
             post(ask_question_about_subject),
         )
@@ -75,6 +80,16 @@ async fn show_subject(
     let user_id = authenticated_user.user_id;
     let details = load_subject_details(&state.database, user_id, subject_id).await?;
     Ok(Json(details))
+}
+
+async fn show_custom_tools(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+    Path(subject_id): Path<SubjectId>,
+) -> ApplicationResult<Json<Vec<CustomToolUse>>> {
+    let user_id = authenticated_user.user_id;
+    let tools = find_custom_tools_of_subject(&state.database, user_id, subject_id).await?;
+    Ok(Json(tools))
 }
 
 async fn introduce_new_subject(

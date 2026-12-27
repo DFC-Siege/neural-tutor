@@ -1,7 +1,13 @@
 use super::{inquiry::Inquiry, plan::plan_position::PlanPosition, question::Question};
 use crate::{
-    exercises::exercise_draft::EXERCISE_INSTRUCTIONS, knowledge_graph::subject::SubjectTitle,
-    language_models::providers::LanguageModelPrompt, sources::passage::Passage,
+    custom_tools::{
+        custom_tool::CatalogTool,
+        lesson_instructions::{describe_catalog, describe_custom_tool_instructions},
+    },
+    exercises::exercise_draft::EXERCISE_INSTRUCTIONS,
+    knowledge_graph::subject::SubjectTitle,
+    language_models::{providers::LanguageModelPrompt, saved_connection::ConnectionId},
+    sources::passage::Passage,
 };
 
 const ADDED_INSTRUCTIONS: &str = "\
@@ -24,6 +30,8 @@ pub struct LessonContext<'a> {
     pub known_category_paths: &'a [String],
     pub known_cards: &'a [String],
     pub passages: &'a [Passage],
+    pub custom_tools: &'a [CatalogTool],
+    pub tool_builder: Option<ConnectionId>,
 }
 
 pub fn build_lesson_prompt(context: LessonContext) -> LanguageModelPrompt {
@@ -52,6 +60,7 @@ pub fn build_lesson_prompt(context: LessonContext) -> LanguageModelPrompt {
 
     let message = format!(
         "Known subjects:\n{}\n\nKnown categories:\n{}\n\nCards the learner already has, with their category:\n{}\n\n\
+         Custom tools:\n{}\n\
          Previous inquiries:\n{}\n\
          Source passages:\n{}\n\
          {}\
@@ -59,6 +68,7 @@ pub fn build_lesson_prompt(context: LessonContext) -> LanguageModelPrompt {
         context.known_subject_titles.join("\n"),
         context.known_category_paths.join("\n"),
         context.known_cards.join("\n"),
+        describe_catalog(context.custom_tools),
         previous_inquiries,
         passages,
         context
@@ -71,8 +81,9 @@ pub fn build_lesson_prompt(context: LessonContext) -> LanguageModelPrompt {
 
     LanguageModelPrompt {
         instructions: format!(
-            "{}\n\n{ADDED_INSTRUCTIONS}\n\n{EXERCISE_INSTRUCTIONS}",
-            context.instructions
+            "{}\n\n{ADDED_INSTRUCTIONS}\n\n{EXERCISE_INSTRUCTIONS}\n\n{}",
+            context.instructions,
+            describe_custom_tool_instructions(context.tool_builder),
         ),
         message,
     }

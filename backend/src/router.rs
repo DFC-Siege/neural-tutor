@@ -7,8 +7,8 @@ use tower_http::{
 };
 
 use crate::{
-    accounts, administration, annotations, assessment, knowledge_graph, language_models, learning,
-    lesson_review, mcp, media, overview, practice, search,
+    accounts, administration, annotations, assessment, custom_tools, knowledge_graph,
+    language_models, learning, lesson_review, mcp, media, overview, practice, search,
     server::{application_error::ApplicationError, application_state::ApplicationState},
     sources, speech,
 };
@@ -19,6 +19,7 @@ pub fn build_router(state: ApplicationState) -> Router {
         .merge(accounts::access_token::routes::access_token_routes())
         .merge(annotations::routes::annotation_routes())
         .merge(assessment::routes::assessment_routes())
+        .merge(custom_tools::routes::custom_tool_routes())
         .merge(knowledge_graph::routes::knowledge_graph_routes())
         .merge(language_models::routes::language_model_routes())
         .merge(learning::routes::learning_routes())

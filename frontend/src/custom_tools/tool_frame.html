@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--color-content);
+        font: 1rem/1.5 var(--font-sans);
+      }
+      #tool {
+        display: flow-root;
+        padding: 3px;
+        overflow-x: auto;
+      }
+      svg,
+      canvas {
+        max-width: 100%;
+      }
+      button,
+      input,
+      select {
+        color: inherit;
+        font: inherit;
+        accent-color: var(--color-accent);
+      }
+      button,
+      select,
+      input:not([type='range'], [type='checkbox'], [type='radio'], [type='color']) {
+        padding: 0.375rem 0.75rem;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-control);
+        background: var(--color-surface);
+      }
+      button {
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--color-accent);
+      }
+      :disabled {
+        opacity: 0.6;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="tool"></div>
+    <script id="content" type="application/json">
+      TOOL_CONTENT
+    </script>
+    <script>
+      const { code, inputs, theme } = JSON.parse(document.getElementById('content').textContent)
+      const root = document.getElementById('tool')
+      delete window.RTCPeerConnection
+      delete window.webkitRTCPeerConnection
+      const send = (message) => parent.postMessage(message, '*')
+      const describeError = (error) => {
+        const isAboutCode = error instanceof TypeError || error instanceof ReferenceError
+        const summary = isAboutCode ? String(error) : (error?.name ?? 'Unknown error')
+        const positions = String(error?.stack ?? '').match(/<anonymous>:\d+:\d+/g) ?? []
+        return [summary, ...positions.slice(0, 5)].join('\n')
+      }
+      const reportCrash = (message) => send({ kind: 'crashed', message })
+      const compile = () => {
+        try {
+          return new Function('root', 'inputs', `'use strict';\n${code}`)
+        } catch (error) {
+          reportCrash(String(error))
+        }
+      }
+      const run = (tool) => {
+        try {
+          tool(root, inputs)
+        } catch (error) {
+          return reportCrash(describeError(error))
+        }
+        if (root.childNodes.length === 0) {
+          return reportCrash('The code did not add anything to root')
+        }
+        send({ kind: 'started' })
+      }
+
+      addEventListener('error', ({ error, message }) => {
+        if (!message.startsWith('ResizeObserver loop')) {
+          reportCrash(describeError(error))
+        }
+      })
+      addEventListener('unhandledrejection', ({ reason }) => reportCrash(describeError(reason)))
+      new ResizeObserver(() =>
+        send({ kind: 'resized', height: root.getBoundingClientRect().height }),
+      ).observe(root)
+      for (const [name, value] of Object.entries(theme)) {
+        document.documentElement.style.setProperty(name, value)
+      }
+
+      const tool = compile()
+      if (tool) {
+        run(tool)
+      }
+    </script>
+  </body>
+</html>

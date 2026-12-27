@@ -10,6 +10,7 @@ use crate::accounts::user::UserId;
 pub enum ModelPurpose {
     WebSearch,
     LessonReview,
+    ToolBuilding,
 }
 
 pub async fn find_connection_id_for(

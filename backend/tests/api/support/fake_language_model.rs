@@ -97,6 +97,8 @@ pub fn entropy_lesson() -> Value {
         "exercises": no_exercises(),
         "tools": [],
         "tools_useful_for_subject": ["formula"],
+        "reused_custom_tools": [],
+        "new_custom_tools": [],
     })
 }
 

@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            custom_tools.id AS \"id: CustomToolId\",\n            custom_tools.user_id AS \"user_id: UserId\",\n            custom_tools.purpose,\n            inputs AS \"inputs: Json<Vec<ToolInput>>\",\n            code,\n            crash_message\n        FROM custom_tools\n        JOIN language_model_purposes\n            ON language_model_purposes.user_id = custom_tools.user_id\n            AND language_model_purposes.purpose = 'tool_building'\n        WHERE\n            state IN ('requested', 'crashed')\n            AND attempt_count < $1\n            AND coalesce(paused_until < now(), true)\n        ORDER BY attempt_count, created_at DESC\n        LIMIT 1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: CustomToolId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "user_id: UserId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "purpose",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "purpose"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "inputs: Json<Vec<ToolInput>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "inputs"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "crash_message",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "crash_message"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "b50870bc44fc42e312d74445d4a965c2252b38727b3edeb9f04c52321b5bfd89"
+}

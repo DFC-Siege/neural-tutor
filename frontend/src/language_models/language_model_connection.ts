@@ -33,13 +33,14 @@ export type LanguageModelConnectionSummary =
 
 export type IdentifiedConnection = LanguageModelConnectionSummary & { id: string }
 
-export type ModelPurpose = 'web_search' | 'lesson_review'
+export type ModelPurpose = 'web_search' | 'lesson_review' | 'tool_building'
 
 export type LanguageModels = {
   connections: IdentifiedConnection[]
   selected_id: string | null
   web_search_id: string | null
   lesson_review_id: string | null
+  tool_building_id: string | null
   claude_code: 'enabled' | 'disabled'
 }
 

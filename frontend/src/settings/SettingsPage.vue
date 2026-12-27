@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { logOut } from '../accounts/account'
 import AppearanceSettings from '../appearance/AppearanceSettings.vue'
+import ToolBuildingSettings from '../custom_tools/ToolBuildingSettings.vue'
 import LanguageModelSettings from '../language_models/LanguageModelSettings.vue'
 import WebSearchSettings from '../language_models/WebSearchSettings.vue'
 import LessonReviewSettings from '../lesson_review/LessonReviewSettings.vue'
@@ -28,6 +29,10 @@ const { state, runAction } = useServerAction()
       <section class="grid gap-4">
         <h2 class="section-title">Checking lessons</h2>
         <LessonReviewSettings />
+      </section>
+      <section class="grid gap-4">
+        <h2 class="section-title">New tools</h2>
+        <ToolBuildingSettings />
       </section>
       <section class="grid gap-4">
         <h2 class="section-title">Tutor instructions</h2>

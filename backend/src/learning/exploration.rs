@@ -11,13 +11,17 @@ use super::{
 };
 use crate::{
     accounts::user::UserId,
+    custom_tools::custom_tool::find_catalog,
     knowledge_graph::{
         category::find_category_paths,
         subject::{
             Subject, SubjectId, SubjectTitle, find_recent_subject_titles, find_subject_by_id,
         },
     },
-    language_models::language_model::LanguageModel,
+    language_models::{
+        language_model::LanguageModel,
+        model_purpose::{ModelPurpose, find_connection_id_for},
+    },
     practice::practice_card::describe_cards_of_subject,
     server::{
         application_error::{ApplicationError, ApplicationResult},
@@ -218,6 +222,8 @@ async fn prepare_lesson(
         known_category_paths: &known_category_paths,
         known_cards: &known_cards,
         passages: &passages,
+        custom_tools: &find_catalog(database, user_id).await?,
+        tool_builder: find_connection_id_for(database, user_id, ModelPurpose::ToolBuilding).await?,
     });
     let lesson = language_model.request_answer(prompt).await?;
     Ok(PreparedLesson { lesson, passages })

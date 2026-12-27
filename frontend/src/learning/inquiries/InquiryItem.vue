@@ -67,6 +67,7 @@ const explanation = computed(() => renderMarkdown(props.inquiry.explanation))
       <AnnotatedText :subject-id="subjectId" :inquiry-id="inquiry.id" :html="explanation" />
       <CorrectionDetails :inquiry-id="inquiry.id" />
       <LessonToolList :tools="inquiry.tools" />
+      <slot name="tools"></slot>
       <LessonExerciseList :exercises="inquiry.exercises" />
       <CitationList :citations="inquiry.citations" />
       <small class="text-muted">

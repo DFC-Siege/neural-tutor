@@ -31,6 +31,7 @@ struct LanguageModels {
     selected_id: Option<ConnectionId>,
     web_search_id: Option<ConnectionId>,
     lesson_review_id: Option<ConnectionId>,
+    tool_building_id: Option<ConnectionId>,
     claude_code: ClaudeCodeAccess,
 }
 
@@ -91,6 +92,12 @@ async fn show_connections(
             &state.database,
             user_id,
             ModelPurpose::LessonReview,
+        )
+        .await?,
+        tool_building_id: find_connection_id_for(
+            &state.database,
+            user_id,
+            ModelPurpose::ToolBuilding,
         )
         .await?,
         claude_code: state.configuration.claude_code,

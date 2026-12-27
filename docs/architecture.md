@@ -10,6 +10,7 @@ A Rust backend with PostgreSQL, and a Vue frontend that shows the graph.
 | `administration` | Administrators and managing users |
 | `annotations` | Favorite subjects, highlighted text, and notes on a subject or a piece of its text |
 | `assessment` | Quizzes, mastery and when to review |
+| `custom_tools` | Interactive tools that a language model programs, and the background task that makes them |
 | `exercises` | The kinds of questions, and checking their answers |
 | `knowledge_graph` | Subjects, their connections and nested categories |
 | `language_models` | The connections each user added, and the providers |
@@ -29,7 +30,7 @@ Dependencies point one way:
 ```
 router, mcp → administration, overview → assessment, media, annotations,
 search, lesson_review → learning
-→ exercises, sources, practice → knowledge_graph, language_models → accounts → server
+→ exercises, sources, practice, custom_tools → knowledge_graph, language_models → accounts → server
 ```
 
 `speech` only depends on `accounts` and `server`.
@@ -51,6 +52,8 @@ The frontend uses Tailwind. Change the defaults in `frontend/src/application/the
 7. The lesson is saved in one transaction. Related subjects appear in the graph as discovered.
 
 The tools (graphs, matrices, formulas, chemical equations) calculate in the browser, in `frontend/src/tools`. The language model only chooses the inputs, and which tools are useful for the subject. The others stay hidden.
+
+When the learner chose a model for it, a lesson can also ask for a tool that does not exist yet. A background task lets that model program it, and only sees what the tool is for, not the values of the lesson. The code runs in a sandboxed frame without access to the page, the account or web requests. A tool that stops with an error is repaired once, and after that only stops in the lesson where it fails. Later lessons of the same learner can use the tool again.
 
 After a new lesson, a model that searches the web looks for videos on YouTube. The application reads the title, description and length of each one from YouTube, which also shows whether it still exists. The model then keeps at most two that explain this very lesson, and often none.
 

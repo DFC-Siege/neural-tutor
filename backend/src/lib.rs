@@ -2,6 +2,7 @@ pub mod accounts;
 pub mod administration;
 pub mod annotations;
 pub mod assessment;
+pub mod custom_tools;
 pub mod exercises;
 pub mod knowledge_graph;
 pub mod language_models;

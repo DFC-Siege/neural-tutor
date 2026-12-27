@@ -2,6 +2,7 @@ mod accounts;
 mod administration;
 mod annotations;
 mod assessment;
+mod custom_tools;
 mod language_models;
 mod learning;
 mod learning_plans;

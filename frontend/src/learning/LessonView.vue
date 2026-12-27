@@ -2,6 +2,8 @@
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { findLinkedPassage } from '../annotations/lesson_text/linked_passage'
+import CustomToolCard from '../custom_tools/CustomToolCard.vue'
+import { useSubjectTools } from '../custom_tools/subject_tools'
 import { loadMedia, type MediaItem } from '../media/media'
 import MediaGallery from '../media/MediaGallery.vue'
 import { searchVideosForNewLesson, videoSearches } from '../media/video_search'
@@ -28,6 +30,8 @@ const route = useRoute()
 const router = useRouter()
 const { state, runAction, cancelAction } = useServerAction()
 const { state: mediaState, runAction: runMediaAction } = useServerAction()
+const { state: toolState, runAction: runToolAction } = useServerAction()
+const { customTools, reloadCustomTools } = useSubjectTools(props.subjectId)
 const media = ref<MediaItem[]>([])
 const questionForm = useTemplateRef('questionForm')
 const lessonParts = computed(() => listLessonParts(props.inquiries))
@@ -53,6 +57,11 @@ onMounted(async () => {
 })
 
 watch(() => route.hash, openLinkedPassage)
+watch(
+  () => props.inquiries,
+  () => runToolAction(reloadCustomTools),
+  { immediate: true },
+)
 watch(finishedVideoSearches, () => runMediaAction(reloadMedia))
 
 useKeyboardShortcuts({
@@ -165,6 +174,7 @@ async function scrollTo(elementId: string, block: ScrollLogicalPosition) {
         :state="mediaState"
         running-message=""
       />
+      <ActionFeedback v-if="toolState.status === 'failed'" :state="toolState" running-message="" />
       <slot name="introduction"></slot>
       <InquiryItem
         v-for="{ inquiry, earlierInquiry } in lessonParts"
@@ -177,6 +187,14 @@ async function scrollTo(elementId: string, block: ScrollLogicalPosition) {
         @select="toggleInquiry(inquiry.id)"
         @show-earlier="showInquiry"
       >
+        <template #tools>
+          <CustomToolCard
+            v-for="toolUse in customTools.filter(({ inquiry_id }) => inquiry_id === inquiry.id)"
+            :key="toolUse.id"
+            :tool-use="toolUse"
+            :reload-tools="reloadCustomTools"
+          />
+        </template>
         <MediaGallery
           :inquiry-id="inquiry.id"
           :media="media.filter(({ inquiry_id }) => inquiry_id === inquiry.id)"

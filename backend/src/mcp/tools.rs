@@ -123,14 +123,16 @@ impl LearningTools {
     #[tool(
         description = "Save an explanation you gave the learner into their knowledge graph. Set \
         parent_inquiry_id when the question continues an earlier one. Citations refer to positions \
-        in passage_ids, starting at 1, and their quotes must be copied word for word."
+        in passage_ids, starting at 1, and their quotes must be copied word for word. Leave reused_custom_tools \
+        and new_custom_tools empty."
     )]
     async fn save_lesson(
         &self,
         Extension(request): Extension<Parts>,
-        Parameters(parameters): Parameters<LessonParameters>,
+        Parameters(mut parameters): Parameters<LessonParameters>,
     ) -> Result<String, ErrorData> {
         let user_id = find_user_id(&request)?;
+        parameters.lesson.new_custom_tools.clear();
         describe_result(self.store_lesson(user_id, &parameters).await)
     }
 }
