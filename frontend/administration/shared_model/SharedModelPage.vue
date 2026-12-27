@@ -2,9 +2,9 @@
 import { onMounted, ref } from 'vue'
 import {
   providerNames,
-  type LanguageModelConnection,
   type LanguageModelConnectionSummary,
   type LanguageModelProvider,
+  type NamedConnection,
 } from '../../src/language_models/language_model_connection'
 import LanguageModelForm from '../../src/language_models/LanguageModelForm.vue'
 import { translate } from '../../src/localization/translate'
@@ -36,8 +36,8 @@ function openForm() {
   isEditing.value = true
 }
 
-async function save(connection: LanguageModelConnection) {
-  await saveSharedModel({ connection, monthly_request_limit: monthlyRequestLimit.value })
+async function save(model: NamedConnection) {
+  await saveSharedModel({ ...model, monthly_request_limit: monthlyRequestLimit.value })
   await reloadModel()
 }
 
@@ -67,6 +67,7 @@ function confirmDeletion() {
     <LanguageModelForm
       v-if="isEditing"
       :saved-connection="sharedModel?.connection ?? null"
+      :saved-name="sharedModel?.name ?? null"
       :available-providers="availableProviders"
       :key-notice="
         translate(
@@ -100,9 +101,10 @@ function confirmDeletion() {
       class="flex flex-wrap items-center gap-3 rounded-control border border-border bg-surface px-control-x py-control-y"
     >
       <div class="grid flex-1">
-        {{ sharedModel.connection.model_name }}
+        {{ sharedModel.name ?? sharedModel.connection.model_name }}
         <small class="text-muted">
           {{ translate(providerNames[sharedModel.connection.provider]) }} ·
+          {{ sharedModel.connection.model_name }} ·
           {{
             translate('{count} requests per user each month', {
               count: sharedModel.monthly_request_limit,

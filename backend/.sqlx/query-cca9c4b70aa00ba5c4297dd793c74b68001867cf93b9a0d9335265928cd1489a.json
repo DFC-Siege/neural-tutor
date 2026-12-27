@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT\n            connections.id AS \"id: ConnectionId\",\n            connections.encrypted_connection AS \"choice: Private<ModelChoice>\"\n        FROM language_model_connections AS connections\n        LEFT JOIN language_model_selections AS selections\n            ON selections.connection_id = connections.id\n        WHERE connections.user_id = $1\n        ORDER BY selections.connection_id IS NULL, connections.created_at\n        LIMIT 1\n        ",
+  "query": "\n        SELECT\n            id AS \"id: ConnectionId\",\n            encrypted_connection AS \"model: Private<NamedModel>\"\n        FROM language_model_connections\n        WHERE user_id = $1\n        ORDER BY created_at\n        ",
   "describe": {
     "columns": [
       {
@@ -16,7 +16,7 @@
       },
       {
         "ordinal": 1,
-        "name": "choice: Private<ModelChoice>",
+        "name": "model: Private<NamedModel>",
         "type_info": "Bytea",
         "origin": {
           "Table": {
@@ -36,5 +36,5 @@
       false
     ]
   },
-  "hash": "a1574c151794c451ce2adf78892cf6e0254ae80d9968fae6f8f0b38f61ecb7ed"
+  "hash": "cca9c4b70aa00ba5c4297dd793c74b68001867cf93b9a0d9335265928cd1489a"
 }

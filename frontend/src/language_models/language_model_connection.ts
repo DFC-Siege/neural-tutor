@@ -32,11 +32,15 @@ export type LanguageModelConnectionSummary =
       api_key_status: ApiKeyStatus
     }
 
-export type OwnConnection = LanguageModelConnectionSummary & { id: string }
+export type ConnectionName = { name: string | null }
+
+export type NamedConnection = ConnectionName & { connection: LanguageModelConnection }
+
+export type OwnConnection = LanguageModelConnectionSummary & ConnectionName & { id: string }
 
 export type IdentifiedConnection = OwnConnection | { provider: 'shared'; id: string }
 
-export type SharedModel = {
+export type SharedModel = ConnectionName & {
   model_name: string
   monthly_request_limit: number
   used_request_count: number
@@ -69,24 +73,32 @@ export async function reloadLanguageModels() {
 
 export function describeModel(connection: IdentifiedConnection): string {
   if (connection.provider !== 'shared') {
-    return connection.model_name
+    return connection.name ?? connection.model_name
   }
-  return languageModels.value?.shared_model?.model_name ?? translate('Provided by this server')
+  const sharedModel = languageModels.value?.shared_model
+  return sharedModel?.name ?? sharedModel?.model_name ?? translate('Provided by this server')
 }
 
-export function describeProvider({ provider }: IdentifiedConnection): string {
-  return translate(provider === 'shared' ? 'Provided by this server' : providerNames[provider])
+export function describeProvider(connection: IdentifiedConnection): string {
+  if (connection.provider !== 'shared') {
+    return `${translate(providerNames[connection.provider])} · ${connection.model_name}`
+  }
+  const modelName = languageModels.value?.shared_model?.model_name
+  return [translate('Provided by this server'), modelName].filter(Boolean).join(' · ')
 }
 
-export async function addLanguageModel(
-  connection: LanguageModelConnection | { provider: 'shared' },
-) {
-  await sendRequest<void>('POST', '/language-models', connection)
+export async function addLanguageModel({ name, connection }: NamedConnection) {
+  await sendRequest<void>('POST', '/language-models', { name, ...connection })
   await reloadLanguageModels()
 }
 
-export async function changeLanguageModel(id: string, connection: LanguageModelConnection) {
-  await sendRequest<void>('PUT', `/language-models/${id}`, connection)
+export async function addSharedModel() {
+  await sendRequest<void>('POST', '/language-models', { provider: 'shared' })
+  await reloadLanguageModels()
+}
+
+export async function changeLanguageModel(id: string, { name, connection }: NamedConnection) {
+  await sendRequest<void>('PUT', `/language-models/${id}`, { name, ...connection })
   await reloadLanguageModels()
 }
 

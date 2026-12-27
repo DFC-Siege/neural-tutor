@@ -1,5 +1,6 @@
 import type { Credentials, RegistrationPolicy } from '../src/accounts/account'
 import type {
+  ConnectionName,
   LanguageModelConnection,
   LanguageModelConnectionSummary,
 } from '../src/language_models/language_model_connection'
@@ -16,7 +17,7 @@ export type ManagedUser = {
   shared_request_count: number
 }
 
-export type SharedModelSettings<Connection> = {
+export type SharedModelSettings<Connection> = ConnectionName & {
   connection: Connection
   monthly_request_limit: number
 }

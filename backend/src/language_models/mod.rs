@@ -1,5 +1,6 @@
 pub mod connection;
 pub mod connection_request;
+pub mod display_name;
 pub mod language_model;
 pub mod model_choice;
 pub mod model_purpose;

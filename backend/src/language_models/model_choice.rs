@@ -3,8 +3,23 @@ use serde::{Deserialize, Serialize};
 use super::{
     connection::{LanguageModelConnection, LanguageModelConnectionSummary},
     connection_request::LanguageModelConnectionRequest,
+    display_name::{DisplayName, parse_display_name},
 };
 use crate::{privacy::private::Private, server::application_error::ApplicationResult};
+
+#[derive(Serialize, Deserialize)]
+pub struct NamedModel {
+    pub name: Option<DisplayName>,
+    #[serde(flatten)]
+    pub choice: ModelChoice,
+}
+
+#[derive(Deserialize)]
+pub struct NamedModelRequest {
+    name: Option<String>,
+    #[serde(flatten)]
+    choice: ModelChoiceRequest,
+}
 
 #[derive(Serialize, Deserialize)]
 #[serde(untagged)]
@@ -33,8 +48,19 @@ pub enum ModelChoiceSummary {
     Shared(SharedProvider),
 }
 
+impl NamedModelRequest {
+    pub fn apply_to(self, previous_model: Option<NamedModel>) -> ApplicationResult<NamedModel> {
+        Ok(NamedModel {
+            name: parse_display_name(self.name)?,
+            choice: self
+                .choice
+                .apply_to(previous_model.map(|model| model.choice))?,
+        })
+    }
+}
+
 impl ModelChoiceRequest {
-    pub fn apply_to(self, previous_choice: Option<ModelChoice>) -> ApplicationResult<ModelChoice> {
+    fn apply_to(self, previous_choice: Option<ModelChoice>) -> ApplicationResult<ModelChoice> {
         match self {
             Self::Own(request) => {
                 let previous_connection = match previous_choice {
@@ -48,7 +74,7 @@ impl ModelChoiceRequest {
     }
 }
 
-impl From<Private<Self>> for ModelChoice {
+impl From<Private<Self>> for NamedModel {
     fn from(private: Private<Self>) -> Self {
         private.0
     }

@@ -18,6 +18,7 @@ struct SharedServer {
 
 fn shared_model(base_url: &str, limit: i32, api_key: Value) -> Value {
     json!({
+        "name": "Patient teacher",
         "connection": {
             "provider": "open_ai_compatible",
             "base_url": base_url,
@@ -80,6 +81,7 @@ async fn the_shared_key_is_never_shown(database: PgPool) {
     let language_model = FakeLanguageModel::answering("not json".to_owned()).await;
     let mut server = share_model(&database, &language_model.base_url, 100).await;
     let expected_model = json!({
+        "name": "Patient teacher",
         "connection": {
             "provider": "open_ai_compatible",
             "base_url": language_model.base_url,
@@ -96,6 +98,7 @@ async fn the_shared_key_is_never_shown(database: PgPool) {
     assert_eq!(
         models["shared_model"],
         json!({
+            "name": "Patient teacher",
             "model_name": "shared model",
             "monthly_request_limit": 100,
             "used_request_count": 0,

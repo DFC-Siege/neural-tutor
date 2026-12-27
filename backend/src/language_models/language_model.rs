@@ -39,7 +39,7 @@ impl LanguageModel {
         let saved_connection = find_selected_connection(&state.database, user_id)
             .await?
             .ok_or(ApplicationError::LanguageModelNotConnected)?;
-        Self::chosen(state, user_id, saved_connection.choice).await
+        Self::chosen(state, user_id, saved_connection.model.choice).await
     }
 
     pub async fn for_purpose(
@@ -52,7 +52,7 @@ impl LanguageModel {
             return Ok(None);
         };
         match find_connection(database, user_id, connection_id).await? {
-            Some(saved_connection) => Self::chosen(state, user_id, saved_connection.choice)
+            Some(saved_connection) => Self::chosen(state, user_id, saved_connection.model.choice)
                 .await
                 .map(Some),
             None => Ok(None),

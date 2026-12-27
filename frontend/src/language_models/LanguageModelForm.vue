@@ -8,6 +8,7 @@ import {
   type LanguageModelConnection,
   type LanguageModelConnectionSummary,
   type LanguageModelProvider,
+  type NamedConnection,
   type OptionalApiKeyChange,
   type RequiredApiKeyChange,
 } from './language_model_connection'
@@ -23,13 +24,15 @@ const suggestions: Record<LanguageModelProvider, ConnectionSuggestion> = {
 
 const props = defineProps<{
   savedConnection: LanguageModelConnectionSummary | null
+  savedName: string | null
   availableProviders: LanguageModelProvider[]
   keyNotice: string
-  save: (connection: LanguageModelConnection) => Promise<void>
+  save: (model: NamedConnection) => Promise<void>
 }>()
 const emit = defineEmits<{ close: [] }>()
 
 const { state, runAction } = useServerAction()
+const displayName = ref(props.savedName ?? '')
 const provider = ref<LanguageModelProvider>('anthropic')
 const baseUrl = ref(suggestions.anthropic.baseUrl)
 const modelName = ref(suggestions.anthropic.modelName)
@@ -114,7 +117,7 @@ function buildConnection(): LanguageModelConnection {
 
 function submit() {
   return runAction(async () => {
-    await props.save(buildConnection())
+    await props.save({ name: displayName.value, connection: buildConnection() })
     emit('close')
   })
 }
@@ -122,6 +125,18 @@ function submit() {
 
 <template>
   <form class="grid max-w-form gap-4" @submit.prevent="submit">
+    <label class="field-label">
+      {{ translate('Name') }}
+      <input
+        v-model="displayName"
+        class="text-field"
+        maxlength="60"
+        :placeholder="translate('For example: Patient teacher')"
+      />
+      <small class="text-muted">
+        {{ translate('This name is shown instead of the technical name of the model.') }}
+      </small>
+    </label>
     <label class="field-label">
       {{ translate('Provider') }}
       <select v-model="provider" class="text-field" @change="prepareSelectedProvider">

@@ -11,7 +11,7 @@ defineEmits<{ use: [] }>()
     <p v-if="!isUsed" class="text-base text-content">
       {{
         translate('This server provides {name}, so you need no key of your own.', {
-          name: sharedModel.model_name,
+          name: sharedModel.name ?? sharedModel.model_name,
         })
       }}
     </p>

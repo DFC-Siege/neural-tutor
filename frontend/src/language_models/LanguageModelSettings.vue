@@ -5,6 +5,7 @@ import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import {
   addLanguageModel,
+  addSharedModel,
   changeLanguageModel,
   deleteLanguageModel,
   describeModel,
@@ -14,8 +15,8 @@ import {
   reloadLanguageModels,
   selectLanguageModel,
   type IdentifiedConnection,
-  type LanguageModelConnection,
   type LanguageModelProvider,
+  type NamedConnection,
   type OwnConnection,
 } from './language_model_connection'
 import LanguageModelForm from './LanguageModelForm.vue'
@@ -41,10 +42,10 @@ const usesSharedModel = computed(() =>
 
 onMounted(() => runAction(reloadLanguageModels))
 
-function save(connection: LanguageModelConnection) {
+function save(model: NamedConnection) {
   return editedConnection.value === null
-    ? addLanguageModel(connection)
-    : changeLanguageModel(editedConnection.value.id, connection)
+    ? addLanguageModel(model)
+    : changeLanguageModel(editedConnection.value.id, model)
 }
 
 function confirmDeletion(connection: IdentifiedConnection) {
@@ -94,7 +95,7 @@ function confirmDeletion(connection: IdentifiedConnection) {
       :shared-model="languageModels.shared_model"
       :is-used="usesSharedModel === true"
       :is-disabled="state.status === 'running'"
-      @use="runAction(() => addLanguageModel({ provider: 'shared' }))"
+      @use="runAction(addSharedModel)"
     />
     <p v-else-if="usesSharedModel" class="text-error">
       {{ translate('This server no longer provides you a language model.') }}
@@ -112,6 +113,7 @@ function confirmDeletion(connection: IdentifiedConnection) {
       v-else
       :key="editedConnection?.id ?? 'new'"
       :saved-connection="editedConnection"
+      :saved-name="editedConnection?.name ?? null"
       :available-providers="availableProviders"
       :key-notice="translate('Your key is stored encrypted and is never shown again.')"
       :save="save"

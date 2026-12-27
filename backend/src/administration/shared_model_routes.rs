@@ -14,6 +14,7 @@ use crate::{
     accounts::user::UserId,
     language_models::{
         connection::LanguageModelConnectionSummary,
+        display_name::DisplayName,
         model_purpose::resume_paused_work,
         shared_model::{
             SharedModel, SharedModelRequest, connection_check::check_connection,
@@ -28,6 +29,7 @@ use crate::{
 
 #[derive(Serialize)]
 struct SharedModelSummary {
+    name: Option<DisplayName>,
     connection: LanguageModelConnectionSummary,
     monthly_request_limit: i32,
 }
@@ -35,6 +37,7 @@ struct SharedModelSummary {
 impl From<SharedModel> for SharedModelSummary {
     fn from(model: SharedModel) -> Self {
         Self {
+            name: model.name,
             connection: model.connection.into(),
             monthly_request_limit: model.monthly_request_limit,
         }

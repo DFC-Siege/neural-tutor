@@ -26,6 +26,7 @@ async fn api_key_is_never_returned_or_stored_as_plaintext(database: PgPool) {
         response.body["connections"][0],
         json!({
             "id": id,
+            "name": null,
             "provider": "open_ai_compatible",
             "base_url": "http://localhost:1/v1",
             "model_name": "test model",
@@ -99,6 +100,39 @@ async fn changing_the_model_can_keep_the_api_key(database: PgPool) {
         let connection = &response.body["connections"][0];
         assert_eq!(connection["api_key_status"], expected_status);
         assert_eq!(connection["model_name"], "other model");
+    }
+}
+
+#[sqlx::test]
+async fn a_model_can_have_a_name(database: PgPool) {
+    let mut client = TestClient::registered(database, "learner@example.com").await;
+    let id = client.connect_language_model("http://localhost:1/v1").await;
+    let path = format!("/api/language-models/{id}");
+    let long_name = "n".repeat(61);
+    for (name, expected_status, expected_name) in [
+        (
+            " Patient teacher ",
+            StatusCode::NO_CONTENT,
+            json!("Patient teacher"),
+        ),
+        (
+            &long_name,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            json!("Patient teacher"),
+        ),
+        (" ", StatusCode::NO_CONTENT, json!(null)),
+    ] {
+        let model = json!({
+            "name": name,
+            "provider": "open_ai_compatible",
+            "base_url": "http://localhost:1/v1",
+            "api_key": { "action": "keep" },
+            "model_name": "test model",
+        });
+        let response = client.send(Method::PUT, &path, model).await;
+        assert_eq!(response.status, expected_status);
+        let models = client.get("/api/language-models").await.body;
+        assert_eq!(models["connections"][0]["name"], expected_name);
     }
 }
 

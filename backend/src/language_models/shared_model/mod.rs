@@ -6,19 +6,23 @@ use serde::Deserialize;
 use sqlx::{PgPool, types::Json};
 
 use super::{
-    connection::LanguageModelConnection, connection_request::LanguageModelConnectionRequest,
+    connection::LanguageModelConnection,
+    connection_request::LanguageModelConnectionRequest,
+    display_name::{DisplayName, parse_display_name},
 };
 use crate::server::application_error::{ApplicationError, ApplicationResult};
 
 const MAXIMUM_MONTHLY_REQUESTS: i32 = 1_000_000;
 
 pub struct SharedModel {
+    pub name: Option<DisplayName>,
     pub connection: LanguageModelConnection,
     pub monthly_request_limit: i32,
 }
 
 #[derive(Deserialize)]
 pub struct SharedModelRequest {
+    name: Option<String>,
     connection: LanguageModelConnectionRequest,
     monthly_request_limit: i32,
 }
@@ -43,6 +47,7 @@ impl SharedModelRequest {
             ));
         }
         Ok(SharedModel {
+            name: parse_display_name(self.name)?,
             connection,
             monthly_request_limit: self.monthly_request_limit,
         })
@@ -59,7 +64,10 @@ pub async fn find_shared_model(database: &PgPool) -> anyhow::Result<Option<Share
     sqlx::query_as!(
         SharedModel,
         r#"
-        SELECT connection AS "connection: Json<LanguageModelConnection>", monthly_request_limit
+        SELECT
+            name AS "name: DisplayName",
+            connection AS "connection: Json<LanguageModelConnection>",
+            monthly_request_limit
         FROM shared_language_model
         "#
     )
@@ -71,15 +79,17 @@ pub async fn find_shared_model(database: &PgPool) -> anyhow::Result<Option<Share
 pub async fn save_shared_model(database: &PgPool, model: &SharedModel) -> sqlx::Result<()> {
     sqlx::query!(
         r#"
-        INSERT INTO shared_language_model (connection, monthly_request_limit)
-        VALUES ($1, $2)
+        INSERT INTO shared_language_model (connection, monthly_request_limit, name)
+        VALUES ($1, $2, $3)
         ON CONFLICT (is_only_row) DO UPDATE
         SET
             connection = excluded.connection,
-            monthly_request_limit = excluded.monthly_request_limit
+            monthly_request_limit = excluded.monthly_request_limit,
+            name = excluded.name
         "#,
         Json(&model.connection) as _,
         model.monthly_request_limit,
+        model.name.as_ref() as _,
     )
     .execute(database)
     .await?;
