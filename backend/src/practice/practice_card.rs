@@ -17,6 +17,7 @@ pub struct PracticeCardId(pub Uuid);
 #[serde(deny_unknown_fields)]
 pub struct NewPracticeCard {
     pub language_code: String,
+    pub category: String,
     pub front: String,
     pub back: String,
     pub pronunciation: String,
@@ -29,6 +30,7 @@ pub struct PracticeCard {
     pub id: PracticeCardId,
     pub subject_id: SubjectId,
     pub language_code: Option<String>,
+    pub category: String,
     pub front: String,
     pub back: String,
     pub pronunciation: String,
@@ -59,16 +61,17 @@ pub async fn insert_cards(
         sqlx::query!(
             r#"
             INSERT INTO practice_cards (
-                id, user_id, subject_id, language_code,
+                id, user_id, subject_id, language_code, category,
                 front, back, pronunciation, example, example_translation
             )
-            VALUES ($1, $2, $3, NULLIF($4, ''), $5, $6, $7, $8, $9)
+            VALUES ($1, $2, $3, NULLIF($4, ''), $5, $6, $7, $8, $9, $10)
             ON CONFLICT DO NOTHING
             "#,
             Uuid::now_v7(),
             user_id.0,
             subject_id.0,
             card.language_code.trim(),
+            card.category.trim(),
             card.front.trim(),
             card.back.trim(),
             card.pronunciation.trim(),
@@ -89,6 +92,7 @@ pub async fn find_cards(database: &PgPool, user_id: UserId) -> sqlx::Result<Vec<
             id AS "id: PracticeCardId",
             subject_id AS "subject_id: SubjectId",
             language_code,
+            category,
             front,
             back,
             pronunciation,
@@ -106,18 +110,27 @@ pub async fn find_cards(database: &PgPool, user_id: UserId) -> sqlx::Result<Vec<
     .await
 }
 
-pub async fn find_card_fronts(
+pub async fn describe_cards_of_subject(
     database: &PgPool,
     user_id: UserId,
     subject_id: SubjectId,
 ) -> sqlx::Result<Vec<String>> {
-    sqlx::query_scalar!(
-        "SELECT front FROM practice_cards WHERE user_id = $1 AND subject_id = $2 ORDER BY created_at",
+    let cards = sqlx::query!(
+        r#"
+        SELECT category, front
+        FROM practice_cards
+        WHERE user_id = $1 AND subject_id = $2
+        ORDER BY created_at
+        "#,
         user_id.0,
         subject_id.0,
     )
     .fetch_all(database)
-    .await
+    .await?;
+    Ok(cards
+        .into_iter()
+        .map(|card| format!("{} ({})", card.front, card.category))
+        .collect())
 }
 
 pub async fn find_card_level(

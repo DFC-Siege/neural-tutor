@@ -6,6 +6,7 @@ export type PracticeCard = {
   id: string
   subject_id: string
   language_code: string | null
+  category: string
   front: string
   back: string
   pronunciation: string
@@ -19,9 +20,18 @@ export type Recall = 'remembered' | 'forgotten'
 
 export const practiceCards = ref<PracticeCard[]>([])
 
-export const dueCards = computed(() =>
-  practiceCards.value.filter(({ next_review_at }) => new Date(next_review_at) <= new Date()),
-)
+export const dueCards = computed(() => practiceCards.value.filter(isDue))
+
+export function isDue({ next_review_at }: PracticeCard): boolean {
+  return new Date(next_review_at) <= new Date()
+}
+
+export function groupCards(cards: PracticeCard[]): Map<string, PracticeCard[]> {
+  const categories = [...new Set(cards.map(({ category }) => category))]
+  return new Map(
+    categories.map((name) => [name, cards.filter(({ category }) => category === name)]),
+  )
+}
 
 export function findTaughtLanguages(subjectId: string): string[] {
   const languageCodes = practiceCards.value

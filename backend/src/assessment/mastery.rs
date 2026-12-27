@@ -4,9 +4,9 @@ use serde::Serialize;
 use sqlx::{PgConnection, PgPool};
 use time::OffsetDateTime;
 
-use super::quiz::{Grade, Verdict};
 use crate::{
     accounts::user::UserId,
+    exercises::grading::{Grade, Verdict},
     knowledge_graph::{mastery_level::MasteryLevel, subject::SubjectId},
 };
 

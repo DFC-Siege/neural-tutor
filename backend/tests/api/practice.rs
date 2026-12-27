@@ -12,6 +12,7 @@ async fn practice_cards_of_a_lesson_can_be_reviewed(database: PgPool) {
     let mut lesson = entropy_lesson();
     lesson["practice_cards"] = json!([{
         "language_code": "es-ES",
+        "category": "Words",
         "front": "la casa",
         "back": "the house",
         "pronunciation": "la KA-sa",

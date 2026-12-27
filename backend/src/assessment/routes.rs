@@ -6,15 +6,14 @@ use axum::{
 use serde::{Deserialize, Serialize};
 
 use super::{
-    answer_checking::QuizAnswer,
     grading::{QuizResult, grade_quiz},
-    question::QuestionForLearner,
     quiz::QuizId,
     quiz_creation::find_or_create_quiz,
     reference_tests::{ReferenceTest, find_reference_tests},
 };
 use crate::{
     accounts::{authenticated_user::AuthenticatedUser, user::UserId},
+    exercises::{answer_checking::ExerciseAnswer, exercise::ExerciseForLearner},
     knowledge_graph::subject::SubjectId,
     learning::plan::chapter::ChapterId,
     server::{application_error::ApplicationResult, application_state::ApplicationState},
@@ -23,13 +22,13 @@ use crate::{
 #[derive(Serialize)]
 struct QuizForLearner {
     id: QuizId,
-    questions: Vec<QuestionForLearner>,
+    questions: Vec<ExerciseForLearner>,
     reference_tests: Vec<ReferenceTest>,
 }
 
 #[derive(Deserialize)]
 struct AnswersRequest {
-    answers: Vec<QuizAnswer>,
+    answers: Vec<ExerciseAnswer>,
 }
 
 pub fn assessment_routes() -> Router<ApplicationState> {
@@ -70,7 +69,7 @@ async fn prepare_quiz(
     let questions = quiz.questions.0.into_iter();
     Ok(Json(QuizForLearner {
         id: quiz.id,
-        questions: questions.map(QuestionForLearner::from).collect(),
+        questions: questions.map(ExerciseForLearner::from).collect(),
         reference_tests: find_reference_tests(&state.database, user_id, subject_id).await?,
     }))
 }

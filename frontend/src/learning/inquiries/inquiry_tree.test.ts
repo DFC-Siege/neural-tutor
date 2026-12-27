@@ -11,7 +11,8 @@ function createInquiry(id: string, parentInquiryId: string | null): Inquiry {
     explanation: 'Because.',
     depth: 'goes_deeper',
     citations: [],
-    tools: [],
+    exercises: [],
+  tools: [],
   }
 }
 

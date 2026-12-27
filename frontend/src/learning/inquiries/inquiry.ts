@@ -1,3 +1,4 @@
+import type { LessonExercise } from '../../exercises/lesson_exercise'
 import type { Citation } from '../../sources/source'
 import type { LessonTool } from '../../tools/lesson_tool'
 
@@ -18,5 +19,6 @@ export type Inquiry = {
   explanation: string
   depth: InquiryDepth
   citations: Citation[]
+  exercises: LessonExercise[]
   tools: LessonTool[]
 }

@@ -1,4 +1,4 @@
-import type { QuizAnswer, QuizQuestion } from '../quiz'
+import type { Exercise, ExerciseAnswer } from './exercise'
 
 export type AnswerDraft =
   | { kind: 'multiple_choice'; selectedOption: number | undefined }
@@ -8,23 +8,34 @@ export type AnswerDraft =
   | { kind: 'matching'; matches: (string | undefined)[] }
   | { kind: 'open'; answer: string }
 
-export function createAnswerDraft(question: QuizQuestion): AnswerDraft {
-  switch (question.kind) {
+export function createAnswerDraft(exercise: Exercise): AnswerDraft {
+  switch (exercise.kind) {
     case 'multiple_choice':
       return { kind: 'multiple_choice', selectedOption: undefined }
     case 'calculation':
       return { kind: 'calculation', value: '' }
     case 'ordering':
-      return { kind: 'ordering', items: question.items }
+      return { kind: 'ordering', items: exercise.items }
     case 'matching':
-      return { kind: 'matching', matches: question.items.map(() => undefined) }
+      return { kind: 'matching', matches: exercise.items.map(() => undefined) }
     case 'short_answer':
     case 'open':
-      return { kind: question.kind, answer: '' }
+      return { kind: exercise.kind, answer: '' }
   }
 }
 
-export function completeAnswer(draft: AnswerDraft): QuizAnswer | undefined {
+export function restoreAnswerDraft(answer: ExerciseAnswer): AnswerDraft {
+  switch (answer.kind) {
+    case 'multiple_choice':
+      return { kind: 'multiple_choice', selectedOption: answer.selected_option }
+    case 'calculation':
+      return { kind: 'calculation', value: String(answer.value) }
+    default:
+      return answer
+  }
+}
+
+export function completeAnswer(draft: AnswerDraft): ExerciseAnswer | undefined {
   switch (draft.kind) {
     case 'multiple_choice':
       return draft.selectedOption === undefined

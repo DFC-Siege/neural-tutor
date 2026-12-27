@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { completeAnswer, createAnswerDraft } from './answer_draft'
+import { completeAnswer, createAnswerDraft, restoreAnswerDraft } from './answer_draft'
+import type { ExerciseAnswer } from './exercise'
 
 test('an untouched question is unanswered, except for an ordering', () => {
   const matching = createAnswerDraft({ kind: 'matching', question: '', items: ['か'], matches: ['ka'] })
@@ -14,4 +15,17 @@ test('numbers may use a decimal comma or point', () => {
     value: 18.02,
   })
   expect(completeAnswer({ kind: 'calculation', value: 'many' })).toBeUndefined()
+})
+
+test('an earlier answer can be shown and given again', () => {
+  const answers = [
+    { kind: 'multiple_choice', selected_option: 2 },
+    { kind: 'calculation', value: 0.5 },
+    { kind: 'matching', matches: ['ka'] },
+    { kind: 'open', answer: 'Because' },
+  ] as const
+  for (const answer of answers) {
+    const copy = structuredClone(answer) as ExerciseAnswer
+    expect(completeAnswer(restoreAnswerDraft(copy))).toEqual(answer)
+  }
 })

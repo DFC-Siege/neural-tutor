@@ -6,8 +6,8 @@ use super::{
     lesson_tool::{LessonToolDraft, LessonToolKind},
 };
 use crate::{
-    knowledge_graph::connection::SubjectConnectionKind, learning::inquiry::InquiryDepth,
-    practice::practice_card::NewPracticeCard,
+    exercises::exercise_draft::ExerciseDrafts, knowledge_graph::connection::SubjectConnectionKind,
+    learning::inquiry::InquiryDepth, practice::practice_card::NewPracticeCard,
 };
 
 #[derive(Deserialize, JsonSchema)]
@@ -21,6 +21,7 @@ pub struct Lesson {
     pub category_path: Vec<String>,
     pub related_subjects: Vec<RelatedSubject>,
     pub practice_cards: Vec<NewPracticeCard>,
+    pub exercises: ExerciseDrafts,
     pub tools: Vec<LessonToolDraft>,
     pub tools_useful_for_subject: Vec<LessonToolKind>,
 }

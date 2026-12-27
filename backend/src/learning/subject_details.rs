@@ -4,6 +4,7 @@ use sqlx::PgPool;
 use super::{
     inquiry::{Inquiry, find_inquiries_of_subject},
     lessons::citation::{Citation, find_citations_of_subject},
+    lessons::lesson_exercise::{LessonExercise, find_exercises_of_subject},
     lessons::lesson_tool::{LessonTool, LessonToolKind, find_tools_of_subject},
     lessons::useful_tool::find_useful_tools,
     plan::learning_plan::{LearningPlan, find_learning_plan},
@@ -29,6 +30,7 @@ struct InquiryDetails {
     inquiry: Inquiry,
     citations: Vec<Citation>,
     tools: Vec<LessonTool>,
+    exercises: Vec<LessonExercise>,
 }
 
 pub async fn load_subject_details(
@@ -42,9 +44,11 @@ pub async fn load_subject_details(
     let inquiries = find_inquiries_of_subject(database, user_id, subject_id).await?;
     let mut citations = find_citations_of_subject(database, user_id, subject_id).await?;
     let mut tools = find_tools_of_subject(database, user_id, subject_id).await?;
+    let mut exercises = find_exercises_of_subject(database, user_id, subject_id).await?;
     let inquiries = inquiries
         .into_iter()
         .map(|inquiry| InquiryDetails {
+            exercises: exercises.remove(&inquiry.id).unwrap_or_default(),
             tools: tools.remove(&inquiry.id).unwrap_or_default(),
             citations: citations.remove(&inquiry.id).unwrap_or_default(),
             inquiry,

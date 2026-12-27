@@ -63,10 +63,12 @@ function whenVisible(action: () => void) {
 }
 
 async function openLinkedPassage() {
-  const linkedPassage = findLinkedPassage(route.hash)
-  if (props.inquiries.some(({ id }) => id === linkedPassage?.inquiryId) && linkedPassage) {
-    openInquiry(linkedPassage.inquiryId)
-    await scrollTo(linkedPassage.markId, 'center')
+  const inquiryIds = props.inquiries.map(({ id }) => id)
+  const linkedPassage = findLinkedPassage(route.hash, inquiryIds)
+  if (linkedPassage !== undefined && inquiryIds.includes(linkedPassage.inquiryId)) {
+    const { inquiryId, markId } = linkedPassage
+    openInquiry(inquiryId)
+    await scrollTo(markId, markId === inquiryId ? 'start' : 'center')
     await router.replace({ hash: '' })
   }
 }

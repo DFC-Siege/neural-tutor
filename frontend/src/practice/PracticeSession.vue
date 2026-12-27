@@ -5,16 +5,14 @@ import SpeakButton from '../speech/SpeakButton.vue'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import InlineMarkdown from '../user_interface/InlineMarkdown.vue'
 import { useKeyboardShortcuts } from '../user_interface/keyboard_shortcuts'
-import { dueCards, findSpokenFront, reviewCard, type Recall } from './practice_card'
+import { findSpokenFront, isDue, reviewCard, type PracticeCard, type Recall } from './practice_card'
 
-const props = defineProps<{ subjectId: string }>()
+const props = defineProps<{ cards: PracticeCard[] }>()
 
 const { state, runAction } = useServerAction()
 const isAnswerVisible = ref(false)
-const dueSubjectCards = computed(() =>
-  dueCards.value.filter(({ subject_id }) => subject_id === props.subjectId),
-)
-const currentCard = computed(() => dueSubjectCards.value[0])
+const dueCards = computed(() => props.cards.filter(isDue))
+const currentCard = computed(() => dueCards.value[0])
 
 watch(
   () => currentCard.value?.id,
@@ -41,7 +39,7 @@ function answer(recall: Recall) {
       v-if="currentCard"
       class="grid justify-items-center gap-4 rounded-control border border-border bg-surface p-8 text-center"
     >
-      <small class="text-muted">{{ dueSubjectCards.length }} to go</small>
+      <small class="text-muted">{{ dueCards.length }} to go</small>
       <div class="flex items-center gap-2">
         <span class="text-3xl font-bold wrap-anywhere" :lang="currentCard.language_code ?? undefined">
           <InlineMarkdown :text="currentCard.front" />

@@ -12,6 +12,7 @@ use super::{
 };
 use crate::{
     accounts::user::UserId,
+    exercises::exercise_draft::EXERCISE_INSTRUCTIONS,
     knowledge_graph::{
         category::find_category_paths,
         subject::{
@@ -19,7 +20,7 @@ use crate::{
         },
     },
     language_models::language_model::LanguageModel,
-    practice::practice_card::find_card_fronts,
+    practice::practice_card::describe_cards_of_subject,
     server::{
         application_error::{ApplicationError, ApplicationResult},
         application_state::ApplicationState,
@@ -189,8 +190,8 @@ async fn prepare_lesson(
     let known_subject_titles =
         find_recent_subject_titles(database, user_id, MAXIMUM_KNOWN_SUBJECTS_IN_PROMPT).await?;
     let known_category_paths = find_category_paths(database, user_id).await?;
-    let known_card_fronts = match subject {
-        Some(subject) => find_card_fronts(database, user_id, subject.id).await?,
+    let known_cards = match subject {
+        Some(subject) => describe_cards_of_subject(database, user_id, subject.id).await?,
         None => Vec::new(),
     };
     let topic = LookupTopic {
@@ -206,17 +207,18 @@ async fn prepare_lesson(
     };
     let passages = gather_passages(state, user_id, topic).await?;
 
+    let tutor_instructions = find_tutor_instructions(database, user_id)
+        .await?
+        .into_text();
     let prompt = build_lesson_prompt(LessonContext {
-        instructions: find_tutor_instructions(database, user_id)
-            .await?
-            .into_text(),
+        instructions: format!("{tutor_instructions}\n\n{EXERCISE_INSTRUCTIONS}"),
         subject_title,
         question,
         previous_inquiries,
         plan,
         known_subject_titles: &known_subject_titles,
         known_category_paths: &known_category_paths,
-        known_card_fronts: &known_card_fronts,
+        known_cards: &known_cards,
         passages: &passages,
     });
     let lesson = language_model.request_answer(prompt).await?;

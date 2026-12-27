@@ -12,7 +12,7 @@ pub struct LessonContext<'a> {
     pub plan: Option<PlanPosition<'a>>,
     pub known_subject_titles: &'a [String],
     pub known_category_paths: &'a [String],
-    pub known_card_fronts: &'a [String],
+    pub known_cards: &'a [String],
     pub passages: &'a [Passage],
 }
 
@@ -41,14 +41,14 @@ pub fn build_lesson_prompt(context: LessonContext) -> LanguageModelPrompt {
         .collect();
 
     let message = format!(
-        "Known subjects:\n{}\n\nKnown categories:\n{}\n\nCards the learner already has:\n{}\n\n\
+        "Known subjects:\n{}\n\nKnown categories:\n{}\n\nCards the learner already has, with their category:\n{}\n\n\
          Previous inquiries:\n{}\n\
          Source passages:\n{}\n\
          {}\
          Subject: {}\nQuestion: {}",
         context.known_subject_titles.join("\n"),
         context.known_category_paths.join("\n"),
-        context.known_card_fronts.join("\n"),
+        context.known_cards.join("\n"),
         previous_inquiries,
         passages,
         context

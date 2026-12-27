@@ -33,6 +33,7 @@
   --container-sidebar: 22rem;
   --container-preset: 13rem;
   --container-popup: 22rem;
+  --container-search: 18rem;
 }
 
 @media (prefers-color-scheme: dark) {

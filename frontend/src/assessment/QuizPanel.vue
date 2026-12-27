@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
+import { completeAnswer, createAnswerDraft, type AnswerDraft } from '../exercises/answer_draft'
+import ExerciseField from '../exercises/ExerciseField.vue'
+import GradeView from '../exercises/GradeView.vue'
 import { masteryDescriptions } from '../knowledge_graph/mastery'
 import { ReadableError } from '../server/request'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import InlineMarkdown from '../user_interface/InlineMarkdown.vue'
 import { mentionsJapanese } from '../user_interface/kana/kana'
-import { renderMarkdown } from '../user_interface/markdown'
-import { completeAnswer, createAnswerDraft, type AnswerDraft } from './questions/answer_draft'
-import QuestionField from './questions/QuestionField.vue'
-import { startQuiz, submitAnswers, type Quiz, type QuizResult, type Verdict } from './quiz'
+import { startQuiz, submitAnswers, type Quiz, type QuizResult } from './quiz'
 
 const props = defineProps<{ subjectId: string; chapterId?: string }>()
 const emit = defineEmits<{ completed: [difficultQuestions: string[]] }>()
@@ -20,12 +20,6 @@ type QuizProgress =
   | { status: 'not_started' }
   | { status: 'answering'; answeredQuiz: AnsweredQuiz }
   | { status: 'graded'; answeredQuiz: AnsweredQuiz; result: QuizResult }
-
-const verdictTexts: Record<Verdict, string> = {
-  correct: '✓ Correct',
-  partly_correct: '~ Partly correct',
-  incorrect: '✗ Not quite',
-}
 
 const { state, runAction, cancelAction } = useServerAction()
 const progress = ref<QuizProgress>({ status: 'not_started' })
@@ -84,23 +78,16 @@ function submit(answeredQuiz: AnsweredQuiz) {
         <legend class="mb-2 font-semibold">
           {{ index + 1 }}. <InlineMarkdown :text="question.question" />
         </legend>
-        <QuestionField
+        <ExerciseField
           v-if="progress.answeredQuiz.drafts[index]"
           v-model="progress.answeredQuiz.drafts[index]"
-          :question="question"
+          :exercise="question"
           :offers-kana="mentionsJapanese(JSON.stringify(progress.answeredQuiz.quiz.questions))"
         />
-        <div v-if="progress.status === 'graded' && progress.result.grades[index]" role="status">
-          <strong
-            :class="progress.result.grades[index].verdict === 'incorrect' ? 'text-error' : 'text-accent'"
-          >
-            {{ verdictTexts[progress.result.grades[index].verdict] }}
-          </strong>
-          <div
-            class="prose max-w-none prose-theme wrap-anywhere"
-            v-html="renderMarkdown(progress.result.grades[index].feedback)"
-          ></div>
-        </div>
+        <GradeView
+          v-if="progress.status === 'graded' && progress.result.grades[index]"
+          :grade="progress.result.grades[index]"
+        />
       </fieldset>
       <button
         v-if="progress.status === 'answering'"

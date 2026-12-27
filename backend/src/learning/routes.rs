@@ -9,12 +9,14 @@ use serde::{Deserialize, Serialize};
 use super::{
     exploration::{ask_about_subject, introduce_subject},
     inquiry::{InquiryId, find_inquiries_of_subject},
+    lessons::lesson_exercise::{LessonExerciseId, attempt_exercise},
     lessons::saved_lesson::SavedLesson,
     question::Question,
     subject_details::{SubjectDetails, load_subject_details},
 };
 use crate::{
     accounts::authenticated_user::AuthenticatedUser,
+    exercises::{answer_checking::ExerciseAnswer, grading::Grade},
     knowledge_graph::subject::{SubjectId, SubjectTitle, find_subject_by_title},
     server::{application_error::ApplicationResult, application_state::ApplicationState},
 };
@@ -46,6 +48,11 @@ struct InquiryReference {
     inquiry_id: InquiryId,
 }
 
+#[derive(Deserialize)]
+struct AttemptRequest {
+    answer: ExerciseAnswer,
+}
+
 pub fn learning_routes() -> Router<ApplicationState> {
     Router::new()
         .route("/subjects", post(introduce_new_subject))
@@ -53,6 +60,10 @@ pub fn learning_routes() -> Router<ApplicationState> {
         .route(
             "/subjects/{subject_id}/inquiries",
             post(ask_question_about_subject),
+        )
+        .route(
+            "/lesson-exercises/{exercise_id}/attempts",
+            post(answer_exercise),
         )
 }
 
@@ -110,4 +121,15 @@ async fn ask_question_about_subject(
     )
     .await?;
     Ok((StatusCode::CREATED, Json(InquiryReference { inquiry_id })))
+}
+
+async fn answer_exercise(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+    Path(exercise_id): Path<LessonExerciseId>,
+    Json(request): Json<AttemptRequest>,
+) -> ApplicationResult<Json<Grade>> {
+    let user_id = authenticated_user.user_id;
+    let grade = attempt_exercise(&state, user_id, exercise_id, request.answer).await?;
+    Ok(Json(grade))
 }

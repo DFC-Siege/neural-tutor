@@ -5,6 +5,7 @@ use sqlx::{PgConnection, PgPool};
 use super::{
     citation::{insert_citations, remove_unverified_markers, verify_citations},
     lesson::{Lesson, RelatedSubject},
+    lesson_exercise::insert_exercises,
     lesson_tool::insert_tools,
     useful_tool::insert_useful_tools,
 };
@@ -101,6 +102,8 @@ pub async fn save_lesson(
     let inquiry_id = insert_inquiry(&mut transaction, user_id, new_inquiry).await?;
     insert_citations(&mut transaction, inquiry_id, &citations).await?;
     insert_tools(&mut transaction, user_id, inquiry_id, &lesson.tools).await?;
+    let exercises = lesson.exercises.clone();
+    insert_exercises(&mut transaction, user_id, inquiry_id, exercises).await?;
     insert_useful_tools(&mut transaction, user_id, subject_id, lesson).await?;
 
     let cited_source_ids: HashSet<_> = passages

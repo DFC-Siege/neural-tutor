@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            lesson_exercises.id AS \"id: LessonExerciseId\",\n            lesson_exercises.inquiry_id AS \"inquiry_id: InquiryId\",\n            lesson_exercises.exercise AS \"exercise: Json<Exercise>\",\n            lesson_exercises.latest_attempt AS \"latest_attempt: Json<ExerciseAttempt>\"\n        FROM lesson_exercises\n        JOIN inquiries ON inquiries.id = lesson_exercises.inquiry_id\n        WHERE inquiries.user_id = $1 AND inquiries.subject_id = $2\n        ORDER BY lesson_exercises.id\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: LessonExerciseId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "lesson_exercises",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "inquiry_id: InquiryId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "lesson_exercises",
+            "name": "inquiry_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "exercise: Json<Exercise>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "lesson_exercises",
+            "name": "exercise"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "latest_attempt: Json<ExerciseAttempt>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "lesson_exercises",
+            "name": "latest_attempt"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "dfc7b6d180f7d227bf88791a989baf453bb977ca94f0b1125422be7574a19c7b"
+}

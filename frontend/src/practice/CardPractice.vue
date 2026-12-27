@@ -1,0 +1,53 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { groupCards, isDue, type PracticeCard } from './practice_card'
+import PracticeCardList from './PracticeCardList.vue'
+import PracticeSession from './PracticeSession.vue'
+
+const props = defineProps<{ cards: PracticeCard[] }>()
+
+const selectedCategory = ref<string>()
+const cardsByCategory = computed(() => groupCards(props.cards))
+const selectedCards = computed(() =>
+  selectedCategory.value === undefined
+    ? props.cards
+    : (cardsByCategory.value.get(selectedCategory.value) ?? []),
+)
+const choices = computed(() => [
+  { category: undefined, label: 'Everything', cards: props.cards },
+  ...[...cardsByCategory.value].map(([category, cards]) => ({
+    category,
+    label: category || 'Other',
+    cards,
+  })),
+])
+</script>
+
+<template>
+  <div class="grid gap-4">
+    <div v-if="cardsByCategory.size > 1" class="flex flex-wrap gap-2">
+      <button
+        v-for="{ category, label, cards: cardsOfChoice } in choices"
+        :key="label"
+        type="button"
+        class="button aria-pressed:border-accent aria-pressed:text-accent"
+        :aria-pressed="category === selectedCategory"
+        @click="selectedCategory = category"
+      >
+        {{ label }} <small class="text-muted">{{ cardsOfChoice.filter(isDue).length }}</small>
+      </button>
+    </div>
+    <PracticeSession :cards="selectedCards" />
+    <details>
+      <summary class="cursor-pointer text-muted">All cards ({{ selectedCards.length }})</summary>
+      <section
+        v-for="[category, cardsOfCategory] in groupCards(selectedCards)"
+        :key="category"
+        class="mt-6 grid gap-3"
+      >
+        <h3 v-if="cardsByCategory.size > 1" class="font-semibold">{{ category || 'Other' }}</h3>
+        <PracticeCardList :cards="cardsOfCategory" />
+      </section>
+    </details>
+  </div>
+</template>

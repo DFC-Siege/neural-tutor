@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
-pub enum QuizQuestion {
+pub enum Exercise {
     MultipleChoice {
         question: String,
         options: Vec<String>,
@@ -38,7 +38,7 @@ pub enum QuizQuestion {
     },
 }
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MatchingPair {
     pub item: String,
     pub matching: String,
@@ -46,7 +46,7 @@ pub struct MatchingPair {
 
 #[derive(Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
-pub enum QuestionForLearner {
+pub enum ExerciseForLearner {
     MultipleChoice {
         question: String,
         options: Vec<String>,
@@ -72,17 +72,15 @@ pub enum QuestionForLearner {
     },
 }
 
-impl From<QuizQuestion> for QuestionForLearner {
-    fn from(question: QuizQuestion) -> Self {
+impl From<Exercise> for ExerciseForLearner {
+    fn from(question: Exercise) -> Self {
         match question {
-            QuizQuestion::MultipleChoice {
+            Exercise::MultipleChoice {
                 question, options, ..
             } => Self::MultipleChoice { question, options },
-            QuizQuestion::ShortAnswer { question, .. } => Self::ShortAnswer { question },
-            QuizQuestion::Calculation { question, unit, .. } => {
-                Self::Calculation { question, unit }
-            }
-            QuizQuestion::Ordering {
+            Exercise::ShortAnswer { question, .. } => Self::ShortAnswer { question },
+            Exercise::Calculation { question, unit, .. } => Self::Calculation { question, unit },
+            Exercise::Ordering {
                 question,
                 shuffled_items,
                 ..
@@ -90,7 +88,7 @@ impl From<QuizQuestion> for QuestionForLearner {
                 question,
                 items: shuffled_items,
             },
-            QuizQuestion::Matching {
+            Exercise::Matching {
                 question,
                 pairs,
                 shuffled_matches,
@@ -100,7 +98,7 @@ impl From<QuizQuestion> for QuestionForLearner {
                 items: pairs.into_iter().map(|pair| pair.item).collect(),
                 matches: shuffled_matches,
             },
-            QuizQuestion::Open { question, .. } => Self::Open { question },
+            Exercise::Open { question, .. } => Self::Open { question },
         }
     }
 }

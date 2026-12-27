@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT exercise AS \"exercise: Json<Exercise>\"\n        FROM lesson_exercises\n        WHERE user_id = $1 AND id = $2\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exercise: Json<Exercise>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "lesson_exercises",
+            "name": "exercise"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "bfe2a56cbe776ee67a0fc4555333aaeec1c4d9524b76b191e567de233ef75ba7"
+}

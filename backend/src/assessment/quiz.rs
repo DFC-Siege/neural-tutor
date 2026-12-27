@@ -1,11 +1,12 @@
-use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool, types::Json};
 use uuid::Uuid;
 
-use super::question::QuizQuestion;
 use crate::{
-    accounts::user::UserId, knowledge_graph::subject::SubjectId, learning::plan::chapter::ChapterId,
+    accounts::user::UserId,
+    exercises::{exercise::Exercise, grading::Grade},
+    knowledge_graph::subject::SubjectId,
+    learning::plan::chapter::ChapterId,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
@@ -19,26 +20,11 @@ pub enum QuizState {
     Completed { grades: Vec<Grade> },
 }
 
-#[derive(Clone, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Grade {
-    pub verdict: Verdict,
-    pub feedback: String,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum Verdict {
-    Correct,
-    PartlyCorrect,
-    Incorrect,
-}
-
 pub struct Quiz {
     pub id: QuizId,
     pub subject_id: SubjectId,
     pub chapter_id: Option<ChapterId>,
-    pub questions: Json<Vec<QuizQuestion>>,
+    pub questions: Json<Vec<Exercise>>,
 }
 
 pub enum QuizCompletion {
@@ -59,7 +45,7 @@ pub async fn find_unfinished_quiz(
             id AS "id: QuizId",
             subject_id AS "subject_id: SubjectId",
             chapter_id AS "chapter_id: ChapterId",
-            questions AS "questions: Json<Vec<QuizQuestion>>"
+            questions AS "questions: Json<Vec<Exercise>>"
         FROM quizzes
         WHERE user_id = $1 AND subject_id = $2 AND chapter_id IS NOT DISTINCT FROM $3
             AND state ->> 'status' = 'in_progress'
@@ -84,7 +70,7 @@ pub async fn find_quiz(
             id AS "id: QuizId",
             subject_id AS "subject_id: SubjectId",
             chapter_id AS "chapter_id: ChapterId",
-            questions AS "questions: Json<Vec<QuizQuestion>>"
+            questions AS "questions: Json<Vec<Exercise>>"
         FROM quizzes
         WHERE user_id = $1 AND id = $2
         "#,
@@ -100,7 +86,7 @@ pub async fn insert_quiz_or_find_unfinished(
     user_id: UserId,
     subject_id: SubjectId,
     chapter_id: Option<ChapterId>,
-    questions: Vec<QuizQuestion>,
+    questions: Vec<Exercise>,
 ) -> sqlx::Result<Quiz> {
     let quiz = Quiz {
         id: QuizId(Uuid::now_v7()),

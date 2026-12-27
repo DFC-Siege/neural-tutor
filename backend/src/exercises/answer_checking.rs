@@ -1,17 +1,17 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 
 use super::{
-    question::QuizQuestion,
-    quiz::{Grade, Verdict},
+    exercise::Exercise,
+    grading::{Grade, Verdict},
 };
 
 const ALLOWED_RELATIVE_DEVIATION: f64 = 0.01;
 const MINIMUM_WORD_CHARACTERS: usize = 4;
 
-#[derive(Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
-pub enum QuizAnswer {
+pub enum ExerciseAnswer {
     MultipleChoice { selected_option: usize },
     ShortAnswer { answer: String },
     Calculation { value: f64 },
@@ -25,28 +25,28 @@ pub enum CheckedAnswer {
     NeedsLanguageModel(String),
 }
 
-pub fn check_answer(question: &QuizQuestion, answer: &QuizAnswer) -> Option<CheckedAnswer> {
+pub fn check_answer(question: &Exercise, answer: &ExerciseAnswer) -> Option<CheckedAnswer> {
     match (question, answer) {
         (
-            QuizQuestion::MultipleChoice {
+            Exercise::MultipleChoice {
                 options,
                 correct_option,
                 explanation,
                 ..
             },
-            QuizAnswer::MultipleChoice { selected_option },
+            ExerciseAnswer::MultipleChoice { selected_option },
         ) => {
             let is_correct = selected_option == correct_option;
             let solution = options.get(*correct_option)?;
             Some(grade(judge(is_correct), solution, explanation))
         }
         (
-            QuizQuestion::ShortAnswer {
+            Exercise::ShortAnswer {
                 question,
                 accepted_answers,
                 explanation,
             },
-            QuizAnswer::ShortAnswer { answer },
+            ExerciseAnswer::ShortAnswer { answer },
         ) => {
             let is_accepted = accepted_answers
                 .iter()
@@ -57,13 +57,13 @@ pub fn check_answer(question: &QuizQuestion, answer: &QuizAnswer) -> Option<Chec
             })
         }
         (
-            QuizQuestion::Calculation {
+            Exercise::Calculation {
                 solution,
                 correct_value,
                 unit,
                 ..
             },
-            QuizAnswer::Calculation { value },
+            ExerciseAnswer::Calculation { value },
         ) => {
             let is_exact = unit.trim().is_empty() && correct_value.fract() == 0.0;
             let allowed_deviation = match is_exact {
@@ -75,21 +75,21 @@ pub fn check_answer(question: &QuizQuestion, answer: &QuizAnswer) -> Option<Chec
             Some(grade(judge(is_close), correct_answer.trim(), solution))
         }
         (
-            QuizQuestion::Ordering {
+            Exercise::Ordering {
                 ordered_items,
                 explanation,
                 ..
             },
-            QuizAnswer::Ordering { items },
+            ExerciseAnswer::Ordering { items },
         ) => {
             let verdict = judge_parts(items, ordered_items.iter())?;
             Some(grade(verdict, &ordered_items.join(" → "), explanation))
         }
         (
-            QuizQuestion::Matching {
+            Exercise::Matching {
                 pairs, explanation, ..
             },
-            QuizAnswer::Matching { matches },
+            ExerciseAnswer::Matching { matches },
         ) => {
             let verdict = judge_parts(matches, pairs.iter().map(|pair| &pair.matching))?;
             let solution: Vec<String> = pairs
@@ -99,11 +99,11 @@ pub fn check_answer(question: &QuizQuestion, answer: &QuizAnswer) -> Option<Chec
             Some(grade(verdict, &solution.join(", "), explanation))
         }
         (
-            QuizQuestion::Open {
+            Exercise::Open {
                 question,
                 expected_answer,
             },
-            QuizAnswer::Open { answer },
+            ExerciseAnswer::Open { answer },
         ) => Some(ask_language_model(question, expected_answer, answer)),
         _ => None,
     }
@@ -213,13 +213,13 @@ mod tests {
             (1003.0, "", 1003.0, Verdict::Correct),
             (1003.0, "", 1000.0, Verdict::Incorrect),
         ] {
-            let question = QuizQuestion::Calculation {
+            let question = Exercise::Calculation {
                 question: "How much?".to_owned(),
                 solution: "Divide.".to_owned(),
                 correct_value,
                 unit: unit.to_owned(),
             };
-            match check_answer(&question, &QuizAnswer::Calculation { value }) {
+            match check_answer(&question, &ExerciseAnswer::Calculation { value }) {
                 Some(CheckedAnswer::Graded(grade)) => assert_eq!(grade.verdict, expected),
                 _ => panic!("calculations are graded without a language model"),
             }

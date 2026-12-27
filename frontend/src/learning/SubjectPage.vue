@@ -61,6 +61,7 @@ const hiddenViews = computed<Partial<Record<SubjectView, boolean>>>(() => ({
   practice: subject.value?.inquiries.length === 0,
   tools: subject.value?.useful_tools.length === 0,
 }))
+const inquiryIds = computed(() => subject.value?.inquiries.map(({ id }) => id) ?? [])
 const visibleViews = computed(() =>
   (Object.keys(viewLabels) as SubjectView[]).filter((view) => !hiddenViews.value[view]),
 )
@@ -75,7 +76,7 @@ onMounted(() =>
 watch(
   () => route.hash,
   (hash) => {
-    if (findLinkedPassage(hash) !== undefined) {
+    if (findLinkedPassage(hash, inquiryIds.value) !== undefined) {
       selectedView.value = 'lesson'
       return openLinkedChapter()
     }
@@ -95,7 +96,7 @@ async function reload() {
 }
 
 async function openLinkedChapter() {
-  const linkedPassage = findLinkedPassage(route.hash)
+  const linkedPassage = findLinkedPassage(route.hash, inquiryIds.value)
   if (linkedPassage !== undefined) {
     await router.replace({ ...locateInquiry(linkedPassage.inquiryId), hash: route.hash })
   }

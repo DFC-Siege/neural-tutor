@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { accountState } from '../accounts/account'
+import SearchBar from '../search/SearchBar.vue'
 
 const isLoggedIn = computed(() => accountState.value.status === 'logged_in')
 const destinations = [
@@ -12,7 +13,10 @@ const destinations = [
 
 <template>
   <div class="flex h-dvh flex-col">
-    <header v-if="isLoggedIn" class="border-b border-border bg-surface px-bar-x">
+    <header
+      v-if="isLoggedIn"
+      class="flex items-center justify-between gap-4 border-b border-border bg-surface px-bar-x"
+    >
       <nav class="flex gap-5 overflow-x-auto" aria-label="Main">
         <RouterLink
           v-for="{ name, label } in destinations"
@@ -24,6 +28,7 @@ const destinations = [
           {{ label }}
         </RouterLink>
       </nav>
+      <SearchBar />
     </header>
     <RouterView v-slot="{ Component, route }">
       <component :is="Component" :key="route.path" class="min-h-0 flex-1 overflow-y-auto" />
