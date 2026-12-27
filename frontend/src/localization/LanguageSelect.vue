@@ -2,12 +2,13 @@
 import { findSupportedLanguage } from './language'
 import { languageNames, translate, type LanguageCode } from './translate'
 
-defineProps<{ language: LanguageCode | null }>()
+const props = defineProps<{ language: LanguageCode | null; isDisabled: boolean }>()
 const emit = defineEmits<{ choose: [language: LanguageCode | null] }>()
 
 function changeLanguage(event: Event) {
   if (event.target instanceof HTMLSelectElement) {
     emit('choose', findSupportedLanguage([event.target.value]) ?? null)
+    event.target.value = props.language ?? ''
   }
 }
 </script>
@@ -15,7 +16,12 @@ function changeLanguage(event: Event) {
 <template>
   <label class="field-label">
     {{ translate('Language') }}
-    <select class="text-field" :value="language ?? ''" @change="changeLanguage">
+    <select
+      class="text-field"
+      :value="language ?? ''"
+      :disabled="isDisabled"
+      @change="changeLanguage"
+    >
       <option value="">{{ translate('Automatic') }}</option>
       <option v-for="(name, code) in languageNames" :key="code" :value="code" :lang="code">
         {{ name }}

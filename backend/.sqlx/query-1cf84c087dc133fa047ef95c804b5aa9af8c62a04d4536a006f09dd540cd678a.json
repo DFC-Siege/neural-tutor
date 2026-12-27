@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE custom_tool_uses\n            SET progress = $3, progress_saved_at = now()\n            WHERE user_id = $1 AND id = $2\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1cf84c087dc133fa047ef95c804b5aa9af8c62a04d4536a006f09dd540cd678a"
+}

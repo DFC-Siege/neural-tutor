@@ -1,4 +1,5 @@
 use serde::Serialize;
+use serde_json::Value;
 use sqlx::{PgPool, types::Json};
 
 use super::custom_tool::{
@@ -15,6 +16,7 @@ pub struct OwnTool {
     is_shared: bool,
     can_be_restored: bool,
     failed_change: Option<String>,
+    progress: Option<Value>,
     tool: ToolAvailability,
 }
 
@@ -25,7 +27,7 @@ pub enum ToolChange {
 }
 
 impl ToolChange {
-    fn from_changed_rows(changed_rows: u64) -> Self {
+    pub fn from_changed_rows(changed_rows: u64) -> Self {
         match changed_rows {
             0 => Self::NotPossible,
             _ => Self::Changed,
@@ -46,6 +48,7 @@ pub async fn find_own_tools(database: &PgPool, user_id: UserId) -> sqlx::Result<
             inputs AS "inputs: Json<Vec<ToolInput>>",
             example_values AS "example_values: Json<Vec<String>>",
             change_request,
+            progress,
             previous_content IS NOT NULL AS "can_be_restored!",
             EXISTS (
                 SELECT FROM shared_tools
@@ -91,6 +94,7 @@ pub async fn find_own_tools(database: &PgPool, user_id: UserId) -> sqlx::Result<
                 failed_change: row
                     .change_request
                     .filter(|_| row.state != CustomToolState::Changing),
+                progress: row.progress,
                 tool: ToolAvailability::describe(row.state, builder, usable_tool),
             }
         })

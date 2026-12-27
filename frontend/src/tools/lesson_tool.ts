@@ -19,6 +19,13 @@ export const toolNames: Record<ToolKind, TranslationKey> = {
   chemical_equation: 'Chemical equation',
 }
 
+export const toolDescriptions: Record<ToolKind, TranslationKey> = {
+  function_plot: 'Draw functions and move their numbers with sliders.',
+  matrix_multiplication: 'Multiply two matrices and see how every number is calculated.',
+  formula: 'Calculate any unknown in a formula.',
+  chemical_equation: 'Count atoms and balance an equation.',
+}
+
 export const exampleSettings: { [Kind in ToolKind]: SettingsOf<Kind> } = {
   function_plot: { kind: 'function_plot', expressions: ['a * x^2 + b'] },
   matrix_multiplication: {

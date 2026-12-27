@@ -34,8 +34,9 @@ name: Two to four words, such as Orbit simulator.
 
 description: One or two sentences that tell a tutor what the tool shows and when to use it.
 
-code: The body of a JavaScript function that receives root, an empty HTML element, and inputs, an \
-object that holds the text of every input under its exact name. The code adds its elements to root \
+code: The body of a JavaScript function that receives root, an empty HTML element, inputs, an \
+object that holds the text of every input under its exact name, and progress, which remembers what \
+the learner did. The code adds its elements to root \
 and handles what the learner does. Rules:
 - Plain JavaScript in strict mode for a current browser, without await at the top level, imports, \
 libraries or HTML pages. Draw with HTML, SVG or canvas.
@@ -44,6 +45,13 @@ libraries or HTML pages. Draw with HTML, SVG or canvas.
 Audio API, never with files. Create one AudioContext when the learner first presses a play button, \
 and call resume on it. Keep the volume moderate, let every sound fade in and out to avoid clicks, \
 and give long sounds a stop button. The tool stays useful without sound.
+- progress.saved is the value that was saved last, or null at the first start. progress.save(value) \
+replaces it with a value made only of plain objects, lists, texts, numbers and booleans. Use it \
+whenever the learner would be sorry to lose what they did, such as ticked steps, the row they \
+reached in a pattern, something they made or a score, and save right after every change. Continue \
+from progress.saved at the start. An earlier version of the tool may have saved it, so check its \
+shape and skip what does not fit. Keep it small and never save drawings or sounds. The application \
+shows a button below the tool that clears the progress, so never add one to start over.
 - Read every input from inputs and keep going with a sensible default when it cannot be read. Never \
 put values of one lesson in the code.
 - The facts, formulas and calculations have to be right. Say so in the tool when something is \

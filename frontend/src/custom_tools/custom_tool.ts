@@ -1,4 +1,5 @@
 import { sendRequest } from '../server/request'
+import { receiveProgress } from './progress/saved_progress'
 
 export type ToolInput = { name: string; value: string }
 
@@ -20,7 +21,11 @@ export type CustomToolUse = {
   inquiry_id: string
   tool_id: string
   can_be_restored: boolean
+  subject_title: string
+  question: string
   task: string
+  progress: unknown
+  progress_saved_at: string | null
   tool: ToolAvailability
 }
 
@@ -31,6 +36,7 @@ export type OwnTool = {
   is_shared: boolean
   can_be_restored: boolean
   failed_change: string | null
+  progress: unknown
   tool: ToolAvailability
 }
 
@@ -49,11 +55,27 @@ export type ToolOverview = {
 }
 
 export function loadCustomTools(subjectId: string) {
-  return sendRequest<CustomToolUse[]>('GET', `/subjects/${subjectId}/custom-tools`)
+  return loadToolUses(`/subjects/${subjectId}/custom-tools`)
 }
 
-export function loadToolOverview() {
-  return sendRequest<ToolOverview>('GET', '/custom-tools')
+export function loadUsesOfTool(toolId: string) {
+  return loadToolUses(`/custom-tools/${toolId}/uses`)
+}
+
+async function loadToolUses(path: string) {
+  const toolUses = await sendRequest<CustomToolUse[]>('GET', path)
+  for (const { id, progress } of toolUses) {
+    receiveProgress(`/custom-tool-uses/${id}`, progress)
+  }
+  return toolUses
+}
+
+export async function loadToolOverview() {
+  const overview = await sendRequest<ToolOverview>('GET', '/custom-tools')
+  for (const { id, progress } of overview.own_tools) {
+    receiveProgress(`/custom-tools/${id}`, progress)
+  }
+  return overview
 }
 
 export function reportCrash(useId: string, version: number, message: string) {

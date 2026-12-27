@@ -45,6 +45,11 @@ export async function sendRequest<ResponseBody>(
   return (responseText === '' ? undefined : JSON.parse(responseText)) as ResponseBody
 }
 
+export function sendWhileLeaving(method: HttpMethod, path: string, body: unknown) {
+  const headers = { 'Content-Type': 'application/json' }
+  void fetch(`/api${path}`, { method, headers, body: JSON.stringify(body), keepalive: true })
+}
+
 export function describeError(error: unknown): string {
   return error instanceof ReadableError
     ? error.message

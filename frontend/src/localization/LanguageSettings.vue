@@ -10,7 +10,11 @@ const { state, runAction } = useServerAction()
 
 <template>
   <div class="grid max-w-form gap-3">
-    <LanguageSelect :language="shownChoice" @choose="runAction(() => saveLanguage($event))" />
+    <LanguageSelect
+      :is-disabled="state.status === 'running'"
+      :language="shownChoice"
+      @choose="runAction(() => saveLanguage($event))"
+    />
     <small class="text-muted">
       {{
         translate(

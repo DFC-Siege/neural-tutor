@@ -1,6 +1,8 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use sqlx::{PgConnection, PgPool, types::Json};
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 use super::lesson::Lesson;
@@ -58,8 +60,19 @@ pub struct CustomToolUse {
     inquiry_id: InquiryId,
     tool_id: CustomToolId,
     can_be_restored: bool,
+    subject_title: String,
+    question: String,
     task: String,
+    progress: Option<Value>,
+    #[serde(with = "time::serde::rfc3339::option")]
+    progress_saved_at: Option<OffsetDateTime>,
     tool: ToolAvailability,
+}
+
+#[derive(Clone, Copy)]
+pub enum ToolUseSelection {
+    OfSubject(SubjectId),
+    OfTool(CustomToolId),
 }
 
 pub async fn insert_custom_tools(
@@ -139,11 +152,15 @@ async fn insert_use(
     Ok(())
 }
 
-pub async fn find_custom_tools_of_subject(
+pub async fn find_custom_tool_uses(
     database: &PgPool,
     user_id: UserId,
-    subject_id: SubjectId,
+    selection: ToolUseSelection,
 ) -> sqlx::Result<Vec<CustomToolUse>> {
+    let (subject_id, tool_id) = match selection {
+        ToolUseSelection::OfSubject(subject_id) => (Some(subject_id.0), None),
+        ToolUseSelection::OfTool(tool_id) => (None, Some(tool_id.0)),
+    };
     let rows = sqlx::query!(
         r#"
         SELECT
@@ -159,7 +176,11 @@ pub async fn find_custom_tools_of_subject(
                     language_model_purposes.user_id = custom_tools.user_id
                     AND language_model_purposes.purpose = 'tool_building'
             ) AS "has_builder!",
+            subjects.title AS subject_title,
+            inquiries.question,
             custom_tool_uses.task,
+            custom_tool_uses.progress,
+            custom_tool_uses.progress_saved_at,
             custom_tool_uses.input_values AS "input_values: Json<Vec<String>>",
             custom_tools.state AS "state: CustomToolState",
             custom_tools.inputs AS "inputs: Json<Vec<ToolInput>>",
@@ -168,11 +189,16 @@ pub async fn find_custom_tools_of_subject(
         FROM custom_tool_uses
         JOIN custom_tools ON custom_tools.id = custom_tool_uses.tool_id
         JOIN inquiries ON inquiries.id = custom_tool_uses.inquiry_id
-        WHERE inquiries.user_id = $1 AND inquiries.subject_id = $2
+        JOIN subjects ON subjects.id = inquiries.subject_id
+        WHERE
+            inquiries.user_id = $1
+            AND ($2::uuid IS NULL OR inquiries.subject_id = $2)
+            AND ($3::uuid IS NULL OR custom_tool_uses.tool_id = $3)
         ORDER BY custom_tool_uses.id
         "#,
         user_id.0,
-        subject_id.0,
+        subject_id,
+        tool_id,
     )
     .fetch_all(database)
     .await?;
@@ -194,7 +220,11 @@ pub async fn find_custom_tools_of_subject(
                 inquiry_id: row.inquiry_id,
                 tool_id: row.tool_id,
                 can_be_restored: row.can_be_restored,
+                subject_title: row.subject_title,
+                question: row.question,
                 task: row.task,
+                progress: row.progress,
+                progress_saved_at: row.progress_saved_at,
                 tool: match row.has_failed {
                     true => ToolAvailability::Broken,
                     false => ToolAvailability::describe(row.state, builder, usable_tool),

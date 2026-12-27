@@ -40,7 +40,9 @@ export function translate(text: TranslationKey, values: TranslationValues = {}):
 }
 
 export function translateIfKnown(text: string): string {
-  return (translations.value as Record<string, string | undefined>)[text] ?? text
+  const knownTexts: Record<string, string | undefined> = translations.value
+  const [summary = '', ...details] = text.split(': ')
+  return knownTexts[text] ?? [knownTexts[summary] ?? summary, ...details].join(': ')
 }
 
 export function formatDate(date: string): string {

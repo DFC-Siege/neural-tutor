@@ -2,7 +2,10 @@ import type { ToolInput } from './custom_tool'
 import frameTemplate from './tool_frame.html?raw'
 
 export type FrameMessage =
-  { kind: 'started' } | { kind: 'resized'; height: number } | { kind: 'crashed'; message: string }
+  | { kind: 'started' }
+  | { kind: 'resized'; height: number }
+  | { kind: 'progressed'; progress: unknown }
+  | { kind: 'crashed'; message: string }
 
 const colorVariables = [
   '--color-content',
@@ -39,9 +42,13 @@ export function createFrameDocument(
   code: string,
   inputs: ToolInput[],
   theme: Record<string, string>,
+  savedProgress: unknown,
 ) {
   const inputValues = Object.fromEntries(inputs.map(({ name, value }) => [name, value]))
-  const content = JSON.stringify({ code, inputs: inputValues, theme }).replaceAll('<', '\\u003c')
+  const content = JSON.stringify({ code, inputs: inputValues, theme, savedProgress }).replaceAll(
+    '<',
+    '\\u003c',
+  )
   return frameTemplate.replace('TOOL_CONTENT', () => content)
 }
 
@@ -55,8 +62,19 @@ export function parseFrameMessage(data: unknown): FrameMessage | undefined {
   if (data.kind === 'resized' && 'height' in data && Number.isFinite(data.height)) {
     return { kind: 'resized', height: Math.min(Math.ceil(Number(data.height)), maximumHeight) }
   }
+  if (data.kind === 'progressed' && 'progress' in data) {
+    return parseProgress(String(data.progress))
+  }
   if (data.kind === 'crashed' && 'message' in data) {
     return { kind: 'crashed', message: String(data.message) }
   }
   return undefined
+}
+
+function parseProgress(text: string): FrameMessage | undefined {
+  try {
+    return { kind: 'progressed', progress: JSON.parse(text) }
+  } catch {
+    return undefined
+  }
 }

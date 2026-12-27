@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { translate } from '../localization/translate'
 import { accountState } from '../accounts/account'
+import { saveBeforeLeaving } from '../custom_tools/progress/saved_progress'
 import CorrectionNotification from '../lesson_review/CorrectionNotification.vue'
 import SearchBar from '../search/SearchBar.vue'
 
@@ -11,6 +12,8 @@ const destinations = [
   { name: 'bookmarks', label: 'Bookmarks' },
   { name: 'tools', label: 'Tools' },
 ] as const
+
+onMounted(() => window.addEventListener('pagehide', saveBeforeLeaving))
 </script>
 
 <template>

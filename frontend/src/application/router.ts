@@ -2,11 +2,14 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { accountState, loadAccount, showLoginPage } from '../accounts/account'
 import AccountPage from '../accounts/AccountPage.vue'
 import BookmarksPage from '../annotations/bookmarks/BookmarksPage.vue'
+import ToolPage from '../custom_tools/ToolPage.vue'
 import ToolsPage from '../custom_tools/ToolsPage.vue'
 import HomePage from '../overview/HomePage.vue'
 import SubjectPage from '../learning/SubjectPage.vue'
 import { onUnauthorizedResponse } from '../server/request'
 import SettingsPage from '../settings/SettingsPage.vue'
+import BuiltInToolPage from '../tools/BuiltInToolPage.vue'
+import { toolNames } from '../tools/lesson_tool'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -22,6 +25,15 @@ export const router = createRouter({
     },
     { path: '/bookmarks', name: 'bookmarks', component: BookmarksPage },
     { path: '/tools', name: 'tools', component: ToolsPage },
+    {
+      path: '/tools/built-in/:kind',
+      name: 'built_in_tool',
+      component: BuiltInToolPage,
+      props: true,
+      beforeEnter: ({ params }) =>
+        Object.hasOwn(toolNames, String(params.kind)) || { name: 'tools' },
+    },
+    { path: '/tools/:toolId', name: 'tool', component: ToolPage, props: true },
     { path: '/settings', name: 'settings', component: SettingsPage },
     { path: '/:unknownPath(.*)', redirect: { name: 'home' } },
   ],

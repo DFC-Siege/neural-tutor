@@ -2,11 +2,13 @@
 import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import type { UsableTool } from './custom_tool'
 import { createFrameDocument, parseFrameMessage, readTheme } from './tool_frame'
+import { readProgress, saveProgress, type ProgressPlace } from './progress/saved_progress'
 import { forgetStart, hasUnfinishedStart, rememberStart } from './unfinished_start'
 
 const props = defineProps<{
   startId: string
   tool: Pick<UsableTool, 'name' | 'code' | 'inputs'>
+  progressPlace?: ProgressPlace | undefined
 }>()
 const emit = defineEmits<{ crash: [message: string] }>()
 
@@ -46,7 +48,12 @@ function start() {
     return
   }
   rememberStart(startId)
-  frameDocument.value = createFrameDocument(props.tool.code, props.tool.inputs, readTheme())
+  frameDocument.value = createFrameDocument(
+    props.tool.code,
+    props.tool.inputs,
+    readTheme(),
+    props.progressPlace ? readProgress(props.progressPlace) : null,
+  )
   startTimer = window.setTimeout(
     () => crash('The code did not finish within ten seconds'),
     startLimitInMilliseconds,
@@ -73,6 +80,11 @@ function receiveMessage({ source, data }: MessageEvent) {
       return finishStart()
     case 'resized':
       height.value = message.height
+      return
+    case 'progressed':
+      if (props.progressPlace) {
+        saveProgress(props.progressPlace, message.progress)
+      }
       return
     case 'crashed':
       crash(message.message)

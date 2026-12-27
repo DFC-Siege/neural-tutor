@@ -4,6 +4,7 @@ pub mod crash;
 pub mod custom_tool;
 pub mod lesson_instructions;
 pub mod own_tool;
+pub mod progress;
 pub mod routes;
 pub mod shared_tool;
 pub mod tool_name;

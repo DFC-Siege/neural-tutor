@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { translate } from '../localization/translate'
 import type { OwnTool } from './custom_tool'
+import FailedChange from './FailedChange.vue'
 import ToolActions from './ToolActions.vue'
-import ToolPreview from './ToolPreview.vue'
 import ToolStatusMessage from './ToolStatusMessage.vue'
 
 const props = defineProps<{ ownTool: OwnTool; reloadTools: () => Promise<void> }>()
 
-const isOpen = ref(false)
 const tool = computed(() => props.ownTool.tool)
 const lessonDescription = computed(() => {
   const count = props.ownTool.lesson_count
@@ -19,39 +18,23 @@ const lessonDescription = computed(() => {
 </script>
 
 <template>
-  <li class="grid min-w-0 grid-cols-1 gap-3 rounded-control border border-border bg-surface p-4">
-    <button
-      v-if="tool.status === 'usable'"
-      type="button"
-      class="cursor-pointer text-left font-semibold wrap-anywhere"
-      :aria-expanded="isOpen"
-      @click="isOpen = !isOpen"
+  <li class="tool-item">
+    <RouterLink
+      class="text-link justify-self-start font-semibold wrap-anywhere"
+      :to="{ name: 'tool', params: { toolId: ownTool.id } }"
     >
-      <span aria-hidden="true" class="mr-2 text-sm text-muted">{{ isOpen ? '▾' : '▸' }}</span>
-      {{ tool.name }}
-    </button>
-    <template v-else>
-      <p class="line-clamp-2 wrap-anywhere">{{ ownTool.purpose }}</p>
-      <ToolStatusMessage :status="tool.status" />
-    </template>
+      <span :class="{ 'line-clamp-2': tool.status !== 'usable' }">
+        {{ tool.status === 'usable' ? tool.name : ownTool.purpose }}
+      </span>
+    </RouterLink>
+    <ToolStatusMessage v-if="tool.status !== 'usable'" :status="tool.status" />
     <small class="text-muted">
-      {{ lessonDescription
-      }}<template v-if="ownTool.is_shared"> {{ translate('· Shared with everyone') }}</template>
+      {{ lessonDescription }}
+      <template v-if="ownTool.is_shared">{{ translate('· Shared with everyone') }}</template>
     </small>
-    <p v-if="ownTool.failed_change" class="text-sm text-error">
-      {{
-        translate('This change did not work, so the tool stayed the same: {change}', {
-          change: ownTool.failed_change,
-        })
-      }}
-    </p>
-    <ToolPreview
-      v-if="isOpen && tool.status === 'usable'"
-      :key="tool.version"
-      :preview-id="`${ownTool.id}:${tool.version}`"
-      :tool="tool"
-    />
+    <FailedChange :own-tool="ownTool" />
     <ToolActions
+      class="mt-auto"
       :tool-id="ownTool.id"
       :tool="tool"
       :can-be-restored="ownTool.can_be_restored"

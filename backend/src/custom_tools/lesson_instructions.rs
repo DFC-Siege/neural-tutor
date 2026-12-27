@@ -18,7 +18,9 @@ they can change and what happens then, for a programmer who does not know the le
 general, so other lessons can use the tool, and never mention the learner. inputs are the things \
 that differ between lessons, at most four, each with a short name, a description of its format, and \
 the value for this lesson. The tool has no internet or images, but it \
-can make sounds, such as notes and chords. Write the purpose in the \
+can make sounds, such as notes and chords, and it can remember what the learner did for a next \
+visit. When a tool is used over several days, such as following a pattern or a recipe, say in \
+purpose what it has to remember. Write the purpose in the \
 language of the lesson, because the tool uses that language. The task tells the learner in one \
 sentence what to try and notice.";
 

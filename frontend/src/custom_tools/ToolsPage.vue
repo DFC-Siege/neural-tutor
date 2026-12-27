@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { translate } from '../localization/translate'
 import { useServerAction } from '../server/server_action'
+import { toolDescriptions, toolNames } from '../tools/lesson_tool'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import { addSharedTool, isBeingMade, loadToolOverview, type ToolOverview } from './custom_tool'
 import OwnToolItem from './OwnToolItem.vue'
@@ -45,7 +46,7 @@ function add(sharedToolId: string) {
               )
             }}
           </p>
-          <ul v-if="overview.own_tools.length > 0" class="grid gap-3">
+          <ul v-if="overview.own_tools.length > 0" class="grid gap-3 sm:grid-cols-2">
             <OwnToolItem
               v-for="ownTool in overview.own_tools"
               :key="ownTool.id"
@@ -54,6 +55,20 @@ function add(sharedToolId: string) {
             />
           </ul>
           <p v-else>{{ translate('You have no tools yet.') }}</p>
+        </section>
+        <section class="grid gap-4">
+          <h2 class="section-title">{{ translate('Built-in tools') }}</h2>
+          <ul class="grid gap-3 sm:grid-cols-2">
+            <li v-for="(name, kind) in toolNames" :key="kind" class="tool-item">
+              <RouterLink
+                class="text-link justify-self-start font-semibold"
+                :to="{ name: 'built_in_tool', params: { kind } }"
+              >
+                {{ translate(name) }}
+              </RouterLink>
+              <p class="text-sm text-muted">{{ translate(toolDescriptions[kind]) }}</p>
+            </li>
+          </ul>
         </section>
         <section v-if="addableTools.length > 0" class="grid gap-4">
           <h2 class="section-title">{{ translate('Shared tools') }}</h2>

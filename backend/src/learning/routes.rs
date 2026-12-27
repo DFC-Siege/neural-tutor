@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use super::{
     exploration::{ask_about_subject, introduce_subject},
     inquiry::{InquiryId, find_inquiries_of_subject},
-    lessons::custom_tool_use::{CustomToolUse, find_custom_tools_of_subject},
+    lessons::custom_tool_use::{CustomToolUse, ToolUseSelection, find_custom_tool_uses},
     lessons::lesson_exercise::{LessonExerciseId, attempt_exercise},
     lessons::saved_lesson::SavedLesson,
     question::Question,
@@ -17,6 +17,7 @@ use super::{
 };
 use crate::{
     accounts::authenticated_user::AuthenticatedUser,
+    custom_tools::custom_tool::CustomToolId,
     exercises::{answer_checking::ExerciseAnswer, grading::Grade},
     knowledge_graph::subject::{SubjectId, SubjectTitle, find_subject_by_title},
     server::{application_error::ApplicationResult, application_state::ApplicationState},
@@ -56,6 +57,7 @@ struct AttemptRequest {
 
 pub fn learning_routes() -> Router<ApplicationState> {
     Router::new()
+        .route("/custom-tools/{tool_id}/uses", get(show_uses_of_tool))
         .route("/subjects", post(introduce_new_subject))
         .route("/subjects/{subject_id}", get(show_subject))
         .route(
@@ -88,8 +90,20 @@ async fn show_custom_tools(
     Path(subject_id): Path<SubjectId>,
 ) -> ApplicationResult<Json<Vec<CustomToolUse>>> {
     let user_id = authenticated_user.user_id;
-    let tools = find_custom_tools_of_subject(&state.database, user_id, subject_id).await?;
-    Ok(Json(tools))
+    let selection = ToolUseSelection::OfSubject(subject_id);
+    let tool_uses = find_custom_tool_uses(&state.database, user_id, selection).await?;
+    Ok(Json(tool_uses))
+}
+
+async fn show_uses_of_tool(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+    Path(tool_id): Path<CustomToolId>,
+) -> ApplicationResult<Json<Vec<CustomToolUse>>> {
+    let user_id = authenticated_user.user_id;
+    let selection = ToolUseSelection::OfTool(tool_id);
+    let tool_uses = find_custom_tool_uses(&state.database, user_id, selection).await?;
+    Ok(Json(tool_uses))
 }
 
 async fn introduce_new_subject(

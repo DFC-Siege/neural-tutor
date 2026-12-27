@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT\n            id AS \"id: CustomToolId\",\n            purpose,\n            state AS \"state: CustomToolState\",\n            version,\n            coalesce(name, '') AS \"name!\",\n            coalesce(code, '') AS \"code!\",\n            inputs AS \"inputs: Json<Vec<ToolInput>>\",\n            example_values AS \"example_values: Json<Vec<String>>\",\n            change_request,\n            previous_content IS NOT NULL AS \"can_be_restored!\",\n            EXISTS (\n                SELECT FROM shared_tools\n                WHERE\n                    shared_tools.id = custom_tools.shared_tool_id\n                    AND shared_tools.code = custom_tools.code\n            ) AS \"is_shared!\",\n            (\n                SELECT count(DISTINCT inquiry_id) FROM custom_tool_uses\n                WHERE tool_id = custom_tools.id\n            ) AS \"lesson_count!\",\n            EXISTS (\n                SELECT FROM language_model_purposes\n                WHERE user_id = $1 AND language_model_purposes.purpose = 'tool_building'\n            ) AS \"has_builder!\"\n        FROM custom_tools\n        WHERE user_id = $1\n        ORDER BY created_at DESC\n        ",
+  "query": "\n        SELECT\n            id AS \"id: CustomToolId\",\n            purpose,\n            state AS \"state: CustomToolState\",\n            version,\n            coalesce(name, '') AS \"name!\",\n            coalesce(code, '') AS \"code!\",\n            inputs AS \"inputs: Json<Vec<ToolInput>>\",\n            example_values AS \"example_values: Json<Vec<String>>\",\n            change_request,\n            progress,\n            previous_content IS NOT NULL AS \"can_be_restored!\",\n            EXISTS (\n                SELECT FROM shared_tools\n                WHERE\n                    shared_tools.id = custom_tools.shared_tool_id\n                    AND shared_tools.code = custom_tools.code\n            ) AS \"is_shared!\",\n            (\n                SELECT count(DISTINCT inquiry_id) FROM custom_tool_uses\n                WHERE tool_id = custom_tools.id\n            ) AS \"lesson_count!\",\n            EXISTS (\n                SELECT FROM language_model_purposes\n                WHERE user_id = $1 AND language_model_purposes.purpose = 'tool_building'\n            ) AS \"has_builder!\"\n        FROM custom_tools\n        WHERE user_id = $1\n        ORDER BY created_at DESC\n        ",
   "describe": {
     "columns": [
       {
@@ -108,24 +108,35 @@
       },
       {
         "ordinal": 9,
+        "name": "progress",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "custom_tools",
+            "name": "progress"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
         "name": "can_be_restored!",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
-        "ordinal": 10,
+        "ordinal": 11,
         "name": "is_shared!",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
-        "ordinal": 11,
+        "ordinal": 12,
         "name": "lesson_count!",
         "type_info": "Int8",
         "origin": "Expression"
       },
       {
-        "ordinal": 12,
+        "ordinal": 13,
         "name": "has_builder!",
         "type_info": "Bool",
         "origin": "Expression"
@@ -146,11 +157,12 @@
       false,
       false,
       true,
+      true,
       null,
       null,
       null,
       null
     ]
   },
-  "hash": "1f80ee3bf3df1163f23705ba17d2b7cb0383f19e60e748d192cf6341fd19884b"
+  "hash": "46744e95833173d9d31b902ab53a879d7f3925592a1260fec779b286e4258d0a"
 }

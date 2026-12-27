@@ -13,6 +13,7 @@ use super::{
         OwnTool, ToolChange, cancel_change, find_own_tools, remove_tool, request_change,
         restore_previous_content,
     },
+    progress::routes::progress_routes,
     shared_tool::{
         SharedTool, SharedToolId, copy_shared_tool, find_addable_tool_ids, find_shared_tools,
     },
@@ -48,6 +49,7 @@ struct ChangeRequest {
 
 pub fn custom_tool_routes() -> Router<ApplicationState> {
     Router::new()
+        .merge(progress_routes())
         .route("/custom-tools", get(show_tools))
         .route("/custom-tools/{tool_id}", delete(remove_own_tool))
         .route(

@@ -220,3 +220,80 @@ async fn a_private_tool_is_not_shared(database: PgPool) {
         json!({ "waiting_tools": [], "shared_tools": [] })
     );
 }
+
+async fn save_progress(client: &mut TestClient, path: &str, progress: Value) -> StatusCode {
+    let path = format!("{path}/progress");
+    let body = json!({ "progress": progress });
+    client.send(Method::PUT, &path, body).await.status
+}
+
+async fn start_over(client: &mut TestClient, path: &str) -> StatusCode {
+    let path = format!("{path}/progress");
+    client.send(Method::DELETE, &path, json!(null)).await.status
+}
+
+#[sqlx::test]
+async fn progress_is_kept_for_each_lesson_and_survives_a_change(database: PgPool) {
+    let (mut learner, path) = learn_with_tool(&database, vec![built_tool("blue()")]).await;
+    let use_id = learner.show_tools().await[0]["id"].clone();
+    let use_path = format!("/api/custom-tool-uses/{}", use_id.as_str().unwrap());
+    let client = &mut learner.client;
+    let progress = json!({ "row": 12, "ticked": ["cast on"] });
+    let status = save_progress(client, &use_path, progress.clone()).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let status = save_progress(client, &path, json!(3)).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    for unusable in [json!("x".repeat(50_001)), json!("\0")] {
+        let status = save_progress(client, &use_path, unusable).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    }
+
+    request_change(client, &path).await;
+    build(&database).await;
+    let tool_uses = client.get(&format!("{path}/uses")).await.body;
+    assert_eq!(tool_uses[0]["tool"]["code"], "blue()");
+    assert_eq!(tool_uses[0]["progress"], progress);
+    assert!(tool_uses[0]["progress_saved_at"].is_string());
+    assert_eq!(show_own_tools(client).await[0]["progress"], 3);
+
+    start_over(client, &use_path).await;
+    assert_eq!(learner.show_tools().await[0]["progress"], json!(null));
+}
+
+#[sqlx::test]
+async fn progress_belongs_to_one_learner(database: PgPool) {
+    let (mut learner, path) = learn_with_tool(&database, vec![]).await;
+    let use_id = learner.show_tools().await[0]["id"].clone();
+    let use_path = format!("/api/custom-tool-uses/{}", use_id.as_str().unwrap());
+    save_progress(&mut learner.client, &path, json!("my secret hat")).await;
+    let mut stranger = TestClient::registered(database.clone(), "stranger@example.com").await;
+    for path in [&path, &use_path] {
+        let status = save_progress(&mut stranger, path, json!(1)).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        let status = start_over(&mut stranger, path).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+    }
+    let tool_uses = stranger.get(&format!("{path}/uses")).await;
+    assert_eq!(tool_uses.body, json!([]));
+
+    let mut administrator = log_in_administrator(&database).await;
+    review(&mut administrator, "add_shared").await;
+    let tools = administrator.get("/api/tools").await.body.to_string();
+    assert!(!tools.contains("my secret hat"));
+}
+
+#[sqlx::test]
+async fn starting_over_gives_a_failed_tool_another_chance(database: PgPool) {
+    let (mut learner, _) = learn_with_tool(&database, vec![]).await;
+    let use_id = learner.show_tools().await[0]["id"].clone();
+    let use_path = format!("/api/custom-tool-uses/{}", use_id.as_str().unwrap());
+    sqlx::raw_sql("UPDATE custom_tool_uses SET has_failed = true, progress = '7'")
+        .execute(&database)
+        .await
+        .unwrap();
+    assert_eq!(learner.show_tools().await[0]["tool"]["status"], "broken");
+    save_progress(&mut learner.client, &use_path, json!(null)).await;
+    assert_eq!(learner.show_tools().await[0]["tool"]["status"], "broken");
+    start_over(&mut learner.client, &use_path).await;
+    assert_eq!(learner.show_tools().await[0]["tool"]["status"], "usable");
+}

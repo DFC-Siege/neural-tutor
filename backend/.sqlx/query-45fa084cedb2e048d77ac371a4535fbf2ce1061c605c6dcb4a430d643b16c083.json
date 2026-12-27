@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT\n            custom_tool_uses.id AS \"id: CustomToolUseId\",\n            custom_tool_uses.inquiry_id AS \"inquiry_id: InquiryId\",\n            custom_tool_uses.tool_id AS \"tool_id: CustomToolId\",\n            custom_tool_uses.has_failed,\n            custom_tools.version,\n            custom_tools.previous_content IS NOT NULL AS \"can_be_restored!\",\n            EXISTS (\n                SELECT FROM language_model_purposes\n                WHERE\n                    language_model_purposes.user_id = custom_tools.user_id\n                    AND language_model_purposes.purpose = 'tool_building'\n            ) AS \"has_builder!\",\n            custom_tool_uses.task,\n            custom_tool_uses.input_values AS \"input_values: Json<Vec<String>>\",\n            custom_tools.state AS \"state: CustomToolState\",\n            custom_tools.inputs AS \"inputs: Json<Vec<ToolInput>>\",\n            coalesce(custom_tools.name, '') AS \"name!\",\n            coalesce(custom_tools.code, '') AS \"code!\"\n        FROM custom_tool_uses\n        JOIN custom_tools ON custom_tools.id = custom_tool_uses.tool_id\n        JOIN inquiries ON inquiries.id = custom_tool_uses.inquiry_id\n        WHERE inquiries.user_id = $1 AND inquiries.subject_id = $2\n        ORDER BY custom_tool_uses.id\n        ",
+  "query": "\n        SELECT\n            custom_tool_uses.id AS \"id: CustomToolUseId\",\n            custom_tool_uses.inquiry_id AS \"inquiry_id: InquiryId\",\n            custom_tool_uses.tool_id AS \"tool_id: CustomToolId\",\n            custom_tool_uses.has_failed,\n            custom_tools.version,\n            custom_tools.previous_content IS NOT NULL AS \"can_be_restored!\",\n            EXISTS (\n                SELECT FROM language_model_purposes\n                WHERE\n                    language_model_purposes.user_id = custom_tools.user_id\n                    AND language_model_purposes.purpose = 'tool_building'\n            ) AS \"has_builder!\",\n            subjects.title AS subject_title,\n            inquiries.question,\n            custom_tool_uses.task,\n            custom_tool_uses.progress,\n            custom_tool_uses.progress_saved_at,\n            custom_tool_uses.input_values AS \"input_values: Json<Vec<String>>\",\n            custom_tools.state AS \"state: CustomToolState\",\n            custom_tools.inputs AS \"inputs: Json<Vec<ToolInput>>\",\n            coalesce(custom_tools.name, '') AS \"name!\",\n            coalesce(custom_tools.code, '') AS \"code!\"\n        FROM custom_tool_uses\n        JOIN custom_tools ON custom_tools.id = custom_tool_uses.tool_id\n        JOIN inquiries ON inquiries.id = custom_tool_uses.inquiry_id\n        JOIN subjects ON subjects.id = inquiries.subject_id\n        WHERE\n            inquiries.user_id = $1\n            AND ($2::uuid IS NULL OR inquiries.subject_id = $2)\n            AND ($3::uuid IS NULL OR custom_tool_uses.tool_id = $3)\n        ORDER BY custom_tool_uses.id\n        ",
   "describe": {
     "columns": [
       {
@@ -72,6 +72,28 @@
       },
       {
         "ordinal": 7,
+        "name": "subject_title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "subjects",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "question",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "inquiries",
+            "name": "question"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
         "name": "task",
         "type_info": "Text",
         "origin": {
@@ -82,7 +104,29 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 10,
+        "name": "progress",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "custom_tool_uses",
+            "name": "progress"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "progress_saved_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "custom_tool_uses",
+            "name": "progress_saved_at"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
         "name": "input_values: Json<Vec<String>>",
         "type_info": "Jsonb",
         "origin": {
@@ -93,7 +137,7 @@
         }
       },
       {
-        "ordinal": 9,
+        "ordinal": 13,
         "name": "state: CustomToolState",
         "type_info": {
           "Custom": {
@@ -118,7 +162,7 @@
         }
       },
       {
-        "ordinal": 10,
+        "ordinal": 14,
         "name": "inputs: Json<Vec<ToolInput>>",
         "type_info": "Jsonb",
         "origin": {
@@ -129,13 +173,13 @@
         }
       },
       {
-        "ordinal": 11,
+        "ordinal": 15,
         "name": "name!",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 12,
+        "ordinal": 16,
         "name": "code!",
         "type_info": "Text",
         "origin": "Expression"
@@ -143,6 +187,7 @@
     ],
     "parameters": {
       "Left": [
+        "Uuid",
         "Uuid",
         "Uuid"
       ]
@@ -158,10 +203,14 @@
       false,
       false,
       false,
+      true,
+      true,
+      false,
+      false,
       false,
       null,
       null
     ]
   },
-  "hash": "87189d6632f398dd8c702e97d94d293e04f8b229fd06c9f8af30af97ea20620d"
+  "hash": "45fa084cedb2e048d77ac371a4535fbf2ce1061c605c6dcb4a430d643b16c083"
 }

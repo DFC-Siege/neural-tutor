@@ -3,9 +3,16 @@ import { createFrameDocument, parseFrameMessage } from './tool_frame'
 
 test('code cannot end the script it is stored in', () => {
   const code = "root.innerHTML = '</script><script>$& $1'"
-  const frameDocument = createFrameDocument(code, [{ name: 'count', value: '<!--' }], {})
+  const frameDocument = createFrameDocument(code, [{ name: 'count', value: '<!--' }], {}, [
+    '</script>',
+  ])
   const content = /type="application\/json">([^<]*)<\/script>/.exec(frameDocument)?.[1] ?? ''
-  expect(JSON.parse(content)).toEqual({ code, inputs: { count: '<!--' }, theme: {} })
+  expect(JSON.parse(content)).toEqual({
+    code,
+    inputs: { count: '<!--' },
+    theme: {},
+    savedProgress: ['</script>'],
+  })
 })
 
 test('only known messages of a tool are accepted', () => {
@@ -18,7 +25,18 @@ test('only known messages of a tool are accepted', () => {
     kind: 'crashed',
     message: 'x',
   })
-  for (const data of [null, 'started', {}, { kind: 'resized', height: '1px' }, { kind: 'open' }]) {
+  expect(parseFrameMessage({ kind: 'progressed', progress: '{"row":3}' })).toEqual({
+    kind: 'progressed',
+    progress: { row: 3 },
+  })
+  for (const data of [
+    { kind: 'progressed', progress: '{' },
+    null,
+    'started',
+    {},
+    { kind: 'resized', height: '1px' },
+    { kind: 'open' },
+  ]) {
     expect(parseFrameMessage(data)).toBeUndefined()
   }
 })

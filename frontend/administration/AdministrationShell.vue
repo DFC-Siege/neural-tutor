@@ -66,7 +66,12 @@ function endSession() {
     <UserSection />
     <ToolSection />
     <AdministratorSection :current-administrator="session.administrator" />
-    <LanguageSelect class="max-w-form" :language="shownChoice" @choose="applyLanguage" />
+    <LanguageSelect
+      class="max-w-form"
+      :language="shownChoice"
+      :is-disabled="state.status === 'running'"
+      @choose="runAction(() => applyLanguage($event))"
+    />
   </main>
   <main v-else class="form-page grid gap-4">
     <h1 class="page-title">{{ translate('Administration') }}</h1>

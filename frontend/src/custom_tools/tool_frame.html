@@ -56,28 +56,35 @@
       TOOL_CONTENT
     </script>
     <script>
-      const { code, inputs, theme } = JSON.parse(document.getElementById('content').textContent)
+      const { code, inputs, theme, savedProgress } = JSON.parse(
+        document.getElementById('content').textContent,
+      )
       const root = document.getElementById('tool')
       delete window.RTCPeerConnection
       delete window.webkitRTCPeerConnection
       const send = (message) => parent.postMessage(message, '*')
+      const progress = Object.freeze({
+        saved: savedProgress,
+        save: (value) => send({ kind: 'progressed', progress: JSON.stringify(value) ?? 'null' }),
+      })
       const describeError = (error) => {
         const isAboutCode = error instanceof TypeError || error instanceof ReferenceError
         const summary = isAboutCode ? String(error) : (error?.name ?? 'Unknown error')
         const positions = String(error?.stack ?? '').match(/<anonymous>:\d+:\d+/g) ?? []
-        return [summary, ...positions.slice(0, 5)].join('\n')
+        const start = savedProgress === null ? [] : ['It had continued from progress.saved']
+        return [summary, ...positions.slice(0, 5), ...start].join('\n')
       }
       const reportCrash = (message) => send({ kind: 'crashed', message })
       const compile = () => {
         try {
-          return new Function('root', 'inputs', `'use strict';\n${code}`)
+          return new Function('root', 'inputs', 'progress', `'use strict';\n${code}`)
         } catch (error) {
           reportCrash(String(error))
         }
       }
       const run = (tool) => {
         try {
-          tool(root, inputs)
+          tool(root, inputs, progress)
         } catch (error) {
           return reportCrash(describeError(error))
         }

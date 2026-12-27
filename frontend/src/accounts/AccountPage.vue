@@ -52,7 +52,8 @@ function submit() {
     } else {
       await register(credentials)
     }
-    if (hasChosenLanguage.value) {
+    const isRemembered = selectedForm.value === 'register' && language !== null
+    if (hasChosenLanguage.value || isRemembered) {
       await saveLanguage(language)
     }
     await router.push({ name: selectedForm.value === 'log_in' ? 'home' : 'settings' })
@@ -106,6 +107,7 @@ function submit() {
       <ActionFeedback :state="state" :running-message="translate('One moment…')" />
     </form>
     <LanguageSelect
+      :is-disabled="state.status === 'running'"
       class="mt-8"
       :language="shownChoice"
       @choose="runAction(() => chooseLanguage($event))"
