@@ -2,7 +2,8 @@ use anyhow::{Context, anyhow};
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 
-use crate::{accounts::user::UserId, server::encryption::EncryptionKey};
+use super::encryption::EncryptionKey;
+use crate::accounts::user::UserId;
 
 tokio::task_local! {
     static CURRENT_KEY: ContentKey;

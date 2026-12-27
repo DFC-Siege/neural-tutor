@@ -21,7 +21,6 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: postgres://neural_tutor:${DATABASE_PASSWORD}@database:5432/neural_tutor
-      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY in .env}
       LANGUAGE_MODEL_NETWORK_ACCESS: ${LANGUAGE_MODEL_NETWORK_ACCESS:-public-only}
       AUTOMATIC_SOURCES: ${AUTOMATIC_SOURCES:-wikipedia}
       WIKIPEDIA_LANGUAGE: ${WIKIPEDIA_LANGUAGE:-en}

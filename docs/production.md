@@ -43,8 +43,6 @@ sudo neural-tutor create-administrator you@example.com
 | `createDatabase` | `true` by default, and needs PostgreSQL 15 or newer. When `false`, set `DATABASE_URL` in the `environmentFile` |
 | `claudeCode.enable` | Lets every user run `claude` with the login of the server. Needs `nixpkgs.config.allowUnfree`. Log in once with `sudo -u neural-tutor env HOME=/var/lib/neural-tutor claude`, with `claude` installed |
 
-Back up `/var/lib/neural-tutor/encryption-key` with the database: saved API keys cannot be read without it.
-
 ## Reverse proxy
 
 The application listens on `127.0.0.1:3000`. Put a reverse proxy with HTTPS in front of it, and rate limit `/api/session` and everything under `/api/account` there. Allow requests of 32 MB, for attached files, and answers that take 15 minutes. The NixOS module does all of this when you set a `domain`.

@@ -53,7 +53,6 @@ GitHub runs the same checks on `main` and on every pull request. It also looks f
 
 ```sh
 echo "DATABASE_PASSWORD=$(openssl rand -hex 32)" >> .env
-echo "ENCRYPTION_KEY=$(openssl rand -hex 32)" >> .env
 docker compose -f compose.production.yml up -d --build
 ```
 

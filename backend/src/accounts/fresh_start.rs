@@ -66,6 +66,7 @@ async fn delete_content(database: &mut PgConnection, user_id: UserId) -> sqlx::R
         "DELETE FROM sources WHERE user_id = $1",
         "DELETE FROM custom_tools WHERE user_id = $1",
         "DELETE FROM tutor_instructions WHERE user_id = $1",
+        "DELETE FROM language_model_connections WHERE user_id = $1",
         "DELETE FROM sessions WHERE user_id = $1",
         "DELETE FROM access_tokens WHERE user_id = $1",
     ] {

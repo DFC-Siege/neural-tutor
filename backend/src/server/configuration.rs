@@ -4,8 +4,6 @@ use clap::{Parser, Subcommand, ValueEnum, builder::NonEmptyStringValueParser};
 use serde::Serialize;
 use url::Url;
 
-use super::encryption::EncryptionKey;
-
 #[derive(Clone, Parser)]
 pub struct Configuration {
     #[command(subcommand)]
@@ -13,9 +11,6 @@ pub struct Configuration {
 
     #[arg(long, env, hide_env_values = true)]
     pub database_url: String,
-
-    #[arg(long, env, hide_env_values = true)]
-    pub encryption_key: EncryptionKey,
 
     #[arg(long, env, default_value = "127.0.0.1:3000")]
     pub listen_address: SocketAddr,

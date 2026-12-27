@@ -42,7 +42,7 @@ function showForm(form: OpenForm) {
     <p class="text-muted">
       {{
         translate(
-          'Your lessons, notes, images and tools are locked with your password. Administrators cannot read them. The language model you choose does receive your questions.',
+          'Your lessons, notes, images, tools and API keys are locked with your password. Administrators cannot read them. The language model you choose does receive your questions.',
         )
       }}
     </p>

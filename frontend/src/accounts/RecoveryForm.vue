@@ -41,7 +41,7 @@ function submit() {
     <p v-if="isStartingOver">
       {{
         translate(
-          'This deletes all your lessons, notes and tools. Without the recovery code nobody can open them.',
+          'This deletes all your lessons, notes, tools and API keys. Without the recovery code nobody can open them.',
         )
       }}
     </p>

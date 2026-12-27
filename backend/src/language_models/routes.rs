@@ -73,10 +73,8 @@ async fn show_connections(
     authenticated_user: AuthenticatedUser,
 ) -> ApplicationResult<Json<LanguageModels>> {
     let user_id = authenticated_user.user_id;
-    let encryption_key = &state.configuration.encryption_key;
-    let connections = find_connections(&state.database, encryption_key, user_id).await?;
-    let selected_connection =
-        find_selected_connection(&state.database, encryption_key, user_id).await?;
+    let connections = find_connections(&state.database, user_id).await?;
+    let selected_connection = find_selected_connection(&state.database, user_id).await?;
     Ok(Json(LanguageModels {
         connections: connections
             .into_iter()
@@ -110,9 +108,8 @@ async fn add_connection(
     Json(request): Json<LanguageModelConnectionRequest>,
 ) -> ApplicationResult<(StatusCode, Json<ConnectionReference>)> {
     let user_id = authenticated_user.user_id;
-    let encryption_key = &state.configuration.encryption_key;
     let connection = request.apply_to(None)?;
-    let id = insert_connection(&state.database, encryption_key, user_id, &connection).await?;
+    let id = insert_connection(&state.database, user_id, &connection).await?;
     select_connection(&state.database, user_id, id).await?;
     Ok((StatusCode::CREATED, Json(ConnectionReference { id })))
 }
@@ -124,15 +121,14 @@ async fn change_connection(
     Json(request): Json<LanguageModelConnectionRequest>,
 ) -> ApplicationResult<StatusCode> {
     let user_id = authenticated_user.user_id;
-    let encryption_key = &state.configuration.encryption_key;
-    let previous = find_connection(&state.database, encryption_key, user_id, connection_id)
+    let previous = find_connection(&state.database, user_id, connection_id)
         .await?
         .ok_or(ApplicationError::NotFound)?;
     let changed = SavedConnection {
         id: connection_id,
         connection: request.apply_to(Some(previous.connection))?,
     };
-    update_connection(&state.database, encryption_key, user_id, &changed).await?;
+    update_connection(&state.database, user_id, &changed).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -153,8 +149,7 @@ async fn choose_connection_for(
     Path((connection_id, purpose)): Path<(ConnectionId, ModelPurpose)>,
 ) -> ApplicationResult<StatusCode> {
     let user_id = authenticated_user.user_id;
-    let encryption_key = &state.configuration.encryption_key;
-    let saved_connection = find_connection(&state.database, encryption_key, user_id, connection_id)
+    let saved_connection = find_connection(&state.database, user_id, connection_id)
         .await?
         .ok_or(ApplicationError::NotFound)?;
     if let (ModelPurpose::WebSearch, LanguageModelConnection::Ollama { .. }) =

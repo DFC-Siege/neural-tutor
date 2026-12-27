@@ -73,6 +73,12 @@ async fn show_titles(client: &mut TestClient) -> Vec<Value> {
     titles.collect()
 }
 
+async fn list_connections(client: &mut TestClient) -> Vec<Value> {
+    let response = client.get("/api/language-models").await;
+    assert_eq!(response.status, StatusCode::OK);
+    response.body["connections"].as_array().unwrap().clone()
+}
+
 async fn read_whole_database(database: &PgPool) -> String {
     let tables: Vec<String> = sqlx::query_scalar(
         "SELECT table_name::text FROM information_schema.tables WHERE table_schema = 'public'",
@@ -119,6 +125,8 @@ async fn the_database_holds_nothing_readable(database: PgPool) {
         "secret_code",
         "31415",
         "private thoughts",
+        "secret key",
+        "test model",
         &code,
     ] {
         assert!(!contains(&content, secret), "{secret} can be read");
@@ -147,6 +155,7 @@ async fn a_reset_password_opens_nothing_without_the_recovery_code(database: PgPo
 
     let response = recover(client, &code.to_lowercase()).await;
     assert_eq!(response.status, StatusCode::OK);
+    assert!(!list_connections(client).await.is_empty());
     assert!(show_titles(client).await.contains(&json!("Entropy")));
     let response = log_in(client, TEMPORARY_PASSWORD).await;
     assert_eq!(response.status, StatusCode::UNAUTHORIZED);
@@ -169,6 +178,7 @@ async fn a_learner_without_the_code_can_start_over(database: PgPool) {
     assert_eq!(response.status, StatusCode::OK);
     assert!(response.body["new_recovery_code"].is_string());
     assert!(show_titles(client).await.is_empty());
+    assert!(list_connections(client).await.is_empty());
     let response = recover(client, &code).await;
     assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
 }

@@ -9,20 +9,6 @@ let
   name = "neural-tutor";
   directory = "/var/lib/${name}";
 
-  start = pkgs.writeShellScript "start-${name}" ''
-    set -euo pipefail
-    if [ -z "''${ENCRYPTION_KEY:-}" ]; then
-      if [ ! -s ${directory}/encryption-key ]; then
-        umask 077
-        ${lib.getExe pkgs.openssl} rand -hex 32 > ${directory}/new-encryption-key
-        mv ${directory}/new-encryption-key ${directory}/encryption-key
-      fi
-      ENCRYPTION_KEY="$(< ${directory}/encryption-key)"
-      export ENCRYPTION_KEY
-    fi
-    exec ${lib.getExe cfg.package} "$@"
-  '';
-
   serviceIdentity = {
     User = name;
     Group = name;
@@ -40,7 +26,7 @@ let
           ++ lib.mapAttrsToList (key: value: "--setenv=${key}=${value}") cfg.settings
         )
       } \
-      ${start} "$@"
+      ${lib.getExe cfg.package} "$@"
   '';
 in
 {
@@ -72,10 +58,7 @@ in
       type = lib.types.nullOr lib.types.str;
       default = null;
       example = "/run/secrets/neural-tutor";
-      description = ''
-        File with secret settings, such as SPEECH_API_KEY. Without an ENCRYPTION_KEY in it, a key
-        is made in ${directory}/encryption-key.
-      '';
+      description = "File with secret settings, such as SPEECH_API_KEY.";
     };
 
     createDatabase = lib.mkOption {
@@ -140,7 +123,7 @@ in
       environment = lib.mapAttrs (_: lib.replaceStrings [ "%" ] [ "%%" ]) cfg.settings;
       path = lib.optional cfg.claudeCode.enable cfg.claudeCode.package;
       serviceConfig = serviceIdentity // {
-        ExecStart = start;
+        ExecStart = lib.getExe cfg.package;
         Restart = "on-failure";
         RestartSec = 5;
         CapabilityBoundingSet = "";

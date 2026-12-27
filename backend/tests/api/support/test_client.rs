@@ -57,11 +57,9 @@ impl TestClient {
     }
 
     fn create_configuration(network_access: &str) -> Configuration {
-        let encryption_key = "ab".repeat(32);
         Configuration::parse_from([
             "neural_tutor",
             "--database-url=unused",
-            &format!("--encryption-key={encryption_key}"),
             "--automatic-sources=disabled",
             &format!("--language-model-network-access={network_access}"),
         ])

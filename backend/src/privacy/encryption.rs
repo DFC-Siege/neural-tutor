@@ -1,6 +1,4 @@
-use std::str::FromStr;
-
-use anyhow::{Context, anyhow, ensure};
+use anyhow::{anyhow, ensure};
 use chacha20poly1305::{
     KeyInit, XChaCha20Poly1305, XNonce,
     aead::{Aead, Payload},
@@ -8,19 +6,7 @@ use chacha20poly1305::{
 
 const NONCE_LENGTH: usize = 24;
 
-#[derive(Clone)]
 pub struct EncryptionKey([u8; 32]);
-
-impl FromStr for EncryptionKey {
-    type Err = anyhow::Error;
-
-    fn from_str(value: &str) -> anyhow::Result<Self> {
-        let mut key = [0; 32];
-        hex::decode_to_slice(value, &mut key)
-            .context("the encryption key must be 64 hexadecimal characters")?;
-        Ok(Self(key))
-    }
-}
 
 impl EncryptionKey {
     pub fn from_bytes(bytes: [u8; 32]) -> Self {
@@ -52,7 +38,7 @@ impl EncryptionKey {
         };
         XChaCha20Poly1305::new(&self.0.into())
             .decrypt(&XNonce::from(nonce), payload)
-            .map_err(|_| anyhow!("could not decrypt the value, was the encryption key changed?"))
+            .map_err(|_| anyhow!("could not decrypt the value"))
     }
 }
 
@@ -61,7 +47,7 @@ mod tests {
     use super::*;
 
     fn example_key() -> EncryptionKey {
-        "ab".repeat(32).parse().unwrap()
+        EncryptionKey::from_bytes([7; 32])
     }
 
     #[test]

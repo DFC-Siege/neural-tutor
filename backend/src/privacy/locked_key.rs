@@ -2,11 +2,11 @@ use anyhow::{Context, anyhow, ensure};
 use argon2::Argon2;
 use tokio::task::spawn_blocking;
 
-use super::content_key::{ContentKey, calculate_code};
-use crate::{
-    accounts::{credentials::Password, user::UserId},
-    server::encryption::EncryptionKey,
+use super::{
+    content_key::{ContentKey, calculate_code},
+    encryption::EncryptionKey,
 };
+use crate::accounts::{credentials::Password, user::UserId};
 
 const SALT_LENGTH: usize = 16;
 

@@ -22,7 +22,7 @@ A Rust backend with PostgreSQL, and a Vue frontend that shows the graph.
 | `practice` | Cards from lessons and when to review them |
 | `privacy` | The key of each learner, and encrypting what they write |
 | `search` | Finding subjects and lessons despite typing mistakes |
-| `server` | Configuration, encryption, errors and shared state |
+| `server` | Configuration, errors and shared state |
 | `speech` | Reading text aloud with a voice engine |
 | `sources` | Wikipedia articles, web pages, curricula and published tests, split into passages |
 
@@ -78,7 +78,7 @@ A learner can also start with a plan. The planner compares published curricula w
 
 ## Privacy
 
-Every learner has a random key that encrypts what they write and receive: subjects, lessons, sources, notes, images, tools and progress. The key is only stored locked, once with the password, once with the recovery code, and once with each session and access token. The server knows none of these four, only hashes. A password reset by an administrator therefore opens nothing without the recovery code.
+Every learner has a random key that encrypts what they write and receive: subjects, lessons, sources, notes, images, tools, progress and API keys. The key is only stored locked, once with the password, once with the recovery code, and once with each session and access token. The server knows none of these four, only hashes. A password reset by an administrator therefore opens nothing without the recovery code.
 
 `Private<T>` in `backend/src/privacy` encrypts a column while saving and decrypts it while loading, with the key of the current request. Without a key both fail. Because PostgreSQL only sees encrypted bytes, sorting, searching and ranking happen in Rust, and a keyed fingerprint keeps names unique.
 

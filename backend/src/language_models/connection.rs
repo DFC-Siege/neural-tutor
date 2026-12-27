@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 use url::Url;
 
+use crate::privacy::private::Private;
+
 #[derive(Serialize, Deserialize)]
 pub struct ApiKey(String);
 
@@ -74,6 +76,12 @@ impl ModelName {
 
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+}
+
+impl From<Private<LanguageModelConnection>> for LanguageModelConnection {
+    fn from(private: Private<LanguageModelConnection>) -> Self {
+        private.0
     }
 }
 

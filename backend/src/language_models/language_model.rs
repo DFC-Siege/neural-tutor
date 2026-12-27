@@ -30,8 +30,7 @@ pub struct LanguageModel {
 
 impl LanguageModel {
     pub async fn of_user(state: &ApplicationState, user_id: UserId) -> ApplicationResult<Self> {
-        let encryption_key = &state.configuration.encryption_key;
-        let saved_connection = find_selected_connection(&state.database, encryption_key, user_id)
+        let saved_connection = find_selected_connection(&state.database, user_id)
             .await?
             .ok_or(ApplicationError::LanguageModelNotConnected)?;
         Ok(Self::new(state, saved_connection))
@@ -43,12 +42,10 @@ impl LanguageModel {
         purpose: ModelPurpose,
     ) -> ApplicationResult<Option<Self>> {
         let database = &state.database;
-        let encryption_key = &state.configuration.encryption_key;
         let Some(connection_id) = find_connection_id_for(database, user_id, purpose).await? else {
             return Ok(None);
         };
-        let saved_connection =
-            find_connection(database, encryption_key, user_id, connection_id).await?;
+        let saved_connection = find_connection(database, user_id, connection_id).await?;
         Ok(saved_connection.map(|saved_connection| Self::new(state, saved_connection)))
     }
 
