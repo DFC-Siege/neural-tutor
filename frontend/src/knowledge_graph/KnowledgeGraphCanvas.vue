@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { translate } from '../localization/translate'
 import cytoscape, { type Css, type Core, type LayoutOptions } from 'cytoscape'
 import fcose, { type FcoseLayoutOptions } from 'cytoscape-fcose'
 import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
@@ -107,5 +108,10 @@ function fitGraph() {
 </script>
 
 <template>
-  <div ref="container" class="h-full w-full" role="img" aria-label="Graph of your subjects"></div>
+  <div
+    ref="container"
+    class="h-full w-full"
+    role="img"
+    :aria-label="translate('Graph of your subjects')"
+  ></div>
 </template>

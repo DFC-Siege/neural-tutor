@@ -3,7 +3,7 @@ use serde::Deserialize;
 use sqlx::PgPool;
 
 use crate::{
-    accounts::user::UserId,
+    accounts::{language::find_writing_instructions, user::UserId},
     knowledge_graph::subject::{Subject, SubjectTitle, find_subject_by_title},
     language_models::{language_model::LanguageModel, providers::LanguageModelPrompt},
     server::application_error::ApplicationResult,
@@ -42,7 +42,8 @@ pub async fn find_requested_subject(
             subject: Some(subject),
         });
     }
-    let title = name_requested_subject(language_model, request).await?;
+    let writing_instructions = find_writing_instructions(database, user_id).await?;
+    let title = name_requested_subject(language_model, request, &writing_instructions).await?;
     let subject = find_subject_by_title(database, user_id, &title).await?;
     Ok(RequestedSubject { title, subject })
 }
@@ -50,12 +51,13 @@ pub async fn find_requested_subject(
 async fn name_requested_subject(
     language_model: &LanguageModel,
     request: &SubjectTitle,
+    writing_instructions: &str,
 ) -> ApplicationResult<SubjectTitle> {
     if !is_sentence(request.as_str()) {
         return Ok(request.clone());
     }
     let prompt = LanguageModelPrompt {
-        instructions: NAMING_INSTRUCTIONS.to_owned(),
+        instructions: format!("{NAMING_INSTRUCTIONS}{writing_instructions}"),
         message: request.as_str().to_owned(),
     };
     let named_subject: NamedSubject = language_model.request_answer(prompt).await?;

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { translate, type TranslationKey } from '../../localization/translate'
 import AnnotatedText from '../../annotations/lesson_text/AnnotatedText.vue'
 import LessonExerciseList from '../../exercises/LessonExerciseList.vue'
 import CorrectionDetails from '../../lesson_review/CorrectionDetails.vue'
@@ -18,7 +19,7 @@ const props = defineProps<{
 }>()
 defineEmits<{ select: []; showEarlier: [inquiryId: string] }>()
 
-const depthDescriptions: Record<InquiryDepth, string> = {
+const depthDescriptions: Record<InquiryDepth, TranslationKey> = {
   goes_deeper: 'Goes deeper',
   definition: 'Foundation: definition',
   axiom: 'Foundation: axiom',
@@ -48,14 +49,14 @@ const explanation = computed(() => renderMarkdown(props.inquiry.explanation))
       class="text-link block max-w-full truncate text-left text-sm"
       @click="$emit('showEarlier', earlierInquiry.id)"
     >
-      Follows from: <InlineMarkdown :text="earlierInquiry.question" />
+      {{ translate('Follows from:') }} <InlineMarkdown :text="earlierInquiry.question" />
     </button>
     <h2>
       <button
         type="button"
         class="cursor-pointer py-1 text-left font-semibold wrap-anywhere"
         :class="inquiry.parent_inquiry_id === null ? 'text-2xl' : 'text-lg'"
-        :title="isOpen ? 'Continue from this answer' : 'Open this answer'"
+        :title="isOpen ? translate('Continue from this answer') : translate('Open this answer')"
         :aria-expanded="isOpen"
         @click="$emit('select')"
       >
@@ -71,8 +72,10 @@ const explanation = computed(() => renderMarkdown(props.inquiry.explanation))
       <LessonExerciseList :exercises="inquiry.exercises" />
       <CitationList :citations="inquiry.citations" />
       <small class="text-muted">
-        {{ depthDescriptions[inquiry.depth] }}
-        <template v-if="inquiry.citations.length === 0">· from the model, without sources</template>
+        {{ translate(depthDescriptions[inquiry.depth]) }}
+        <template v-if="inquiry.citations.length === 0">{{
+          translate('· from the model, without sources')
+        }}</template>
       </small>
       <slot></slot>
     </div>

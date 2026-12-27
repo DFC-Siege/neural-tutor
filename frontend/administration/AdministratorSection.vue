@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { translate } from '../src/localization/translate'
 import type { Credentials } from '../src/accounts/account'
 import { useServerAction } from '../src/server/server_action'
 import ActionFeedback from '../src/user_interface/ActionFeedback.vue'
@@ -30,7 +31,7 @@ function add(credentials: Credentials) {
 }
 
 function confirmDeletion({ id, email }: Administrator) {
-  if (window.confirm(`Remove administrator ${email}?`)) {
+  if (window.confirm(translate('Remove administrator {email}?', { email }))) {
     return runAction(async () => {
       await deleteAdministrator(id)
       await reloadAdministrators()
@@ -41,8 +42,8 @@ function confirmDeletion({ id, email }: Administrator) {
 
 <template>
   <section class="grid gap-4">
-    <h2 class="section-title">Administrators</h2>
-    <ActionFeedback :state="state" running-message="One moment…" />
+    <h2 class="section-title">{{ translate('Administrators') }}</h2>
+    <ActionFeedback :state="state" :running-message="translate('One moment…')" />
     <ul class="grid gap-2">
       <li
         v-for="administrator in administrators"
@@ -50,15 +51,17 @@ function confirmDeletion({ id, email }: Administrator) {
         class="flex items-center justify-between"
       >
         {{ administrator.email }}
-        <span v-if="administrator.id === currentAdministrator.id" class="text-muted">You</span>
+        <span v-if="administrator.id === currentAdministrator.id" class="text-muted">{{
+          translate('You')
+        }}</span>
         <button v-else type="button" class="icon-button" @click="confirmDeletion(administrator)">
-          Remove
+          {{ translate('Remove') }}
         </button>
       </li>
     </ul>
-    <h3 class="font-semibold">Add an administrator</h3>
+    <h3 class="font-semibold">{{ translate('Add an administrator') }}</h3>
     <CredentialsForm
-      submit-label="Add administrator"
+      :submit-label="translate('Add administrator')"
       password-autocomplete="new-password"
       :submit="add"
     />

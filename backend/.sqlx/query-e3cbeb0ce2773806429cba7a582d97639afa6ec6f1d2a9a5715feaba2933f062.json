@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT id AS \"id: UserId\", email, password_hash\n        FROM users\n        WHERE lower(email) = lower($1)\n        ",
+  "query": "\n        INSERT INTO users (id, email, password_hash)\n        VALUES ($1, $2, $3)\n        ON CONFLICT DO NOTHING\n        RETURNING id AS \"id: UserId\", email, language AS \"language: Language\"\n        ",
   "describe": {
     "columns": [
       {
@@ -27,26 +27,41 @@
       },
       {
         "ordinal": 2,
-        "name": "password_hash",
-        "type_info": "Text",
+        "name": "language: Language",
+        "type_info": {
+          "Custom": {
+            "name": "language",
+            "kind": {
+              "Enum": [
+                "en",
+                "nl",
+                "de",
+                "fr",
+                "es"
+              ]
+            }
+          }
+        },
         "origin": {
           "Table": {
             "table": "users",
-            "name": "password_hash"
+            "name": "language"
           }
         }
       }
     ],
     "parameters": {
       "Left": [
+        "Uuid",
+        "Text",
         "Text"
       ]
     },
     "nullable": [
       false,
       false,
-      false
+      true
     ]
   },
-  "hash": "a25d019409504dbffb14ca601b2329310bc760473e0ee71db5dc7444ade52515"
+  "hash": "e3cbeb0ce2773806429cba7a582d97639afa6ec6f1d2a9a5715feaba2933f062"
 }

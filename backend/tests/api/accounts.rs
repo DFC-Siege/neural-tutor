@@ -1,8 +1,8 @@
 use axum::http::{Method, StatusCode};
-use serde_json::json;
+use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use crate::support::test_client::TestClient;
+use crate::support::{fake_language_model::FakeLanguageModel, test_client::TestClient};
 
 #[sqlx::test]
 async fn user_can_register_log_out_and_log_in(database: PgPool) {
@@ -65,4 +65,36 @@ async fn short_password_is_rejected(database: PgPool) {
     let credentials = json!({ "email": "learner@example.com", "password": "short" });
     let response = client.send(Method::POST, "/api/account", credentials).await;
     assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+#[sqlx::test]
+async fn a_chosen_language_is_kept_and_used_for_lessons(database: PgPool) {
+    let language_model = FakeLanguageModel::teaching_entropy().await;
+    let mut client = TestClient::registered(database, "learner@example.com").await;
+    client
+        .connect_language_model(&language_model.base_url)
+        .await;
+    client.introduce_entropy().await;
+    assert_eq!(
+        client.get("/api/account").await.body["language"],
+        json!(null)
+    );
+
+    let path = "/api/account/language";
+    let response = client
+        .send(Method::PUT, path, json!({ "language": "nl" }))
+        .await;
+    assert_eq!(response.status, StatusCode::NO_CONTENT);
+    let response = client
+        .send(Method::PUT, path, json!({ "language": "xx" }))
+        .await;
+    assert!(response.status.is_client_error());
+    assert_eq!(client.get("/api/account").await.body["language"], "nl");
+
+    let question = json!({ "title": "How do vaccines train the immune system?" });
+    client.send(Method::POST, "/api/subjects", question).await;
+    let requests = language_model.received_requests();
+    let is_dutch = |request: &Value| request.to_string().contains("The learner chose Dutch");
+    assert!(!is_dutch(&requests[0]));
+    assert!(requests.len() > 1 && requests[1..].iter().all(is_dutch));
 }

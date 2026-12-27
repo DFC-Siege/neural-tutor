@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { sendRequest } from '../server/request'
+import type { TranslationKey } from '../localization/translate'
 import type { Mastery } from './mastery'
 
 export type SubjectConnectionKind = 'prerequisite' | 'explained_by' | 'part_of' | 'related_to'
@@ -29,16 +30,16 @@ export type KnowledgeOverview = {
   categories: Category[]
 }
 
-export type RelatedSubject = { subject: SubjectOverview; relation: string }
+export type RelatedSubject = { subject: SubjectOverview; relation: TranslationKey }
 
-const outgoingRelations: Record<SubjectConnectionKind, string> = {
+const outgoingRelations: Record<SubjectConnectionKind, TranslationKey> = {
   prerequisite: 'Understand first',
   explained_by: 'Explained by',
   part_of: 'Part of',
   related_to: 'Related to',
 }
 
-const incomingRelations: Record<SubjectConnectionKind, string> = {
+const incomingRelations: Record<SubjectConnectionKind, TranslationKey> = {
   prerequisite: 'Prepares you for',
   explained_by: 'Helps explain',
   part_of: 'Contains',

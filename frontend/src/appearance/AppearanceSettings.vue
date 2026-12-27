@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { translate, translateIfKnown, type TranslationKey } from '../localization/translate'
 import {
   appearance,
   defaultAppearance,
@@ -9,7 +10,7 @@ import {
 } from './appearance'
 import { colorNames, themePresets, type ColorName } from './theme_presets'
 
-const colorLabels: Record<ColorName, string> = {
+const colorLabels: Record<ColorName, TranslationKey> = {
   background: 'Background',
   surface: 'Surfaces',
   content: 'Text',
@@ -54,7 +55,7 @@ function changeColor(name: ColorName, event: Event) {
         :aria-pressed="appearance.colorChoice.source === 'system'"
         @click="chooseColors({ source: 'system' })"
       >
-        Follow my system
+        {{ translate('Follow my system') }}
       </button>
       <button
         v-for="{ name, colors } in themePresets"
@@ -85,7 +86,7 @@ function changeColor(name: ColorName, event: Event) {
         :aria-pressed="appearance.colorChoice.source === 'custom'"
         @click="chooseColors({ source: 'custom', colors: readCurrentColors() })"
       >
-        Customize these colors…
+        {{ translate('Customize these colors…') }}
       </button>
     </div>
 
@@ -100,12 +101,12 @@ function changeColor(name: ColorName, event: Event) {
           :value="currentColors[name]"
           @input="changeColor(name, $event)"
         />
-        {{ colorLabels[name] }}
+        {{ translate(colorLabels[name]) }}
       </label>
     </div>
 
     <label class="field-label">
-      Rounding
+      {{ translate('Rounding') }}
       <input
         v-model.number="appearance.roundingInRem"
         type="range"
@@ -116,7 +117,7 @@ function changeColor(name: ColorName, event: Event) {
       />
     </label>
     <label class="field-label">
-      Spacing
+      {{ translate('Spacing') }}
       <input
         v-model.number="appearance.spacingInRem"
         type="range"
@@ -127,9 +128,11 @@ function changeColor(name: ColorName, event: Event) {
       />
     </label>
     <label class="field-label">
-      Font
+      {{ translate('Font') }}
       <select v-model="appearance.fontFamily" class="text-field">
-        <option v-for="(_, name) in fontFamilies" :key="name">{{ name }}</option>
+        <option v-for="(_, name) in fontFamilies" :key="name" :value="name">
+          {{ translateIfKnown(name) }}
+        </option>
       </select>
     </label>
     <button
@@ -137,7 +140,7 @@ function changeColor(name: ColorName, event: Event) {
       class="button justify-self-start"
       @click="appearance = { ...defaultAppearance }"
     >
-      Reset appearance
+      {{ translate('Reset appearance') }}
     </button>
   </div>
 </template>

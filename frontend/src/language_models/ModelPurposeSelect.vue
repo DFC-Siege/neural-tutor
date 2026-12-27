@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { translate } from '../localization/translate'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import {
@@ -46,6 +47,6 @@ function changeSelection(event: Event) {
       </select>
     </label>
     <small class="text-muted"><slot></slot></small>
-    <ActionFeedback :state="state" running-message="One moment…" />
+    <ActionFeedback :state="state" :running-message="translate('One moment…')" />
   </div>
 </template>

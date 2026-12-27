@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { translate } from '../localization/translate'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import { addSharedTool, isBeingMade, loadToolOverview, type ToolOverview } from './custom_tool'
@@ -32,14 +33,17 @@ function add(sharedToolId: string) {
 <template>
   <main>
     <div class="page grid gap-10">
-      <h1 class="page-title">Tools</h1>
-      <ActionFeedback :state="state" running-message="One moment…" />
+      <h1 class="page-title">{{ translate('Tools') }}</h1>
+      <ActionFeedback :state="state" :running-message="translate('One moment…')" />
       <template v-if="overview">
         <section class="grid gap-4">
-          <h2 class="section-title">Your tools</h2>
+          <h2 class="section-title">{{ translate('Your tools') }}</h2>
           <p class="text-muted">
-            Ask for a tool in any lesson. An administrator can see the tools made for you, but not
-            your lessons, and can share them with everyone.
+            {{
+              translate(
+                'Ask for a tool in any lesson. An administrator can see the tools made for you, but not your lessons, and can share them with everyone.',
+              )
+            }}
           </p>
           <ul v-if="overview.own_tools.length > 0" class="grid gap-3">
             <OwnToolItem
@@ -49,17 +53,21 @@ function add(sharedToolId: string) {
               :reload-tools="reloadTools"
             />
           </ul>
-          <p v-else>You have no tools yet.</p>
+          <p v-else>{{ translate('You have no tools yet.') }}</p>
         </section>
         <section v-if="addableTools.length > 0" class="grid gap-4">
-          <h2 class="section-title">Shared tools</h2>
+          <h2 class="section-title">{{ translate('Shared tools') }}</h2>
           <p class="text-muted">
-            Lessons add these to your tools when they use them, unless you removed them before.
+            {{
+              translate(
+                'Lessons add these to your tools when they use them, unless you removed them before.',
+              )
+            }}
           </p>
           <ul class="grid gap-3">
             <SharedToolItem v-for="tool in addableTools" :key="tool.id" :tool="tool">
               <button type="button" class="button justify-self-start" @click="add(tool.id)">
-                Add to my tools
+                {{ translate('Add to my tools') }}
               </button>
             </SharedToolItem>
           </ul>

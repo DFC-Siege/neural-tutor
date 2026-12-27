@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { translate } from '../localization/translate'
 import { findLinkedPassage } from '../annotations/lesson_text/linked_passage'
 import type { CustomToolUse } from '../custom_tools/custom_tool'
 import CustomToolCard from '../custom_tools/CustomToolCard.vue'
@@ -105,7 +106,7 @@ async function reloadMedia() {
 
 function askWhy() {
   if (selectedInquiryId.value !== null) {
-    askQuestion(WHY_QUESTION)
+    askQuestion(translate(WHY_QUESTION))
   }
 }
 
@@ -213,10 +214,16 @@ async function scrollTo(elementId: string, block: ScrollLogicalPosition) {
 
     <footer class="sticky bottom-0 border-t border-border bg-surface">
       <div class="mx-auto grid max-w-reading gap-2 px-content py-bar-y">
-        <ActionFeedback :state="state" running-message="Thinking…" :cancel="cancelAction" />
+        <ActionFeedback
+          :state="state"
+          :running-message="translate('Thinking…')"
+          :cancel="cancelAction"
+        />
         <p v-if="finishedTool" class="flex items-center justify-between gap-3" role="status">
-          Your tool is ready.
-          <button type="button" class="button" @click="showFinishedTool(finishedTool)">Show</button>
+          {{ translate('Your tool is ready.') }}
+          <button type="button" class="button" @click="showFinishedTool(finishedTool)">
+            {{ translate('Show') }}
+          </button>
         </p>
         <QuestionForm
           v-if="selectedInquiry"

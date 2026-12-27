@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { translate } from '../localization/translate'
 import { accountState } from '../accounts/account'
 import CorrectionNotification from '../lesson_review/CorrectionNotification.vue'
 import SearchBar from '../search/SearchBar.vue'
@@ -9,7 +10,7 @@ const destinations = [
   { name: 'home', label: 'Subjects' },
   { name: 'bookmarks', label: 'Bookmarks' },
   { name: 'tools', label: 'Tools' },
-]
+] as const
 </script>
 
 <template>
@@ -18,7 +19,7 @@ const destinations = [
       v-if="isLoggedIn"
       class="grid grid-cols-2 items-center gap-x-4 border-b border-border bg-surface px-bar-x sm:grid-cols-[1fr_minmax(0,var(--container-search))_1fr]"
     >
-      <nav class="flex gap-5" aria-label="Main">
+      <nav class="flex gap-5" :aria-label="translate('Main')">
         <RouterLink
           v-for="{ name, label } in destinations"
           :key="name"
@@ -26,7 +27,7 @@ const destinations = [
           class="navigation-link"
           exact-active-class="border-accent! text-content!"
         >
-          {{ label }}
+          {{ translate(label) }}
         </RouterLink>
       </nav>
       <SearchBar class="order-last col-span-2 pb-2 sm:order-none sm:col-span-1 sm:pb-0" />
@@ -35,7 +36,7 @@ const destinations = [
         class="navigation-link justify-self-end"
         exact-active-class="border-accent! text-content!"
       >
-        Settings
+        {{ translate('Settings') }}
       </RouterLink>
     </header>
     <RouterView v-slot="{ Component, route }">

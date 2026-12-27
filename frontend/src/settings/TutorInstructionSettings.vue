@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { translate } from '../localization/translate'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import {
@@ -28,7 +29,7 @@ function save() {
 }
 
 function confirmReset() {
-  if (window.confirm('Replace your instructions with the default ones?')) {
+  if (window.confirm(translate('Replace your instructions with the default ones?'))) {
     return runAction(async () => {
       await resetTutorInstructions()
       await showSavedInstructions()
@@ -49,16 +50,18 @@ function confirmReset() {
         class="text-field font-mono text-sm"
         rows="14"
         maxlength="20000"
-        aria-label="Tutor instructions"
+        :aria-label="translate('Tutor instructions')"
         required
       ></textarea>
       <div class="flex flex-wrap gap-2">
         <button type="submit" class="primary-button" :disabled="instructions === savedInstructions">
-          Save
+          {{ translate('Save') }}
         </button>
-        <button type="button" class="button" @click="confirmReset">Reset to default</button>
+        <button type="button" class="button" @click="confirmReset">
+          {{ translate('Reset to default') }}
+        </button>
       </div>
     </fieldset>
-    <ActionFeedback :state="state" running-message="One moment…" />
+    <ActionFeedback :state="state" :running-message="translate('One moment…')" />
   </form>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { translate } from '../../localization/translate'
 import { useServerAction } from '../../server/server_action'
 import ActionFeedback from '../../user_interface/ActionFeedback.vue'
 import { addPassageNote, changeNote, type PassageNote } from '../notes/note'
@@ -25,7 +26,7 @@ function save(content: string) {
 <template>
   <section
     class="grid gap-2 rounded-control border border-border bg-surface p-3 shadow-lg"
-    aria-label="Note on this text"
+    :aria-label="translate('Note on this text')"
   >
     <blockquote class="line-clamp-2 border-l-3 border-accent pl-2 text-sm text-muted wrap-anywhere">
       {{ draft.kind === 'new' ? draft.passage.quote : draft.note.passage.quote }}

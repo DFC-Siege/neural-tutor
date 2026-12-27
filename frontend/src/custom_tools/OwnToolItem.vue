@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { translate } from '../localization/translate'
 import type { OwnTool } from './custom_tool'
 import ToolActions from './ToolActions.vue'
 import ToolPreview from './ToolPreview.vue'
@@ -11,7 +12,9 @@ const isOpen = ref(false)
 const tool = computed(() => props.ownTool.tool)
 const lessonDescription = computed(() => {
   const count = props.ownTool.lesson_count
-  return count === 1 ? 'Used in 1 lesson' : `Used in ${count} lessons`
+  return count === 1
+    ? translate('Used in 1 lesson')
+    : translate('Used in {count} lessons', { count })
 })
 </script>
 
@@ -32,10 +35,15 @@ const lessonDescription = computed(() => {
       <ToolStatusMessage :status="tool.status" />
     </template>
     <small class="text-muted">
-      {{ lessonDescription }}<template v-if="ownTool.is_shared"> · Shared with everyone</template>
+      {{ lessonDescription
+      }}<template v-if="ownTool.is_shared"> {{ translate('· Shared with everyone') }}</template>
     </small>
     <p v-if="ownTool.failed_change" class="text-sm text-error">
-      This change did not work, so the tool stayed the same: {{ ownTool.failed_change }}
+      {{
+        translate('This change did not work, so the tool stayed the same: {change}', {
+          change: ownTool.failed_change,
+        })
+      }}
     </p>
     <ToolPreview
       v-if="isOpen && tool.status === 'usable'"

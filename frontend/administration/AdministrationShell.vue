@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { applyLanguage, shownChoice } from '../src/localization/language'
+import LanguageSelect from '../src/localization/LanguageSelect.vue'
+import { translate } from '../src/localization/translate'
 import type { Credentials } from '../src/accounts/account'
 import { onUnauthorizedResponse, ServerError } from '../src/server/request'
 import { useServerAction } from '../src/server/server_action'
@@ -50,26 +53,29 @@ function endSession() {
 <template>
   <main v-if="session.status === 'logged_in'" class="page grid gap-12">
     <header class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="page-title">Administration</h1>
+      <h1 class="page-title">{{ translate('Administration') }}</h1>
       <div class="flex items-center gap-3 text-muted">
         {{ session.administrator.email }}
-        <button type="button" class="button text-content" @click="endSession">Log out</button>
+        <button type="button" class="button text-content" @click="endSession">
+          {{ translate('Log out') }}
+        </button>
       </div>
     </header>
-    <ActionFeedback :state="state" running-message="One moment…" />
+    <ActionFeedback :state="state" :running-message="translate('One moment…')" />
     <RegistrationSection />
     <UserSection />
     <ToolSection />
     <AdministratorSection :current-administrator="session.administrator" />
+    <LanguageSelect class="max-w-form" :language="shownChoice" @choose="applyLanguage" />
   </main>
   <main v-else class="form-page grid gap-4">
-    <h1 class="page-title">Administration</h1>
+    <h1 class="page-title">{{ translate('Administration') }}</h1>
     <CredentialsForm
       v-if="session.status === 'logged_out'"
-      submit-label="Log in"
+      :submit-label="translate('Log in')"
       password-autocomplete="current-password"
       :submit="startSession"
     />
-    <ActionFeedback :state="state" running-message="One moment…" />
+    <ActionFeedback :state="state" :running-message="translate('One moment…')" />
   </main>
 </template>

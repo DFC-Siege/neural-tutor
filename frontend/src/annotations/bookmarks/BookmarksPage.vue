@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
+import { translate } from '../../localization/translate'
 import {
   knowledgeOverview,
   reloadKnowledgeOverview,
@@ -24,10 +25,10 @@ onMounted(() =>
 <template>
   <main>
     <div class="page grid gap-8">
-      <h1 class="page-title">Bookmarks</h1>
-      <ActionFeedback :state="state" running-message="Loading your bookmarks…" />
+      <h1 class="page-title">{{ translate('Bookmarks') }}</h1>
+      <ActionFeedback :state="state" :running-message="translate('Loading your bookmarks…')" />
       <p v-if="state.status === 'idle' && bookmarks.length === 0" class="text-muted">
-        Select text in a lesson and highlight it to find it back here.
+        {{ translate('Select text in a lesson and highlight it to find it back here.') }}
       </p>
       <section
         v-for="{ categoryPath, subjects } in bookmarkedCategories"
@@ -45,7 +46,7 @@ onMounted(() =>
             >
               <RouterLink
                 class="line-clamp-4 wrap-anywhere hover:text-accent"
-                title="Open in the lesson"
+                :title="translate('Open in the lesson')"
                 :to="{
                   name: 'subject',
                   params: { subjectId: subject.id },
@@ -59,7 +60,7 @@ onMounted(() =>
                 class="icon-button text-sm"
                 @click="runAction(() => deleteBookmark(id))"
               >
-                Remove
+                {{ translate('Remove') }}
               </button>
             </li>
           </ul>

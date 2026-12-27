@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onActivated, ref } from 'vue'
+import { translate } from '../localization/translate'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import { addSource, loadSources, removeSource, type NewSource, type Source } from './source'
@@ -47,7 +48,9 @@ function remove(sourceId: string) {
 <template>
   <section class="grid gap-5">
     <p class="text-muted">
-      Answers prefer these sources over what the model already knows, and quote them.
+      {{
+        translate('Answers prefer these sources over what the model already knows, and quote them.')
+      }}
     </p>
     <ul class="grid gap-2">
       <li
@@ -66,19 +69,25 @@ function remove(sourceId: string) {
         </a>
         <span v-else>{{ source.title }}</span>
         <small v-if="source.purpose !== 'explanation'" class="ml-auto shrink-0 text-muted">
-          {{ source.purpose === 'practice_test' ? 'Published test' : 'Curriculum' }}
+          {{
+            source.purpose === 'practice_test'
+              ? translate('Published test')
+              : translate('Curriculum')
+          }}
         </small>
-        <button type="button" class="icon-button" @click="remove(source.id)">Remove</button>
+        <button type="button" class="icon-button" @click="remove(source.id)">
+          {{ translate('Remove') }}
+        </button>
       </li>
     </ul>
     <SourceSearch :subject-id="subjectId" @found="runAction(reloadSources)" />
     <form class="grid gap-3" @submit.prevent="submit">
       <fieldset class="grid gap-3" :disabled="state.status === 'running'">
         <label class="field-label">
-          Add a source
+          {{ translate('Add a source') }}
           <select v-model="selectedKind" class="text-field">
-            <option value="webpage">Web page</option>
-            <option value="text">Text</option>
+            <option value="webpage">{{ translate('Web page') }}</option>
+            <option value="text">{{ translate('Text') }}</option>
           </select>
         </label>
         <input
@@ -87,29 +96,31 @@ function remove(sourceId: string) {
           type="url"
           class="text-field"
           placeholder="https://"
-          aria-label="Address of the page"
+          :aria-label="translate('Address of the page')"
           required
         />
         <template v-else>
           <input
             v-model="title"
             class="text-field"
-            placeholder="Title"
-            aria-label="Title"
+            :placeholder="translate('Title')"
+            :aria-label="translate('Title')"
             required
           />
           <textarea
             v-model="content"
             class="text-field"
             rows="8"
-            placeholder="Paste the text"
-            aria-label="Text"
+            :placeholder="translate('Paste the text')"
+            :aria-label="translate('Text')"
             required
           ></textarea>
         </template>
-        <button type="submit" class="primary-button justify-self-start">Add</button>
+        <button type="submit" class="primary-button justify-self-start">
+          {{ translate('Add') }}
+        </button>
       </fieldset>
-      <ActionFeedback :state="state" running-message="Reading…" />
+      <ActionFeedback :state="state" :running-message="translate('Reading…')" />
     </form>
   </section>
 </template>

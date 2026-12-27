@@ -1,3 +1,4 @@
+import { translate } from '../../localization/translate'
 import { sendRequest } from '../../server/request'
 
 export type Chapter = {
@@ -62,5 +63,5 @@ export function moveChapter(
 
 export function describeDifficulties(wish: string, difficultQuestions: string[]): string {
   const difficulties = difficultQuestions.map((question) => `- ${question}`).join('\n')
-  return `${wish}\n\nI found these questions hard:\n${difficulties}`.trim()
+  return `${wish}\n\n${translate('I found these questions hard:')}\n${difficulties}`.trim()
 }

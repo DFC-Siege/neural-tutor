@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { translate } from '../../localization/translate'
 import { useServerAction } from '../../server/server_action'
 import ActionFeedback from '../../user_interface/ActionFeedback.vue'
 import { moveChapter, saveChapters, type Chapter, type EditedChapter } from './learning_plan'
@@ -30,16 +31,16 @@ function submit() {
           <input
             v-model="chapter.title"
             class="text-field font-semibold"
-            :aria-label="`Title of chapter ${index + 1}`"
-            placeholder="Title"
+            :aria-label="translate('Title of chapter {number}', { number: index + 1 })"
+            :placeholder="translate('Title')"
             maxlength="200"
             required
           />
           <textarea
             v-model="chapter.goal"
             class="text-field text-sm"
-            :aria-label="`Goal of chapter ${index + 1}`"
-            placeholder="What do you want to understand after this?"
+            :aria-label="translate('Goal of chapter {number}', { number: index + 1 })"
+            :placeholder="translate('What do you want to understand after this?')"
             maxlength="1000"
             rows="2"
           ></textarea>
@@ -48,7 +49,7 @@ function submit() {
           <button
             type="button"
             class="icon-button"
-            :aria-label="`Move chapter ${index + 1} up`"
+            :aria-label="translate('Move chapter {number} up', { number: index + 1 })"
             :disabled="index === 0"
             @click="editedChapters = moveChapter(editedChapters, index, -1)"
           >
@@ -57,7 +58,7 @@ function submit() {
           <button
             type="button"
             class="icon-button"
-            :aria-label="`Move chapter ${index + 1} down`"
+            :aria-label="translate('Move chapter {number} down', { number: index + 1 })"
             :disabled="index === editedChapters.length - 1"
             @click="editedChapters = moveChapter(editedChapters, index, 1)"
           >
@@ -67,23 +68,27 @@ function submit() {
         <button
           type="button"
           class="icon-button"
-          :aria-label="`Remove chapter ${index + 1}`"
+          :aria-label="translate('Remove chapter {number}', { number: index + 1 })"
           @click="editedChapters.splice(index, 1)"
         >
-          Remove
+          {{ translate('Remove') }}
         </button>
       </li>
     </ol>
     <button type="button" class="button justify-self-start" @click="addChapter">
-      Add a chapter
+      {{ translate('Add a chapter') }}
     </button>
-    <p class="text-sm text-muted">Lessons of a removed chapter are kept below the plan.</p>
+    <p class="text-sm text-muted">
+      {{ translate('Lessons of a removed chapter are kept below the plan.') }}
+    </p>
     <div class="flex gap-2">
       <button type="submit" class="primary-button" :disabled="state.status === 'running'">
-        Save
+        {{ translate('Save') }}
       </button>
-      <button type="button" class="button" @click="$emit('close')">Cancel</button>
+      <button type="button" class="button" @click="$emit('close')">
+        {{ translate('Cancel') }}
+      </button>
     </div>
-    <ActionFeedback :state="state" running-message="Saving…" />
+    <ActionFeedback :state="state" :running-message="translate('Saving…')" />
   </form>
 </template>

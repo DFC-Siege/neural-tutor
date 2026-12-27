@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { translate, type TranslationKey } from '../../localization/translate'
 import { attempt } from '../attempt'
 import type { SettingsOf } from '../lesson_tool'
 import { formatNumber } from '../number'
@@ -41,7 +42,10 @@ const determinants = computed(() => {
     return []
   }
   const { first, second } = calculation.value.value
-  return [describeDeterminant('first', first), describeDeterminant('second', second)].flat()
+  return [
+    describeDeterminant('Determinant of the first matrix: {value}', first),
+    describeDeterminant('Determinant of the second matrix: {value}', second),
+  ].flat()
 })
 
 function splitRows(text: string) {
@@ -52,11 +56,11 @@ function formatFactor(value: number) {
   return value < 0 ? `(${formatNumber(value)})` : formatNumber(value)
 }
 
-function describeDeterminant(name: string, matrix: Matrix) {
+function describeDeterminant(description: TranslationKey, matrix: Matrix) {
   const determinant = calculateDeterminant(matrix)
   return determinant === undefined
     ? []
-    : `Determinant of the ${name} matrix: ${formatNumber(determinant)}`
+    : translate(description, { value: formatNumber(determinant) })
 }
 </script>
 
@@ -64,15 +68,17 @@ function describeDeterminant(name: string, matrix: Matrix) {
   <div class="grid gap-4">
     <div class="grid grid-cols-2 gap-3">
       <label class="field-label">
-        First matrix
+        {{ translate('First matrix') }}
         <textarea v-model="firstText" rows="3" class="text-field"></textarea>
       </label>
       <label class="field-label">
-        Second matrix
+        {{ translate('Second matrix') }}
         <textarea v-model="secondText" rows="3" class="text-field"></textarea>
       </label>
     </div>
-    <p class="text-sm text-muted">One row per line, with commas between the numbers.</p>
+    <p class="text-sm text-muted">
+      {{ translate('One row per line, with commas between the numbers.') }}
+    </p>
     <p v-if="calculation.status === 'failed'" class="text-sm text-error">
       {{ calculation.message }}
     </p>
@@ -98,7 +104,7 @@ function describeDeterminant(name: string, matrix: Matrix) {
             <button
               type="button"
               class="w-full cursor-pointer px-2 py-1 hover:text-accent"
-              title="Show how this is calculated"
+              :title="translate('Show how this is calculated')"
               @click="selectedCell = { row, column }"
             >
               {{ text }}
@@ -107,7 +113,13 @@ function describeDeterminant(name: string, matrix: Matrix) {
         </MatrixTable>
       </div>
       <p aria-live="polite">
-        Row {{ visibleCell.row + 1 }}, column {{ visibleCell.column + 1 }}: {{ steps }}
+        {{
+          translate('Row {row}, column {column}: {steps}', {
+            row: visibleCell.row + 1,
+            column: visibleCell.column + 1,
+            steps,
+          })
+        }}
       </p>
       <p v-for="determinant in determinants" :key="determinant" class="text-sm text-muted">
         {{ determinant }}

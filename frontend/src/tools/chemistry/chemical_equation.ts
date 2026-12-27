@@ -1,3 +1,4 @@
+import { translate } from '../../localization/translate'
 import { countAtoms } from './molecule'
 
 export type ChemicalEquation = { reactants: string[]; products: string[] }
@@ -8,7 +9,7 @@ const chargePattern = /[⁺⁻^]|[^\s+]\+(\s|$)/
 
 export function parseEquation(text: string): ChemicalEquation {
   if (chargePattern.test(text)) {
-    throw new Error('Charges are not supported, use neutral molecules')
+    throw new Error(translate('Charges are not supported, use neutral molecules'))
   }
   const sides = text.normalize('NFKC').split(/->|→|⟶|=/)
   const [reactants, products] = sides.map((side) =>
@@ -18,7 +19,7 @@ export function parseEquation(text: string): ChemicalEquation {
       .filter((molecule) => molecule !== ''),
   )
   if (sides.length !== 2 || !reactants?.length || !products?.length) {
-    throw new Error('Write an equation such as H2 + O2 -> H2O')
+    throw new Error(translate('Write an equation such as H2 + O2 -> H2O'))
   }
   return { reactants, products }
 }

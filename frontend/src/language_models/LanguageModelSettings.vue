@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { translate } from '../localization/translate'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import {
@@ -26,7 +27,7 @@ const editedConnection = computed(() =>
 onMounted(() => runAction(reloadLanguageModels))
 
 function confirmDeletion({ id, model_name }: IdentifiedConnection) {
-  if (window.confirm(`Remove ${model_name}?`)) {
+  if (window.confirm(translate('Remove {name}?', { name: model_name }))) {
     formState.value = { status: 'closed' }
     return runAction(() => deleteLanguageModel(id))
   }
@@ -51,7 +52,7 @@ function confirmDeletion({ id, model_name }: IdentifiedConnection) {
           />
           <span class="grid">
             {{ connection.model_name }}
-            <small class="text-muted">{{ providerNames[connection.provider] }}</small>
+            <small class="text-muted">{{ translate(providerNames[connection.provider]) }}</small>
           </span>
         </label>
         <button
@@ -59,21 +60,21 @@ function confirmDeletion({ id, model_name }: IdentifiedConnection) {
           class="icon-button"
           @click="formState = { status: 'editing', connection }"
         >
-          Edit
+          {{ translate('Edit') }}
         </button>
         <button type="button" class="icon-button" @click="confirmDeletion(connection)">
-          Remove
+          {{ translate('Remove') }}
         </button>
       </li>
     </ul>
-    <ActionFeedback :state="state" running-message="One moment…" />
+    <ActionFeedback :state="state" :running-message="translate('One moment…')" />
     <button
       v-if="formState.status === 'closed'"
       type="button"
       class="button justify-self-start"
       @click="formState = { status: 'adding' }"
     >
-      Add a language model
+      {{ translate('Add a language model') }}
     </button>
     <LanguageModelForm
       v-else

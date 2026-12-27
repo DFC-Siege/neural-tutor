@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { translate } from '../localization/translate'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import DiagramView from './DiagramView.vue'
@@ -51,25 +52,31 @@ function finishAdding() {
         v-else
         class="aspect-video w-full rounded-control"
         :src="`https://www.youtube-nocookie.com/embed/${content.video_id}`"
-        :title="caption || 'Video'"
+        :title="caption || translate('Video')"
         referrerpolicy="strict-origin-when-cross-origin"
         allowfullscreen
         loading="lazy"
       ></iframe>
       <figcaption class="flex items-center justify-between text-sm text-muted">
         {{ caption }}
-        <button type="button" class="icon-button" @click="remove(id)">Remove</button>
+        <button type="button" class="icon-button" @click="remove(id)">
+          {{ translate('Remove') }}
+        </button>
       </figcaption>
     </figure>
     <ActionFeedback
       v-if="videoSearch && videoSearch.status !== 'finished'"
       :state="videoSearch"
-      running-message="Looking for a video that explains this well…"
+      :running-message="translate('Looking for a video that explains this well…')"
     />
     <p v-else-if="videoSearch?.foundCount === 0" class="text-sm text-muted">
-      No video explained this well enough.
+      {{ translate('No video explained this well enough.') }}
     </p>
-    <ActionFeedback :state="state" running-message="One moment…" :cancel="cancelAction" />
+    <ActionFeedback
+      :state="state"
+      :running-message="translate('One moment…')"
+      :cancel="cancelAction"
+    />
     <MediaForm
       v-if="isAddingMedia"
       :inquiry-id="inquiryId"
@@ -77,17 +84,17 @@ function finishAdding() {
       @close="isAddingMedia = false"
     />
     <div v-else-if="state.status !== 'running'" class="-ml-2 flex gap-1 text-sm">
-      <button type="button" class="icon-button" @click="draw">Draw this</button>
+      <button type="button" class="icon-button" @click="draw">{{ translate('Draw this') }}</button>
       <button
         v-if="videoSearch?.status !== 'running'"
         type="button"
         class="icon-button"
         @click="searchVideos(inquiryId)"
       >
-        Find a video
+        {{ translate('Find a video') }}
       </button>
       <button type="button" class="icon-button" @click="isAddingMedia = true">
-        Add image or video
+        {{ translate('Add image or video') }}
       </button>
     </div>
   </div>

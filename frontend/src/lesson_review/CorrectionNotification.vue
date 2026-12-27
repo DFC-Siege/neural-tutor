@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { translate } from '../localization/translate'
 import { locateLesson } from '../knowledge_graph/lesson_location'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
@@ -45,15 +46,17 @@ async function check() {
       <strong>
         {{
           unseenCorrections.length === 1
-            ? 'A mistake in a lesson was fixed'
-            : `Mistakes in ${unseenCorrections.length} lessons were fixed`
+            ? translate('A mistake in a lesson was fixed')
+            : translate('Mistakes in {count} lessons were fixed', {
+                count: unseenCorrections.length,
+              })
         }}
       </strong>
       <button
         type="button"
         class="icon-button"
-        aria-label="Dismiss"
-        title="Dismiss"
+        :aria-label="translate('Dismiss')"
+        :title="translate('Dismiss')"
         @click="runAction(() => markCorrectionsSeen(unseenCorrections))"
       >
         ✕

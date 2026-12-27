@@ -1,6 +1,7 @@
 pub mod access_token;
 pub mod authenticated_user;
 pub mod credentials;
+pub mod language;
 pub mod log_in;
 pub mod password;
 pub mod registration;

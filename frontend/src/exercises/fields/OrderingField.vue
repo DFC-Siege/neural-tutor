@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { translate } from '../../localization/translate'
 import InlineMarkdown from '../../user_interface/InlineMarkdown.vue'
 
 const items = defineModel<string[]>({ required: true })
@@ -25,7 +26,7 @@ function moveItem(index: number, distance: 1 | -1) {
       <button
         type="button"
         class="icon-button"
-        :aria-label="`Move ${item} up`"
+        :aria-label="translate('Move {name} up', { name: item })"
         :disabled="index === 0"
         @click="moveItem(index, -1)"
       >
@@ -34,7 +35,7 @@ function moveItem(index: number, distance: 1 | -1) {
       <button
         type="button"
         class="icon-button"
-        :aria-label="`Move ${item} down`"
+        :aria-label="translate('Move {name} down', { name: item })"
         :disabled="index === items.length - 1"
         @click="moveItem(index, 1)"
       >

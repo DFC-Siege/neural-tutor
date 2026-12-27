@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, useTemplateRef, watch } from 'vue'
+import { translate } from '../../localization/translate'
 import LanguageModelPicker from '../../language_models/LanguageModelPicker.vue'
 import type { ActionOutcome } from '../../server/server_action'
 import InlineMarkdown from '../../user_interface/InlineMarkdown.vue'
@@ -43,33 +44,35 @@ defineExpose({ focus: () => input.value?.focus() })
 <template>
   <form class="grid gap-2" @submit.prevent="submit">
     <p class="truncate text-sm text-muted">
-      Asking about: <InlineMarkdown :text="answeredQuestion" />
+      {{ translate('Asking about:') }} <InlineMarkdown :text="answeredQuestion" />
     </p>
     <div class="flex min-w-0 items-end gap-2">
       <button
         type="button"
         class="button whitespace-nowrap"
-        title="Ask why about the selected answer. Shortcut: W"
+        :title="translate('Ask why about the selected answer. Shortcut: W')"
         :disabled="isDisabled"
-        @click="askQuestion(WHY_QUESTION)"
+        @click="askQuestion(translate(WHY_QUESTION))"
       >
-        But why?
+        {{ translate('But why?') }}
       </button>
       <textarea
         ref="input"
         v-model="question"
         class="text-field max-h-[40dvh] flex-1 resize-none"
         rows="1"
-        aria-label="Your question"
-        placeholder="Ask your own question"
-        title="Shortcut: Q. Shift+Enter starts a new line"
+        :aria-label="translate('Your question')"
+        :placeholder="translate('Ask your own question')"
+        :title="translate('Shortcut: Q. Shift+Enter starts a new line')"
         maxlength="2000"
         required
         :disabled="isDisabled"
         @keydown.esc="input?.blur()"
         @keydown.enter.exact="submitWithEnter"
       ></textarea>
-      <button type="submit" class="primary-button" :disabled="isDisabled">Ask</button>
+      <button type="submit" class="primary-button" :disabled="isDisabled">
+        {{ translate('Ask') }}
+      </button>
     </div>
     <LanguageModelPicker :is-disabled="isDisabled" />
   </form>

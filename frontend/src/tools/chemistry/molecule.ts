@@ -1,3 +1,4 @@
+import { translate } from '../../localization/translate'
 import { atomicWeights } from './atomic_weights'
 
 export type AtomCounts = Map<string, number>
@@ -8,7 +9,7 @@ export function countAtoms(formula: string): AtomCounts {
   for (const [, element, elementCount, opening, closing, groupCount] of tokens) {
     if (element !== undefined) {
       if (!(element in atomicWeights)) {
-        throw new Error(`${element} is not an element`)
+        throw new Error(translate('{element} is not an element', { element }))
       }
       addAtoms(groups.at(-1), new Map([[element, 1]]), Number(elementCount || 1))
     } else if (opening !== undefined) {
@@ -17,12 +18,12 @@ export function countAtoms(formula: string): AtomCounts {
       const group = groups.pop() ?? new Map()
       addAtoms(groups.at(-1), group, Number(groupCount || 1))
     } else {
-      throw new Error(`“${formula}” is not a formula such as H2O or Ca(OH)2`)
+      throw new Error(translate('“{formula}” is not a formula such as H2O or Ca(OH)2', { formula }))
     }
   }
   const [atoms] = groups
   if (atoms === undefined || atoms.size === 0 || groups.length > 1) {
-    throw new Error(`“${formula}” is not complete`)
+    throw new Error(translate('“{formula}” is not complete', { formula }))
   }
   return atoms
 }

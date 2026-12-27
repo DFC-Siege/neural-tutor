@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { formatDate, translate } from '../localization/translate'
 import { bookmarks, reloadBookmarks } from '../annotations/bookmarks/bookmark'
 import { reloadFavorites } from '../annotations/favorite'
 import FavoriteButton from '../annotations/FavoriteButton.vue'
@@ -33,7 +34,7 @@ const viewLabels = {
   tools: 'Tools',
   notes: 'Notes',
   sources: 'Sources',
-}
+} as const
 type SubjectView = keyof typeof viewLabels
 
 const route = useRoute()
@@ -131,8 +132,14 @@ function confirmDeletion(title: string) {
   const bookmarkCount = bookmarks.value.filter(
     ({ subject_id }) => subject_id === props.subjectId,
   ).length
-  const lostBookmarks = bookmarkCount > 0 ? `, including ${bookmarkCount} bookmarks` : ''
-  if (window.confirm(`Delete "${title}" with its questions and notes${lostBookmarks}?`)) {
+  const question =
+    bookmarkCount > 0
+      ? translate('Delete “{title}” with its questions, notes and bookmarks ({count})?', {
+          title,
+          count: bookmarkCount,
+        })
+      : translate('Delete “{title}” with its questions and notes?', { title })
+  if (window.confirm(question)) {
     return runAction(async () => {
       await deleteSubject(props.subjectId)
       await router.push({ name: 'home' })
@@ -147,15 +154,15 @@ function confirmDeletion(title: string) {
       <p v-if="categoryPath.length > 0" class="text-sm text-muted">
         {{ describeCategoryPath(categoryPath) }}
       </p>
-      <ActionFeedback :state="state" running-message="Opening…" />
+      <ActionFeedback :state="state" :running-message="translate('Opening…')" />
       <template v-if="subject">
         <div class="flex items-start justify-between gap-2">
           <h1 class="page-title wrap-anywhere">{{ subject.title }}</h1>
           <FavoriteButton :subject-id="subjectId" />
         </div>
         <p v-if="mastery" class="text-sm text-muted">
-          {{ masteryDescriptions[mastery.level] }} · review on
-          {{ new Date(mastery.next_review_at).toLocaleDateString() }}
+          {{ translate(masteryDescriptions[mastery.level]) }} ·
+          {{ translate('review on {date}', { date: formatDate(mastery.next_review_at) }) }}
         </p>
         <div class="mt-5 flex gap-5 overflow-x-auto border-b border-border" role="tablist">
           <button
@@ -167,7 +174,7 @@ function confirmDeletion(title: string) {
             :aria-selected="view === selectedView"
             @click="selectedView = view"
           >
-            {{ viewLabels[view] }}
+            {{ translate(viewLabels[view]) }}
           </button>
         </div>
       </template>

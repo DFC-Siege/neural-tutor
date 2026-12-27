@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { translate } from '../../localization/translate'
 import { formatNumber } from '../number'
 import type { Curve } from './curve'
 import { describeCurve, listGridLines, movePlotArea, type PlotArea } from './plot'
@@ -55,7 +56,9 @@ function followPointer(event: PointerEvent) {
       :viewBox="`0 0 ${width} ${height}`"
       class="w-full cursor-crosshair touch-pan-y rounded-control border border-border bg-surface select-none"
       role="img"
-      :aria-label="`Graph of ${curves.map(({ text }) => text).join(' and ')}`"
+      :aria-label="
+        translate('Graph of {formulas}', { formulas: curves.map(({ text }) => text).join(', ') })
+      "
       @pointermove="followPointer"
       @pointerdown="followPointer"
       @pointerleave="pointerX = undefined"
@@ -108,7 +111,7 @@ function followPointer(event: PointerEvent) {
         <span class="h-0.5 w-4" :class="curve.backgroundClass"></span>
         <span class="wrap-anywhere">y = {{ curve.text }}</span>
         <span v-if="measuredX !== undefined" class="text-muted">
-          = {{ formatNumber(curve.calculate(measuredX), 4) }} at x =
+          = {{ formatNumber(curve.calculate(measuredX), 4) }}, x =
           {{ formatNumber(measuredX, 3) }}
         </span>
       </li>

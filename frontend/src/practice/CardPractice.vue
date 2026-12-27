@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { translate } from '../localization/translate'
 import { groupCards, isDue, type PracticeCard } from './practice_card'
 import PracticeCardList from './PracticeCardList.vue'
 import PracticeSession from './PracticeSession.vue'
@@ -13,10 +14,10 @@ const selectedCards = computed(() => {
   return (category === undefined ? undefined : cardsByCategory.value.get(category)) ?? props.cards
 })
 const choices = computed(() => [
-  { category: undefined, label: 'Everything', cards: props.cards },
+  { category: undefined, label: translate('Everything'), cards: props.cards },
   ...[...cardsByCategory.value].map(([category, cards]) => ({
     category,
-    label: category || 'Other',
+    label: category || translate('Other'),
     cards,
   })),
 ])
@@ -38,13 +39,17 @@ const choices = computed(() => [
     </div>
     <PracticeSession :cards="selectedCards" />
     <details>
-      <summary class="cursor-pointer text-muted">All cards ({{ selectedCards.length }})</summary>
+      <summary class="cursor-pointer text-muted">
+        {{ translate('All cards ({count})', { count: selectedCards.length }) }}
+      </summary>
       <section
         v-for="[category, cardsOfCategory] in groupCards(selectedCards)"
         :key="category"
         class="mt-6 grid gap-3"
       >
-        <h3 v-if="cardsByCategory.size > 1" class="font-semibold">{{ category || 'Other' }}</h3>
+        <h3 v-if="cardsByCategory.size > 1" class="font-semibold">
+          {{ category || translate('Other') }}
+        </h3>
         <PracticeCardList :cards="cardsOfCategory" />
       </section>
     </details>

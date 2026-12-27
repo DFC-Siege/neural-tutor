@@ -1,3 +1,4 @@
+import { translate } from '../../localization/translate'
 import { attempt } from '../attempt'
 import { parseExpression, type Expression, type VariableValues } from './expression'
 import { findRoot } from './solver'
@@ -13,7 +14,7 @@ const valueWithUnit = /^([-+]?[\d.]+(?:e[-+]?\d+)?)\s+[^\d\s]\S*$/i
 export function parseFormula(text: string, ownVariables: string[] = []): Formula {
   const [leftText, rightText, ...remainder] = text.split('=')
   if (leftText === undefined || rightText === undefined || remainder.length > 0) {
-    throw new Error('Write one equation with =, such as v = d / t')
+    throw new Error(translate('Write one equation with =, such as v = d / t'))
   }
   const [left, right] = [leftText, rightText].map((side) =>
     parseExpression(side, ownVariables),

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { translate } from '../localization/translate'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import InlineMarkdown from '../user_interface/InlineMarkdown.vue'
@@ -16,7 +17,11 @@ const correction = computed(() =>
 <template>
   <details v-if="correction" class="my-4 rounded-control border border-border p-4">
     <summary class="cursor-pointer text-muted">
-      This lesson was corrected ({{ correction.corrected_mistakes.length }})
+      {{
+        translate('This lesson was corrected ({count})', {
+          count: correction.corrected_mistakes.length,
+        })
+      }}
     </summary>
     <ul class="my-4 grid gap-4">
       <li
@@ -35,8 +40,8 @@ const correction = computed(() =>
       :disabled="state.status === 'running'"
       @click="runAction(() => undoCorrection(inquiryId))"
     >
-      Put the old text back
+      {{ translate('Put the old text back') }}
     </button>
-    <ActionFeedback :state="state" running-message="One moment…" />
+    <ActionFeedback :state="state" :running-message="translate('One moment…')" />
   </details>
 </template>

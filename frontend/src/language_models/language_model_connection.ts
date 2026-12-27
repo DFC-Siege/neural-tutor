@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import type { TranslationKey } from '../localization/translate'
 import { sendRequest } from '../server/request'
 
 export type LanguageModelProvider = 'claude_code' | 'anthropic' | 'ollama' | 'open_ai_compatible'
@@ -44,7 +45,7 @@ export type LanguageModels = {
   claude_code: 'enabled' | 'disabled'
 }
 
-export const providerNames: Record<LanguageModelProvider, string> = {
+export const providerNames: Record<LanguageModelProvider, TranslationKey> = {
   claude_code: 'Claude Code on this computer',
   anthropic: 'Anthropic',
   ollama: 'Local model (Ollama)',

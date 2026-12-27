@@ -10,7 +10,7 @@ use super::{
     tutor_instructions::find_tutor_instructions,
 };
 use crate::{
-    accounts::user::UserId,
+    accounts::{language::find_writing_instructions, user::UserId},
     custom_tools::catalog::find_catalog,
     knowledge_graph::{
         category::find_category_paths,
@@ -214,6 +214,7 @@ async fn prepare_lesson(
         .into_text();
     let prompt = build_lesson_prompt(LessonContext {
         instructions: tutor_instructions,
+        writing_instructions: &find_writing_instructions(database, user_id).await?,
         subject_title,
         question,
         previous_inquiries,

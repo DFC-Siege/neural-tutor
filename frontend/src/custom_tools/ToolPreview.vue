@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { translate } from '../localization/translate'
 import type { UsableTool } from './custom_tool'
 import CustomToolFrame from './CustomToolFrame.vue'
 
@@ -10,7 +11,7 @@ const crashMessage = ref<string>()
 
 <template>
   <p v-if="crashMessage !== undefined" class="text-sm text-error">
-    This tool stopped working: {{ crashMessage }}
+    {{ translate('This tool stopped working: {error}', { error: crashMessage }) }}
   </p>
   <CustomToolFrame
     v-else

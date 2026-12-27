@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { translate } from '../localization/translate'
 import { useServerAction } from '../server/server_action'
 import { favoriteSubjectIds, toggleFavorite } from './favorite'
 
@@ -11,7 +12,7 @@ const description = computed(() => {
   if (state.value.status === 'failed') {
     return state.value.message
   }
-  return isFavorite.value ? 'Remove from favorites' : 'Add to favorites'
+  return isFavorite.value ? translate('Remove from favorites') : translate('Add to favorites')
 })
 </script>
 

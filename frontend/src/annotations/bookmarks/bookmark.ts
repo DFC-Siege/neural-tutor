@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { translate } from '../../localization/translate'
 import {
   describeCategoryPath,
   findCategoryPath,
@@ -47,7 +48,7 @@ export function groupBookmarksByCategory(
     }
     const categoryPath =
       subject.category_id === null
-        ? 'Uncategorized'
+        ? translate('Uncategorized')
         : describeCategoryPath(findCategoryPath(overview, subject.category_id))
     const subjects = subjectsByCategory.get(categoryPath) ?? []
     subjectsByCategory.set(categoryPath, [...subjects, { subject, bookmarks: subjectBookmarks }])

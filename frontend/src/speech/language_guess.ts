@@ -1,3 +1,4 @@
+import { shownLanguage } from '../localization/translate'
 import { readLocale } from './locale'
 
 const scriptPatterns: Record<string, RegExp> = {
@@ -28,7 +29,7 @@ export async function guessLanguages(
 }
 
 export function describeLanguage(languageCode: string): string {
-  const names = new Intl.DisplayNames(['en'], { type: 'language' })
+  const names = new Intl.DisplayNames([shownLanguage.value], { type: 'language' })
   return names.of(readLocale(languageCode)?.language ?? 'und') ?? languageCode
 }
 

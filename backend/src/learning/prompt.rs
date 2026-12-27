@@ -22,6 +22,7 @@ explanation itself. Choose the kinds that suit the subject, and leave the other 
 
 pub struct LessonContext<'a> {
     pub instructions: String,
+    pub writing_instructions: &'a str,
     pub subject_title: &'a SubjectTitle,
     pub question: &'a Question,
     pub previous_inquiries: &'a [Inquiry],
@@ -81,9 +82,10 @@ pub fn build_lesson_prompt(context: LessonContext) -> LanguageModelPrompt {
 
     LanguageModelPrompt {
         instructions: format!(
-            "{}\n\n{ADDED_INSTRUCTIONS}\n\n{EXERCISE_INSTRUCTIONS}\n\n{}",
+            "{}\n\n{ADDED_INSTRUCTIONS}\n\n{EXERCISE_INSTRUCTIONS}\n\n{}{}",
             context.instructions,
             describe_custom_tool_instructions(context.tool_builder),
+            context.writing_instructions,
         ),
         message,
     }

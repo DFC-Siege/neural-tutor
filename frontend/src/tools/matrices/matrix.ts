@@ -1,3 +1,5 @@
+import { translate } from '../../localization/translate'
+
 export type Matrix = number[][]
 
 const maximumSize = 6
@@ -18,10 +20,10 @@ export function parseMatrix(text: string): Matrix {
     (row) => row.length === columnCount && row.every((value) => Number.isFinite(value)),
   )
   if (!isValid || columnCount === 0) {
-    throw new Error('Give every row the same number of values, such as 1, 2; 3, 4')
+    throw new Error(translate('Give every row the same number of values, such as 1, 2; 3, 4'))
   }
   if (rows.length > maximumSize || columnCount > maximumSize) {
-    throw new Error(`Use at most ${maximumSize} rows and columns`)
+    throw new Error(translate('Use at most {count} rows and columns', { count: maximumSize }))
   }
   return rows
 }
@@ -33,7 +35,9 @@ function parseValue(text: string): number {
 export function multiplyMatrices(first: Matrix, second: Matrix): Matrix {
   if (first[0]?.length !== second.length) {
     throw new Error(
-      `The first matrix has ${first[0]?.length} columns, so the second needs ${first[0]?.length} rows`,
+      translate('The first matrix has {count} columns, so the second needs {count} rows', {
+        count: first[0]?.length ?? 0,
+      }),
     )
   }
   return first.map((row) =>

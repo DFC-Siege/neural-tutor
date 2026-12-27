@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { translate, type TranslationKey } from '../localization/translate'
 import { renderMarkdown } from '../user_interface/markdown'
 import type { Grade, Verdict } from './exercise'
 
 defineProps<{ grade: Grade }>()
 
-const verdictTexts: Record<Verdict, string> = {
+const verdictTexts: Record<Verdict, TranslationKey> = {
   correct: '✓ Correct',
   partly_correct: '~ Partly correct',
   incorrect: '✗ Not quite',
@@ -14,7 +15,7 @@ const verdictTexts: Record<Verdict, string> = {
 <template>
   <div role="status">
     <strong :class="grade.verdict === 'incorrect' ? 'text-error' : 'text-accent'">
-      {{ verdictTexts[grade.verdict] }}
+      {{ translate(verdictTexts[grade.verdict]) }}
     </strong>
     <div
       class="prose max-w-none prose-theme wrap-anywhere"

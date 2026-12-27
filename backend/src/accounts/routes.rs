@@ -2,14 +2,15 @@ use axum::{
     Json, Router,
     extract::State,
     http::StatusCode,
-    routing::{get, post},
+    routing::{get, post, put},
 };
 use axum_extra::extract::{CookieJar, cookie::Cookie};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::{
     authenticated_user::{AuthenticatedUser, SESSION_COOKIE_NAME},
     credentials::{Credentials, CredentialsRequest},
+    language::{Language, save_language},
     log_in::require_correct_password,
     password::hash_password,
     registration::{RegistrationPolicy, find_registration_policy},
@@ -26,12 +27,18 @@ pub fn account_routes() -> Router<ApplicationState> {
     Router::new()
         .route("/registration", get(show_registration))
         .route("/account", get(show_account).post(register))
+        .route("/account/language", put(choose_language))
         .route("/session", post(log_in).delete(log_out))
 }
 
 #[derive(Serialize)]
 struct RegistrationStatus {
     policy: RegistrationPolicy,
+}
+
+#[derive(Deserialize)]
+struct LanguageChoice {
+    language: Option<Language>,
 }
 
 async fn show_registration(
@@ -49,6 +56,15 @@ async fn show_account(
         .await?
         .map(Json)
         .ok_or(ApplicationError::NotLoggedIn)
+}
+
+async fn choose_language(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+    Json(choice): Json<LanguageChoice>,
+) -> ApplicationResult<StatusCode> {
+    save_language(&state.database, authenticated_user.user_id, choice.language).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 async fn register(

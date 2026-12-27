@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { formatDate, translate } from '../src/localization/translate'
 import type { Credentials } from '../src/accounts/account'
 import { useServerAction } from '../src/server/server_action'
 import ActionFeedback from '../src/user_interface/ActionFeedback.vue'
@@ -43,8 +44,10 @@ function closePasswordForm() {
 }
 
 function confirmDeletion(user: ManagedUser) {
-  const consequence = `Everything they learned (${user.subject_count} subjects) is lost.`
-  if (window.confirm(`Delete ${user.email}? ${consequence}`)) {
+  const consequence = translate('Everything they learned is lost. Number of subjects: {count}.', {
+    count: user.subject_count,
+  })
+  if (window.confirm(`${translate('Delete {email}?', { email: user.email })} ${consequence}`)) {
     return runAction(async () => {
       await deleteUser(user.id)
       await reloadUsers()
@@ -55,8 +58,8 @@ function confirmDeletion(user: ManagedUser) {
 
 <template>
   <section class="grid gap-4">
-    <h2 class="section-title">Users</h2>
-    <ActionFeedback :state="state" running-message="One moment…" />
+    <h2 class="section-title">{{ translate('Users') }}</h2>
+    <ActionFeedback :state="state" :running-message="translate('One moment…')" />
     <ul class="grid gap-2">
       <li
         v-for="user in users"
@@ -66,8 +69,12 @@ function confirmDeletion(user: ManagedUser) {
         <div class="grid flex-1">
           {{ user.email }}
           <small class="text-muted">
-            Since {{ new Date(user.created_at).toLocaleDateString() }} ·
-            {{ user.subject_count }} subjects
+            {{
+              translate('Since {date} · Subjects: {count}', {
+                date: formatDate(user.created_at),
+                count: user.subject_count,
+              })
+            }}
           </small>
         </div>
         <button
@@ -75,9 +82,11 @@ function confirmDeletion(user: ManagedUser) {
           class="icon-button"
           @click="passwordForm = { status: 'open', userId: user.id, password: '' }"
         >
-          Reset password
+          {{ translate('Reset password') }}
         </button>
-        <button type="button" class="icon-button" @click="confirmDeletion(user)">Delete</button>
+        <button type="button" class="icon-button" @click="confirmDeletion(user)">
+          {{ translate('Delete') }}
+        </button>
         <form
           v-if="passwordForm.status === 'open' && passwordForm.userId === user.id"
           class="flex w-full gap-2"
@@ -87,18 +96,24 @@ function confirmDeletion(user: ManagedUser) {
             v-model="passwordForm.password"
             type="password"
             class="text-field min-w-0 flex-1"
-            placeholder="New password, at least 12 characters"
-            aria-label="New password"
+            :placeholder="translate('New password, at least 12 characters')"
+            :aria-label="translate('New password')"
             autocomplete="new-password"
             minlength="12"
             required
           />
-          <button type="submit" class="primary-button">Save</button>
-          <button type="button" class="button" @click="closePasswordForm">Cancel</button>
+          <button type="submit" class="primary-button">{{ translate('Save') }}</button>
+          <button type="button" class="button" @click="closePasswordForm">
+            {{ translate('Cancel') }}
+          </button>
         </form>
       </li>
     </ul>
-    <h3 class="font-semibold">Add a user</h3>
-    <CredentialsForm submit-label="Add user" password-autocomplete="new-password" :submit="add" />
+    <h3 class="font-semibold">{{ translate('Add a user') }}</h3>
+    <CredentialsForm
+      :submit-label="translate('Add user')"
+      password-autocomplete="new-password"
+      :submit="add"
+    />
   </section>
 </template>

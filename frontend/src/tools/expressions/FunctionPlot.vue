@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { translate } from '../../localization/translate'
 import { attempt } from '../attempt'
 import type { SettingsOf } from '../lesson_tool'
 import { formatNumber } from '../number'
@@ -76,7 +77,7 @@ function readSlider(name: string) {
           v-if="expressionTexts.length > 1"
           type="button"
           class="icon-button"
-          aria-label="Remove this graph"
+          :aria-label="translate('Remove this graph')"
           @click="expressionTexts.splice(index, 1)"
         >
           ×
@@ -100,15 +101,21 @@ function readSlider(name: string) {
     </label>
     <PlotCanvas v-model:area="area" :curves="curves" />
     <div class="flex flex-wrap gap-2">
-      <button type="button" class="button" @click="area = zoomPlotArea(area, 0.5)">Zoom in</button>
-      <button type="button" class="button" @click="area = zoomPlotArea(area, 2)">Zoom out</button>
-      <button type="button" class="button" @click="area = fitCurves()">Fit</button>
+      <button type="button" class="button" @click="area = zoomPlotArea(area, 0.5)">
+        {{ translate('Zoom in') }}
+      </button>
+      <button type="button" class="button" @click="area = zoomPlotArea(area, 2)">
+        {{ translate('Zoom out') }}
+      </button>
+      <button type="button" class="button" @click="area = fitCurves()">
+        {{ translate('Fit') }}
+      </button>
       <button
         v-for="{ name, symbol, horizontal, vertical } in directions"
         :key="name"
         type="button"
         class="button"
-        :aria-label="`Move ${name}`"
+        :aria-label="translate('Move {name}', { name })"
         @click="move(horizontal, vertical)"
       >
         {{ symbol }}
@@ -119,11 +126,11 @@ function readSlider(name: string) {
         class="button"
         @click="expressionTexts.push('x')"
       >
-        Add a graph
+        {{ translate('Add a graph') }}
       </button>
     </div>
     <details>
-      <summary class="cursor-pointer text-muted">Table of values</summary>
+      <summary class="cursor-pointer text-muted">{{ translate('Table of values') }}</summary>
       <div class="overflow-x-auto">
         <table class="mt-2 text-right text-sm tabular-nums">
           <thead>

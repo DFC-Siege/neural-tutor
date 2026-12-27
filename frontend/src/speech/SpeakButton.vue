@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
+import { translate } from '../localization/translate'
 import { speak, stopSpeaking } from './speech'
 
 const props = defineProps<{ text: string; languageCode: string; label?: string }>()
@@ -40,8 +41,8 @@ async function toggle() {
     <button
       type="button"
       :class="label ? 'button shadow-lg' : 'icon-button'"
-      :aria-label="isSpeaking ? 'Stop' : (label ?? 'Listen')"
-      :title="isSpeaking ? 'Stop' : (label ?? 'Listen')"
+      :aria-label="isSpeaking ? translate('Stop') : (label ?? translate('Listen'))"
+      :title="isSpeaking ? translate('Stop') : (label ?? translate('Listen'))"
       @click="toggle"
       @blur="problem = ''"
     >

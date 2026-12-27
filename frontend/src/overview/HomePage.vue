@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
+import { translate } from '../localization/translate'
 import { favoriteSubjectIds, reloadFavorites } from '../annotations/favorite'
 import KnowledgeGraphCanvas from '../knowledge_graph/KnowledgeGraphCanvas.vue'
 import { knowledgeOverview, reloadKnowledgeOverview } from '../knowledge_graph/knowledge_overview'
@@ -61,10 +62,10 @@ function collapseAllCategories() {
       class="flex flex-col gap-5 border-border bg-surface p-content md:w-sidebar md:shrink-0 md:overflow-y-auto md:border-r"
     >
       <NewSubjectForm @introduced="openSubject" />
-      <ActionFeedback :state="state" running-message="Loading your subjects…" />
+      <ActionFeedback :state="state" :running-message="translate('Loading your subjects…')" />
 
       <section v-if="dueSubjects.length > 0" class="grid gap-1">
-        <h2 class="section-title">Time to review</h2>
+        <h2 class="section-title">{{ translate('Time to review') }}</h2>
         <RouterLink
           v-for="subject in dueSubjects"
           :key="subject.id"
@@ -77,25 +78,25 @@ function collapseAllCategories() {
 
       <section v-if="knowledgeOverview && knowledgeOverview.subjects.length > 0" class="grid gap-3">
         <div class="flex items-center justify-between">
-          <h2 class="section-title">Your subjects</h2>
+          <h2 class="section-title">{{ translate('Your subjects') }}</h2>
           <button
             v-if="hasCollapsedCategory"
             type="button"
             class="icon-button text-sm"
             @click="setCollapsedCategories([])"
           >
-            Expand all
+            {{ translate('Expand all') }}
           </button>
           <button v-else type="button" class="icon-button text-sm" @click="collapseAllCategories">
-            Collapse all
+            {{ translate('Collapse all') }}
           </button>
         </div>
         <input
           v-model="searchText"
           type="search"
           class="text-field"
-          placeholder="Search your subjects"
-          aria-label="Search your subjects"
+          :placeholder="translate('Search your subjects')"
+          :aria-label="translate('Search your subjects')"
         />
         <SubjectTreeBranch
           :tree="tree"
@@ -114,7 +115,7 @@ function collapseAllCategories() {
         @toggle-category="toggleCategory"
       />
       <p v-else-if="knowledgeOverview" class="p-content pt-form-top text-center text-muted">
-        Your graph grows here. Name anything you are curious about to begin.
+        {{ translate('Your graph grows here. Name anything you are curious about to begin.') }}
       </p>
     </div>
   </main>

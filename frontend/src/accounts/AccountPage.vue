@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { applyLanguage, saveLanguage, shownChoice } from '../localization/language'
+import LanguageSelect from '../localization/LanguageSelect.vue'
+import { translate, type LanguageCode } from '../localization/translate'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import { useServerAction } from '../server/server_action'
 import { loadRegistrationPolicy, logIn, register, type RegistrationPolicy } from './account'
@@ -12,6 +15,7 @@ const { state, runAction } = useServerAction()
 const selectedForm = ref<AccountForm>('log_in')
 const email = ref('')
 const password = ref('')
+const hasChosenLanguage = ref(false)
 const registrationPolicy = ref<RegistrationPolicy>()
 
 const formTexts = {
@@ -34,16 +38,24 @@ function switchForm() {
   selectedForm.value = selectedForm.value === 'log_in' ? 'register' : 'log_in'
 }
 
+async function chooseLanguage(language: LanguageCode | null) {
+  await applyLanguage(language)
+  hasChosenLanguage.value = true
+}
+
 function submit() {
   return runAction(async () => {
+    const language = shownChoice.value
     const credentials = { email: email.value, password: password.value }
     if (selectedForm.value === 'log_in') {
       await logIn(credentials)
-      await router.push({ name: 'home' })
     } else {
       await register(credentials)
-      await router.push({ name: 'settings' })
     }
+    if (hasChosenLanguage.value) {
+      await saveLanguage(language)
+    }
+    await router.push({ name: selectedForm.value === 'log_in' ? 'home' : 'settings' })
   })
 }
 </script>
@@ -51,10 +63,12 @@ function submit() {
 <template>
   <main class="form-page">
     <h1 class="page-title">Neural Tutor</h1>
-    <p class="my-4">Pick a subject, keep asking why, and watch your knowledge grow.</p>
+    <p class="my-4">
+      {{ translate('Pick a subject, keep asking why, and watch your knowledge grow.') }}
+    </p>
     <form class="grid gap-4" @submit.prevent="submit">
       <label class="field-label">
-        Email
+        {{ translate('Email') }}
         <input
           v-model="email"
           class="text-field"
@@ -65,7 +79,7 @@ function submit() {
         />
       </label>
       <label class="field-label">
-        Password
+        {{ translate('Password') }}
         <input
           v-model="password"
           class="text-field"
@@ -74,10 +88,12 @@ function submit() {
           minlength="12"
           required
         />
-        <small v-if="selectedForm === 'register'" class="text-muted">At least 12 characters</small>
+        <small v-if="selectedForm === 'register'" class="text-muted">{{
+          translate('At least 12 characters')
+        }}</small>
       </label>
       <button type="submit" class="primary-button" :disabled="state.status === 'running'">
-        {{ texts.title }}
+        {{ translate(texts.title) }}
       </button>
       <button
         v-if="registrationPolicy === 'open'"
@@ -85,9 +101,14 @@ function submit() {
         class="text-link"
         @click="switchForm"
       >
-        {{ texts.alternative }}
+        {{ translate(texts.alternative) }}
       </button>
-      <ActionFeedback :state="state" running-message="One moment…" />
+      <ActionFeedback :state="state" :running-message="translate('One moment…')" />
     </form>
+    <LanguageSelect
+      class="mt-8"
+      :language="shownChoice"
+      @choose="runAction(() => chooseLanguage($event))"
+    />
   </main>
 </template>

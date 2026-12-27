@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { translate, type TranslationKey } from '../src/localization/translate'
 import type { RegistrationPolicy } from '../src/accounts/account'
 import { useServerAction } from '../src/server/server_action'
 import ActionFeedback from '../src/user_interface/ActionFeedback.vue'
 import { changeRegistrationPolicy, loadRegistrationPolicy } from './administration'
 
-const policyDescriptions: Record<RegistrationPolicy, string> = {
+const policyDescriptions: Record<RegistrationPolicy, TranslationKey> = {
   open: 'Anyone can create an account',
   closed: 'Only administrators can add users',
 }
@@ -29,7 +30,7 @@ function choosePolicy(policy: RegistrationPolicy) {
 
 <template>
   <section class="grid gap-3">
-    <h2 class="section-title">Registration</h2>
+    <h2 class="section-title">{{ translate('Registration') }}</h2>
     <label
       v-for="(description, policy) in policyDescriptions"
       :key="policy"
@@ -42,8 +43,8 @@ function choosePolicy(policy: RegistrationPolicy) {
         :checked="policy === selectedPolicy"
         @click.prevent="choosePolicy(policy)"
       />
-      {{ description }}
+      {{ translate(description) }}
     </label>
-    <ActionFeedback :state="state" running-message="One moment…" />
+    <ActionFeedback :state="state" :running-message="translate('One moment…')" />
   </section>
 </template>

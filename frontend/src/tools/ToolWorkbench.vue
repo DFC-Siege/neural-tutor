@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { translate } from '../localization/translate'
 import InteractiveTool from './InteractiveTool.vue'
 import { exampleSettings, toolNames, type LessonTool, type ToolKind } from './lesson_tool'
 
@@ -27,7 +28,7 @@ const settings = computed(
         :aria-pressed="kind === selectedKind"
         @click="selectedKind = kind"
       >
-        {{ toolNames[kind] }}
+        {{ translate(toolNames[kind]) }}
       </button>
     </div>
     <KeepAlive>

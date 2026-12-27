@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { translate } from '../localization/translate'
 import { languageModels, reloadLanguageModels } from '../language_models/language_model_connection'
 import { ReadableError } from '../server/request'
 import { useServerAction } from '../server/server_action'
@@ -20,7 +21,7 @@ function search(purpose: SourcePurpose) {
   return runAction(async (cancellation) => {
     const { found_count } = await searchSources(props.subjectId, purpose, cancellation)
     if (found_count === 0) {
-      throw new ReadableError('No readable pages were found')
+      throw new ReadableError(translate('No readable pages were found'))
     }
     emit('found')
   })
@@ -36,7 +37,7 @@ function search(purpose: SourcePurpose) {
         :disabled="state.status === 'running'"
         @click="search('explanation')"
       >
-        Find pages on the web
+        {{ translate('Find pages on the web') }}
       </button>
       <button
         type="button"
@@ -44,15 +45,19 @@ function search(purpose: SourcePurpose) {
         :disabled="state.status === 'running'"
         @click="search('practice_test')"
       >
-        Find published tests
+        {{ translate('Find published tests') }}
       </button>
     </div>
     <p v-else-if="loadingState.status === 'idle'" class="text-sm text-muted">
-      <RouterLink class="text-link" :to="{ name: 'settings' }"
-        >Choose a model that searches</RouterLink
-      >
-      to find pages and published tests on the web.
+      <RouterLink class="text-link" :to="{ name: 'settings' }">{{
+        translate('Choose a model that searches')
+      }}</RouterLink>
+      {{ translate('to find pages and published tests on the web.') }}
     </p>
-    <ActionFeedback :state="state" running-message="Searching the web…" :cancel="cancelAction" />
+    <ActionFeedback
+      :state="state"
+      :running-message="translate('Searching the web…')"
+      :cancel="cancelAction"
+    />
   </div>
 </template>

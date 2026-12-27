@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
+import { translate } from '../localization/translate'
 import { completeAnswer, createAnswerDraft, type AnswerDraft } from '../exercises/answer_draft'
 import ExerciseField from '../exercises/ExerciseField.vue'
 import GradeView from '../exercises/GradeView.vue'
@@ -40,7 +41,9 @@ function completeAnswers({ drafts }: AnsweredQuiz) {
   return drafts.map((draft, index) => {
     const answer = completeAnswer(draft)
     if (answer === undefined) {
-      throw new ReadableError(`Question ${index + 1} has no complete answer`)
+      throw new ReadableError(
+        translate('Question {number} has no complete answer', { number: index + 1 }),
+      )
     }
     return answer
   })
@@ -95,7 +98,7 @@ function submit(answeredQuiz: AnsweredQuiz) {
         class="primary-button justify-self-start"
         :disabled="state.status === 'running'"
       >
-        Check my answers
+        {{ translate('Check my answers') }}
       </button>
     </form>
     <p
@@ -104,7 +107,7 @@ function submit(answeredQuiz: AnsweredQuiz) {
       "
       class="text-sm text-muted"
     >
-      Modelled on published tests:
+      {{ translate('Modelled on published tests:') }}
       <template
         v-for="({ title, url }, index) in progress.answeredQuiz.quiz.reference_tests"
         :key="url"
@@ -114,11 +117,17 @@ function submit(answeredQuiz: AnsweredQuiz) {
       </template>
     </p>
     <p v-if="progress.status === 'graded' && progress.result.mastery" class="section-title">
-      Your level: {{ masteryDescriptions[progress.result.mastery.level] }}
+      {{
+        translate('Your level: {level}', {
+          level: translate(masteryDescriptions[progress.result.mastery.level]),
+        })
+      }}
     </p>
     <ActionFeedback
       :state="state"
-      :running-message="progress.status === 'answering' ? 'Checking…' : 'Writing your test…'"
+      :running-message="
+        progress.status === 'answering' ? translate('Checking…') : translate('Writing your test…')
+      "
       :cancel="cancelAction"
     />
     <button
@@ -127,7 +136,9 @@ function submit(answeredQuiz: AnsweredQuiz) {
       class="button justify-self-start"
       @click="start"
     >
-      {{ progress.status === 'graded' ? 'Take another test' : 'Start a test' }}
+      {{
+        progress.status === 'graded' ? translate('Take another test') : translate('Start a test')
+      }}
     </button>
   </section>
 </template>

@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::{credentials::EmailAddress, password::PasswordHash};
+use super::{credentials::EmailAddress, language::Language, password::PasswordHash};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[sqlx(transparent)]
@@ -12,6 +12,7 @@ pub struct UserId(pub Uuid);
 pub struct User {
     pub id: UserId,
     pub email: String,
+    pub language: Option<Language>,
 }
 
 pub struct UserWithPassword {
@@ -35,7 +36,7 @@ pub async fn insert_user(
         INSERT INTO users (id, email, password_hash)
         VALUES ($1, $2, $3)
         ON CONFLICT DO NOTHING
-        RETURNING id AS "id: UserId", email
+        RETURNING id AS "id: UserId", email, language AS "language: Language"
         "#,
         Uuid::now_v7(),
         email.as_str(),
@@ -53,7 +54,11 @@ pub async fn insert_user(
 pub async fn find_user_by_id(database: &PgPool, user_id: UserId) -> sqlx::Result<Option<User>> {
     sqlx::query_as!(
         User,
-        r#"SELECT id AS "id: UserId", email FROM users WHERE id = $1"#,
+        r#"
+        SELECT id AS "id: UserId", email, language AS "language: Language"
+        FROM users
+        WHERE id = $1
+        "#,
         user_id.0,
     )
     .fetch_optional(database)
@@ -66,7 +71,7 @@ pub async fn find_user_with_password_by_email(
 ) -> sqlx::Result<Option<UserWithPassword>> {
     let row = sqlx::query!(
         r#"
-        SELECT id AS "id: UserId", email, password_hash
+        SELECT id AS "id: UserId", email, language AS "language: Language", password_hash
         FROM users
         WHERE lower(email) = lower($1)
         "#,
@@ -79,6 +84,7 @@ pub async fn find_user_with_password_by_email(
         user: User {
             id: row.id,
             email: row.email,
+            language: row.language,
         },
         password_hash: PasswordHash::from_stored_value(row.password_hash),
     }))

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { translate } from '../localization/translate'
 import InlineMarkdown from '../user_interface/InlineMarkdown.vue'
 import KanaTextField from '../user_interface/kana/KanaTextField.vue'
 import type { AnswerDraft } from './answer_draft'
@@ -32,7 +33,7 @@ const draft = defineModel<AnswerDraft>({ required: true })
       v-model="draft.value"
       class="text-field w-40"
       inputmode="decimal"
-      aria-label="Your answer"
+      :aria-label="translate('Your answer')"
       autocomplete="off"
       required
     />
@@ -42,7 +43,7 @@ const draft = defineModel<AnswerDraft>({ required: true })
     v-else-if="offersKana && (draft.kind === 'short_answer' || draft.kind === 'open')"
     v-model="draft.answer"
     :element="draft.kind === 'open' ? 'textarea' : 'input'"
-    aria-label="Your answer"
+    :aria-label="translate('Your answer')"
     autocomplete="off"
     required
   />
@@ -50,7 +51,7 @@ const draft = defineModel<AnswerDraft>({ required: true })
     v-else-if="draft.kind === 'short_answer'"
     v-model="draft.answer"
     class="text-field"
-    aria-label="Your answer"
+    :aria-label="translate('Your answer')"
     autocomplete="off"
     required
   />
@@ -59,7 +60,7 @@ const draft = defineModel<AnswerDraft>({ required: true })
     v-model="draft.answer"
     class="text-field"
     rows="3"
-    aria-label="Your answer"
+    :aria-label="translate('Your answer')"
     required
   ></textarea>
 </template>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, useTemplateRef } from 'vue'
+import { translate, type TranslationKey } from '../localization/translate'
 import LanguageModelPicker from '../language_models/LanguageModelPicker.vue'
 import { searchVideosForNewLesson } from '../media/video_search'
 import { useServerAction } from '../server/server_action'
@@ -14,11 +15,11 @@ const emit = defineEmits<{ introduced: [subjectId: string] }>()
 const { state, runAction, cancelAction } = useServerAction()
 type LearningStart = 'explanation' | 'plan'
 
-const startLabels: Record<LearningStart, string> = {
+const startLabels: Record<LearningStart, TranslationKey> = {
   explanation: 'Just explain it',
   plan: 'Make a plan',
 }
-const runningMessages: Record<LearningStart, string> = {
+const runningMessages: Record<LearningStart, TranslationKey> = {
   explanation: 'Preparing your first lesson…',
   plan: 'Looking at how this is best taught…',
 }
@@ -50,13 +51,13 @@ function submit() {
 <template>
   <form class="grid gap-2" @submit.prevent="submit">
     <label class="field-label">
-      <span class="section-title">What do you want to learn?</span>
+      <span class="section-title">{{ translate('What do you want to learn?') }}</span>
       <input
         ref="input"
         v-model="title"
         class="text-field"
-        placeholder="A subject, or a question"
-        title="Press / to jump here"
+        :placeholder="translate('A subject, or a question')"
+        :title="translate('Press / to jump here')"
         maxlength="200"
         required
         :disabled="state.status === 'running'"
@@ -64,17 +65,19 @@ function submit() {
       />
     </label>
     <fieldset class="flex flex-wrap gap-4" :disabled="state.status === 'running'">
-      <legend class="sr-only">How to start</legend>
+      <legend class="sr-only">{{ translate('How to start') }}</legend>
       <label v-for="(label, start) in startLabels" :key="start" class="flex items-center gap-2">
         <input v-model="selectedStart" type="radio" :value="start" class="accent-accent" />
-        {{ label }}
+        {{ translate(label) }}
       </label>
     </fieldset>
     <fieldset v-if="selectedStart === 'plan'" class="grid" :disabled="state.status === 'running'">
       <WishField v-model="wish" />
     </fieldset>
     <LanguageModelPicker :is-disabled="state.status === 'running'" />
-    <button v-if="state.status !== 'running'" type="submit" class="primary-button">Learn</button>
+    <button v-if="state.status !== 'running'" type="submit" class="primary-button">
+      {{ translate('Learn') }}
+    </button>
     <ActionFeedback
       :state="state"
       :running-message="runningMessages[selectedStart]"

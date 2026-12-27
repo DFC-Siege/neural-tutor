@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
+import { translate } from '../localization/translate'
 import { ReadableError } from '../server/request'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
@@ -32,7 +33,7 @@ function check() {
   return runAction(async (cancellation) => {
     const answer = completeAnswer(draft.value)
     if (answer === undefined) {
-      throw new ReadableError('Complete your answer first')
+      throw new ReadableError(translate('Complete your answer first'))
     }
     grade.value = undefined
     grade.value = await checkAnswer(props.lessonExercise.id, answer, cancellation)
@@ -52,8 +53,12 @@ function check() {
       type="submit"
       class="button justify-self-start"
     >
-      {{ grade ? 'Check again' : 'Check' }}
+      {{ grade ? translate('Check again') : translate('Check') }}
     </button>
-    <ActionFeedback :state="state" running-message="Checking…" :cancel="cancelAction" />
+    <ActionFeedback
+      :state="state"
+      :running-message="translate('Checking…')"
+      :cancel="cancelAction"
+    />
   </form>
 </template>

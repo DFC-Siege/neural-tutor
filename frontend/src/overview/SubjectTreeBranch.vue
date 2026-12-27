@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { translate } from '../localization/translate'
 import { favoriteSubjectIds } from '../annotations/favorite'
 import { collapsedCategoryIds, toggleCategory } from './collapsed_categories'
 import type { SubjectTree } from './subject_tree'
@@ -51,7 +52,7 @@ function isExpanded(categoryId: string) {
         <span
           v-if="favoriteSubjectIds.has(subject.id)"
           class="ml-auto text-highlight"
-          aria-label="Favorite"
+          :aria-label="translate('Favorite')"
           >★</span
         >
       </RouterLink>

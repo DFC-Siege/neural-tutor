@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { translate } from '../localization/translate'
 import type { RelatedSubject } from '../knowledge_graph/knowledge_overview'
 import LessonView from './LessonView.vue'
 import ChapterView from './plan/ChapterView.vue'
@@ -60,7 +61,7 @@ async function introduce(cancellation: AbortSignal) {
         @close="isPlanning = false"
       />
       <button v-else type="button" class="button" @click="isPlanning = true">
-        Make a learning plan
+        {{ translate('Make a learning plan') }}
       </button>
     </div>
     <LessonView
@@ -70,22 +71,22 @@ async function introduce(cancellation: AbortSignal) {
       :is-visible="isVisible"
       :opens-at-last-part="subject.plan === null"
       :reload-subject="reloadSubject"
-      start-label="Just explain it"
+      :start-label="translate('Just explain it')"
       :start="introduce"
     >
       <template #introduction>
-        <h2 v-if="subject.plan" class="section-title mb-4">Outside the plan</h2>
+        <h2 v-if="subject.plan" class="section-title mb-4">{{ translate('Outside the plan') }}</h2>
         <p v-else-if="inquiriesOutsidePlan.length === 0">{{ subject.summary }}</p>
       </template>
       <RelatedSubjectList :related-subjects="relatedSubjects" />
       <button type="button" class="icon-button text-sm" @click="$emit('delete')">
-        Delete this subject
+        {{ translate('Delete this subject') }}
       </button>
     </LessonView>
     <div v-else class="page">
       <RelatedSubjectList :related-subjects="relatedSubjects" />
       <button type="button" class="icon-button text-sm" @click="$emit('delete')">
-        Delete this subject
+        {{ translate('Delete this subject') }}
       </button>
     </div>
   </div>

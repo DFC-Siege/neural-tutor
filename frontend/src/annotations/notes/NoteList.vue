@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { RouteLocationAsRelativeGeneric } from 'vue-router'
+import { translate } from '../../localization/translate'
 import { renderMarkdown } from '../../user_interface/markdown'
 import { useServerAction } from '../../server/server_action'
 import ActionFeedback from '../../user_interface/ActionFeedback.vue'
@@ -33,7 +34,7 @@ function change(noteId: string, content: string) {
 }
 
 function confirmDeletion(noteId: string) {
-  if (window.confirm('Delete this note?')) {
+  if (window.confirm(translate('Delete this note?'))) {
     return runAction(async () => {
       await deleteNote(noteId)
       await reloadNotes(props.subjectId)
@@ -52,7 +53,7 @@ function confirmDeletion(noteId: string) {
       <RouterLink
         v-if="note.passage"
         class="mb-3 line-clamp-3 border-l-3 border-accent pl-3 text-sm text-muted wrap-anywhere hover:text-accent"
-        title="Open in the lesson"
+        :title="translate('Open in the lesson')"
         :to="{
           ...locateInquiry(note.passage.inquiry_id),
           hash: `#${describeMarkId('note', note.id)}`,
@@ -79,10 +80,10 @@ function confirmDeletion(noteId: string) {
             class="icon-button"
             @click="editedNoteId = note.id"
           >
-            Edit
+            {{ translate('Edit') }}
           </button>
           <button type="button" class="icon-button" @click="confirmDeletion(note.id)">
-            Delete
+            {{ translate('Delete') }}
           </button>
         </div>
       </template>
@@ -93,6 +94,6 @@ function confirmDeletion(noteId: string) {
       :is-disabled="state.status === 'running'"
       :save="add"
     />
-    <ActionFeedback :state="state" running-message="One moment…" />
+    <ActionFeedback :state="state" :running-message="translate('One moment…')" />
   </section>
 </template>

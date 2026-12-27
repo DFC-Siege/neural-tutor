@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { translate } from '../localization/translate'
 import { masteryDescriptions } from '../knowledge_graph/mastery'
 import { useServerAction } from '../server/server_action'
 import SpeakButton from '../speech/SpeakButton.vue'
@@ -13,7 +14,7 @@ const { state, runAction } = useServerAction()
 
 <template>
   <div class="grid gap-3">
-    <ActionFeedback :state="state" running-message="One moment…" />
+    <ActionFeedback :state="state" :running-message="translate('One moment…')" />
     <ul class="grid gap-4">
       <li v-for="card in cards" :key="card.id" class="flex items-start gap-3">
         <SpeakButton
@@ -36,9 +37,9 @@ const { state, runAction } = useServerAction()
             {{ card.example_translation }}
           </p>
         </div>
-        <small class="py-1 text-muted">{{ masteryDescriptions[card.level] }}</small>
+        <small class="py-1 text-muted">{{ translate(masteryDescriptions[card.level]) }}</small>
         <button type="button" class="icon-button" @click="runAction(() => deleteCard(card.id))">
-          Remove
+          {{ translate('Remove') }}
         </button>
       </li>
     </ul>

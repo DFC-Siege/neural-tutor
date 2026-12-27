@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { translate } from '../localization/translate'
 import { useServerAction } from '../server/server_action'
 import SpeakButton from '../speech/SpeakButton.vue'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
@@ -39,7 +40,7 @@ function answer(recall: Recall) {
       v-if="currentCard"
       class="grid justify-items-center gap-4 rounded-control border border-border bg-surface p-8 text-center"
     >
-      <small class="text-muted">{{ dueCards.length }} to go</small>
+      <small class="text-muted">{{ translate('{count} to go', { count: dueCards.length }) }}</small>
       <div class="flex items-center gap-2">
         <span
           class="text-3xl font-bold wrap-anywhere"
@@ -68,16 +69,21 @@ function answer(recall: Recall) {
           <span class="text-muted">{{ currentCard.example_translation }}</span>
         </p>
         <div class="flex gap-2">
-          <button type="button" class="button" title="Shortcut: 1" @click="answer('forgotten')">
-            I forgot
+          <button
+            type="button"
+            class="button"
+            :title="translate('Shortcut: 1')"
+            @click="answer('forgotten')"
+          >
+            {{ translate('I forgot') }}
           </button>
           <button
             type="button"
             class="primary-button"
-            title="Shortcut: 2"
+            :title="translate('Shortcut: 2')"
             @click="answer('remembered')"
           >
-            I knew it
+            {{ translate('I knew it') }}
           </button>
         </div>
       </template>
@@ -85,12 +91,12 @@ function answer(recall: Recall) {
         v-else
         type="button"
         class="primary-button"
-        title="Shortcut: Space"
+        :title="translate('Shortcut: Space')"
         @click="isAnswerVisible = true"
       >
-        Show the answer
+        {{ translate('Show the answer') }}
       </button>
     </article>
-    <p v-else>You are done for now. Cards come back when it is time.</p>
+    <p v-else>{{ translate('You are done for now. Cards come back when it is time.') }}</p>
   </div>
 </template>

@@ -1,3 +1,5 @@
+import type { TranslationKey } from '../localization/translate'
+
 export type ToolSettings =
   | { kind: 'function_plot'; expressions: string[] }
   | { kind: 'matrix_multiplication'; first: string; second: string }
@@ -10,7 +12,7 @@ export type SettingsOf<Kind extends ToolKind> = Extract<ToolSettings, { kind: Ki
 
 export type LessonTool = ToolSettings & { task: string }
 
-export const toolNames: Record<ToolKind, string> = {
+export const toolNames: Record<ToolKind, TranslationKey> = {
   function_plot: 'Graphs',
   matrix_multiplication: 'Matrices',
   formula: 'Formula',

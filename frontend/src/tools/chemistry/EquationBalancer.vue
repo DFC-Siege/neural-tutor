@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { translate } from '../../localization/translate'
 import InlineMarkdown from '../../user_interface/InlineMarkdown.vue'
 import { attempt } from '../attempt'
 import type { SettingsOf } from '../lesson_tool'
@@ -53,7 +54,7 @@ function describeSeparator(index: number, reactantCount: number) {
 <template>
   <div class="grid gap-4">
     <label class="field-label">
-      Equation
+      {{ translate('Equation') }}
       <input v-model="equationText" class="text-field" autocapitalize="off" />
     </label>
     <p v-if="calculation.status === 'failed'" class="text-sm text-error">
@@ -69,7 +70,7 @@ function describeSeparator(index: number, reactantCount: number) {
               type="number"
               min="1"
               class="text-field w-16"
-              :aria-label="`Number of ${molecule.formula}`"
+              :aria-label="translate('Number of {formula}', { formula: molecule.formula })"
             />
             <InlineMarkdown :text="`$\\ce{${molecule.formula}}$`" />
           </label>
@@ -78,9 +79,9 @@ function describeSeparator(index: number, reactantCount: number) {
       <table class="w-full max-w-form text-left text-sm tabular-nums">
         <thead>
           <tr class="border-b border-border text-muted">
-            <th class="py-1">Atoms</th>
-            <th>Before</th>
-            <th>After</th>
+            <th class="py-1">{{ translate('Atoms') }}</th>
+            <th>{{ translate('Before') }}</th>
+            <th>{{ translate('After') }}</th>
             <th></th>
           </tr>
         </thead>
@@ -89,12 +90,16 @@ function describeSeparator(index: number, reactantCount: number) {
             <td class="py-1">{{ element }}</td>
             <td>{{ before }}</td>
             <td>{{ after }}</td>
-            <td>{{ before === after ? '✓ equal' : '✗ different' }}</td>
+            <td>{{ before === after ? translate('✓ equal') : translate('✗ different') }}</td>
           </tr>
         </tbody>
       </table>
       <p aria-live="polite" :class="isBalanced ? 'text-accent' : 'text-muted'">
-        {{ isBalanced ? 'Balanced!' : 'Change the numbers until every atom is equal.' }}
+        {{
+          isBalanced
+            ? translate('Balanced!')
+            : translate('Change the numbers until every atom is equal.')
+        }}
       </p>
       <div>
         <button
@@ -104,9 +109,11 @@ function describeSeparator(index: number, reactantCount: number) {
           :disabled="isBalanced"
           @click="coefficients = [...calculation.value.solution]"
         >
-          Show the answer
+          {{ translate('Show the answer') }}
         </button>
-        <p v-else class="text-muted">This equation has no single way to balance it.</p>
+        <p v-else class="text-muted">
+          {{ translate('This equation has no single way to balance it.') }}
+        </p>
       </div>
       <p class="flex flex-wrap gap-x-4 text-sm text-muted">
         <span v-for="{ formula, molarMass } in calculation.value.molecules" :key="formula">

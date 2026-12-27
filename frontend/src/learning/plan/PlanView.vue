@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { translate } from '../../localization/translate'
 import { useServerAction } from '../../server/server_action'
 import { loadSources, type Source } from '../../sources/source'
 import ActionFeedback from '../../user_interface/ActionFeedback.vue'
@@ -36,7 +37,7 @@ function showChangedPlan() {
 }
 
 function confirmRemoval() {
-  if (window.confirm('Remove this plan? Lessons you opened are kept.')) {
+  if (window.confirm(translate('Remove this plan? Lessons you opened are kept.'))) {
     return runAction(async () => {
       await removePlan(props.subjectId)
       await props.reloadSubject()
@@ -47,7 +48,7 @@ function confirmRemoval() {
 
 <template>
   <section class="grid gap-6">
-    <ActionFeedback :state="state" running-message="One moment…" />
+    <ActionFeedback :state="state" :running-message="translate('One moment…')" />
     <PlanForm
       v-if="mode === 'changing_wish'"
       :subject-id="subjectId"
@@ -69,7 +70,7 @@ function confirmRemoval() {
         class="primary-button justify-self-start"
         :to="{ name: 'chapter', params: { subjectId, chapterId: nextChapter.id } }"
       >
-        {{ nextChapter.has_lesson ? 'Continue with' : 'Start with' }}
+        {{ nextChapter.has_lesson ? translate('Continue with') : translate('Start with') }}
         <InlineMarkdown :text="nextChapter.title" />
       </RouterLink>
       <ol class="grid gap-4">
@@ -83,27 +84,35 @@ function confirmRemoval() {
               <InlineMarkdown :text="chapter.title" />
             </RouterLink>
             <small v-if="chapter.state === 'understood'" class="ml-2 text-accent">
-              ✓ Understood
+              {{ translate('✓ Understood') }}
             </small>
-            <small v-else-if="chapter.has_lesson" class="ml-2 text-muted">Opened</small>
+            <small v-else-if="chapter.has_lesson" class="ml-2 text-muted">{{
+              translate('Opened')
+            }}</small>
             <p class="text-sm text-muted"><InlineMarkdown :text="chapter.goal" /></p>
           </div>
         </li>
       </ol>
       <p class="text-sm text-muted">
-        This plan is only a guide. Open any chapter, skip what you like, or change it.
+        {{
+          translate(
+            'This plan is only a guide. Open any chapter, skip what you like, or change it.',
+          )
+        }}
       </p>
       <div class="flex flex-wrap gap-2">
         <button type="button" class="button" @click="mode = 'changing_wish'">
-          Change what I want to learn
+          {{ translate('Change what I want to learn') }}
         </button>
         <button type="button" class="button" @click="mode = 'editing_chapters'">
-          Edit chapters
+          {{ translate('Edit chapters') }}
         </button>
-        <button type="button" class="icon-button" @click="confirmRemoval">Remove the plan</button>
+        <button type="button" class="icon-button" @click="confirmRemoval">
+          {{ translate('Remove the plan') }}
+        </button>
       </div>
       <p v-if="curricula.length > 0" class="text-sm text-muted">
-        Compared with how others teach it:
+        {{ translate('Compared with how others teach it:') }}
         <template v-for="({ id, title, origin }, index) in curricula" :key="id">
           <template v-if="index > 0">, </template>
           <a

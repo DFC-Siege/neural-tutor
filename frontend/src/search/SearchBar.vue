@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { translate } from '../localization/translate'
 import { locateLesson } from '../knowledge_graph/lesson_location'
 import { describeError } from '../server/request'
 import InlineMarkdown from '../user_interface/InlineMarkdown.vue'
@@ -141,9 +142,9 @@ function closeWhenFocusLeaves({ relatedTarget }: FocusEvent) {
       v-model="text"
       type="search"
       class="text-field w-full"
-      placeholder="Search your lessons"
-      aria-label="Search your lessons"
-      title="Shortcut: Ctrl K"
+      :placeholder="translate('Search your lessons')"
+      :aria-label="translate('Search your lessons')"
+      :title="translate('Shortcut: Ctrl K')"
       autocomplete="off"
       @focus="isOpen = true"
     />
@@ -154,7 +155,7 @@ function closeWhenFocusLeaves({ relatedTarget }: FocusEvent) {
       <p v-if="state.status === 'failed'" class="p-2 text-error" role="alert">
         {{ state.message }}
       </p>
-      <p v-else-if="isNothingFound" class="p-2 text-muted">Nothing found.</p>
+      <p v-else-if="isNothingFound" class="p-2 text-muted">{{ translate('Nothing found.') }}</p>
       <template v-else>
         <RouterLink
           v-for="{ id, title, summary } in state.results.subjects"

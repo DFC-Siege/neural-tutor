@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from 'vue'
+import { translate, type TranslationKey } from '../../localization/translate'
 import { finishWriting, writeInScript, type WritingScript } from './kana'
 
 defineProps<{ element: 'input' | 'textarea' }>()
 defineOptions({ inheritAttrs: false })
 const text = defineModel<string>({ required: true })
 
-const scripts: { script: WritingScript; label: string; name: string }[] = [
+const scripts: { script: WritingScript; label: string; name: TranslationKey }[] = [
   { script: 'latin', label: 'abc', name: 'Latin letters' },
   { script: 'hiragana', label: 'あ', name: 'Hiragana' },
   { script: 'katakana', label: 'ア', name: 'Katakana' },
@@ -45,15 +46,15 @@ function finish() {
         :key="script"
         type="button"
         :class="script === selectedScript ? 'primary-button' : 'button'"
-        :aria-label="name"
+        :aria-label="translate(name)"
         :aria-pressed="script === selectedScript"
-        :title="name"
+        :title="translate(name)"
         @click="selectScript(script)"
       >
         {{ label }}
       </button>
       <small v-if="selectedScript !== 'latin'" class="text-muted">
-        Type the sounds in Latin letters, like “konnichiha”
+        {{ translate('Type the sounds in Latin letters, like “konnichiha”') }}
       </small>
     </div>
     <component

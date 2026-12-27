@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
+import { translate } from '../../localization/translate'
 import LanguageModelPicker from '../../language_models/LanguageModelPicker.vue'
 import { useServerAction } from '../../server/server_action'
 import ActionFeedback from '../../user_interface/ActionFeedback.vue'
@@ -26,16 +27,20 @@ function submit() {
   <form class="grid gap-3" @submit.prevent="submit">
     <fieldset class="grid gap-3" :disabled="state.status === 'running'">
       <WishField v-model="wish" />
-      <p class="text-sm text-muted">Chapters you opened stay. The others are planned again.</p>
+      <p class="text-sm text-muted">
+        {{ translate('Chapters you opened stay. The others are planned again.') }}
+      </p>
       <LanguageModelPicker :is-disabled="state.status === 'running'" />
       <div v-if="state.status !== 'running'" class="flex gap-2">
-        <button type="submit" class="primary-button">Make the plan</button>
-        <button type="button" class="button" @click="$emit('close')">Cancel</button>
+        <button type="submit" class="primary-button">{{ translate('Make the plan') }}</button>
+        <button type="button" class="button" @click="$emit('close')">
+          {{ translate('Cancel') }}
+        </button>
       </div>
     </fieldset>
     <ActionFeedback
       :state="state"
-      running-message="Looking at how this is best taught…"
+      :running-message="translate('Looking at how this is best taught…')"
       :cancel="cancelAction"
     />
   </form>

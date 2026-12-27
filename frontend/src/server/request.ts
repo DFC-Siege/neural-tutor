@@ -1,3 +1,5 @@
+import { translate, translateIfKnown } from '../localization/translate'
+
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE'
 
 export class ReadableError extends Error {}
@@ -44,14 +46,16 @@ export async function sendRequest<ResponseBody>(
 }
 
 export function describeError(error: unknown): string {
-  return error instanceof ReadableError ? error.message : 'The server could not be reached'
+  return error instanceof ReadableError
+    ? error.message
+    : translate('The server could not be reached')
 }
 
 async function readErrorMessage(response: Response): Promise<string> {
   try {
     const body: { message: string } = await response.json()
-    return body.message
+    return translateIfKnown(body.message)
   } catch {
-    return 'Something went wrong'
+    return translate('Something went wrong')
   }
 }

@@ -60,6 +60,7 @@ pub struct ChapterDraft {
 }
 
 pub struct PlanContext<'a> {
+    pub writing_instructions: &'a str,
     pub request: &'a str,
     pub wish: &'a str,
     pub subject_title: &'a SubjectTitle,
@@ -89,7 +90,7 @@ pub fn build_plan_prompt(context: PlanContext) -> LanguageModelPrompt {
             .collect()
     };
     LanguageModelPrompt {
-        instructions: PLAN_INSTRUCTIONS.to_owned(),
+        instructions: format!("{PLAN_INSTRUCTIONS}{}", context.writing_instructions),
         message: format!(
             "Known categories:\n{}\n\nPublished curricula:\n{curricula}\n\
              Opened chapters:\n{}\nUnopened chapters:\n{}\n\

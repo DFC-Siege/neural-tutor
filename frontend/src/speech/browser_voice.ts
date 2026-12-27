@@ -1,3 +1,4 @@
+import { translate } from '../localization/translate'
 import type { SpeechOutcome } from './speech_outcome'
 
 const VOICE_LOADING_TIME_IN_MILLISECONDS = 1000
@@ -8,7 +9,7 @@ export async function speakWithBrowser(
   cancellation: AbortSignal,
 ): Promise<SpeechOutcome> {
   if (!('speechSynthesis' in window)) {
-    return { status: 'failed', message: 'This browser cannot read text aloud.' }
+    return { status: 'failed', message: translate('This browser cannot read text aloud.') }
   }
   const voice = findVoice(await loadVoices(), languageCode)
   if (voice === undefined) {
@@ -26,7 +27,10 @@ export async function speakWithBrowser(
       resolve(
         error === 'canceled' || error === 'interrupted'
           ? { status: 'spoken' }
-          : { status: 'failed', message: 'The voice of this computer could not read this aloud.' },
+          : {
+              status: 'failed',
+              message: translate('The voice of this computer could not read this aloud.'),
+            },
       )
     window.speechSynthesis.speak(utterance)
   })
@@ -64,5 +68,8 @@ function loadVoices(): Promise<SpeechSynthesisVoice[]> {
 }
 
 function describeMissingVoice(languageCode: string) {
-  return `Your browser found no voice for this language (${languageCode}). Install one on your computer and restart the browser. On Linux, install speech-dispatcher and espeak-ng.`
+  return translate(
+    'Your browser found no voice for this language ({language}). Install one on your computer and restart the browser. On Linux, install speech-dispatcher and espeak-ng.',
+    { language: languageCode },
+  )
 }

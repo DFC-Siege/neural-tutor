@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { translate } from '../localization/translate'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import { useServerAction } from '../server/server_action'
 import {
@@ -130,34 +131,36 @@ function submit() {
 <template>
   <form class="grid max-w-form gap-4" @submit.prevent="submit">
     <label class="field-label">
-      Provider
+      {{ translate('Provider') }}
       <select v-model="provider" class="text-field" @change="prepareSelectedProvider">
         <option v-for="name in availableProviders" :key="name" :value="name">
-          {{ providerNames[name] }}
+          {{ translate(providerNames[name]) }}
         </option>
       </select>
     </label>
     <label v-if="usesAddress" class="field-label">
-      Address
+      {{ translate('Address') }}
       <input v-model="baseUrl" class="text-field" type="url" required />
     </label>
     <label class="field-label">
-      Model
+      {{ translate('Model') }}
       <input v-model="modelName" class="text-field" required />
     </label>
     <label v-if="hasSavedApiKey" class="field-label">
-      Saved API key
+      {{ translate('Saved API key') }}
       <select v-model="savedApiKeyAction" class="text-field">
-        <option value="keep">Keep</option>
-        <option value="replace">Replace</option>
-        <option v-if="provider === 'open_ai_compatible'" value="remove">Remove</option>
+        <option value="keep">{{ translate('Keep') }}</option>
+        <option value="replace">{{ translate('Replace') }}</option>
+        <option v-if="provider === 'open_ai_compatible'" value="remove">
+          {{ translate('Remove') }}
+        </option>
       </select>
     </label>
     <label
       v-if="usesApiKey && (!hasSavedApiKey || savedApiKeyAction === 'replace')"
       class="field-label"
     >
-      API key
+      {{ translate('API key') }}
       <input
         v-model="apiKey"
         class="text-field"
@@ -166,21 +169,25 @@ function submit() {
         :required="hasSavedApiKey || provider === 'anthropic'"
       />
       <small v-if="!hasSavedApiKey && provider === 'open_ai_compatible'" class="text-muted">
-        Leave empty when the server needs no key
+        {{ translate('Leave empty when the server needs no key') }}
       </small>
     </label>
     <small v-if="provider === 'claude_code'" class="text-muted">
-      Uses the Claude Code login of this computer, and its limits. Try sonnet, opus or haiku.
+      {{
+        translate(
+          'Uses the Claude Code login of this computer, and its limits. Try sonnet, opus or haiku.',
+        )
+      }}
     </small>
     <small v-if="usesApiKey" class="text-muted">
-      Your key is stored encrypted and is never shown again.
+      {{ translate('Your key is stored encrypted and is never shown again.') }}
     </small>
     <div class="flex gap-2">
       <button type="submit" class="primary-button" :disabled="state.status === 'running'">
-        Save
+        {{ translate('Save') }}
       </button>
-      <button type="button" class="button" @click="emit('close')">Close</button>
+      <button type="button" class="button" @click="emit('close')">{{ translate('Close') }}</button>
     </div>
-    <ActionFeedback :state="state" running-message="One moment…" />
+    <ActionFeedback :state="state" :running-message="translate('One moment…')" />
   </form>
 </template>

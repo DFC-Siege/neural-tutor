@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { translate } from '../../localization/translate'
 import { findTaughtLanguages } from '../../practice/practice_card'
 import { describeLanguage, guessLanguages } from '../../speech/language_guess'
 import SpeakButton from '../../speech/SpeakButton.vue'
@@ -35,7 +36,7 @@ watch(
       :disabled="isDisabled"
       @click="$emit('highlight')"
     >
-      <span class="text-highlight" aria-hidden="true">★</span> Highlight
+      <span class="text-highlight" aria-hidden="true">★</span> {{ translate('Highlight') }}
     </button>
     <button
       type="button"
@@ -43,14 +44,14 @@ watch(
       :disabled="isDisabled"
       @click="$emit('writeNote')"
     >
-      <span class="text-accent" aria-hidden="true">✎</span> Note
+      <span class="text-accent" aria-hidden="true">✎</span> {{ translate('Note') }}
     </button>
     <SpeakButton
       v-for="languageCode in languageCodes"
       :key="`${languageCode} ${selectedText}`"
       :text="selectedText"
       :language-code="languageCode"
-      :label="languageCodes.length === 1 ? 'Listen' : describeLanguage(languageCode)"
+      :label="languageCodes.length === 1 ? translate('Listen') : describeLanguage(languageCode)"
     />
   </div>
 </template>

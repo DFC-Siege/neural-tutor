@@ -1,3 +1,4 @@
+import { translate } from '../../localization/translate'
 import { parse, type MathNode } from 'mathjs/number'
 
 export type VariableValues = Record<string, number>
@@ -55,10 +56,10 @@ function checkNode(node: MathNode) {
     node.type === 'FunctionNode' &&
     !('fn' in node && Object.hasOwn(functions, String(node.fn)))
   ) {
-    throw new Error('Unknown function. Write a multiplication as a * (x + 1)')
+    throw new Error(translate('Unknown function. Write a multiplication as a * (x + 1)'))
   }
   if (!isSupported(node)) {
-    throw new Error('Only numbers, letters, + - * / ^ and functions can be used')
+    throw new Error(translate('Only numbers, letters, + - * / ^ and functions can be used'))
   }
 }
 

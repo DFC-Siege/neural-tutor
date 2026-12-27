@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { translate } from '../localization/translate'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import {
@@ -37,7 +38,7 @@ async function submitChange() {
 }
 
 function confirmRemoval() {
-  if (window.confirm('Remove this tool? It also disappears from your lessons.')) {
+  if (window.confirm(translate('Remove this tool? It also disappears from your lessons.'))) {
     return changeWith(removeTool)
   }
 }
@@ -53,7 +54,7 @@ function confirmRemoval() {
           :aria-expanded="isDescribingChange"
           @click="isDescribingChange = !isDescribingChange"
         >
-          Change
+          {{ translate('Change') }}
         </button>
         <button
           v-if="canBeRestored"
@@ -61,7 +62,7 @@ function confirmRemoval() {
           class="icon-button"
           @click="changeWith(restoreTool)"
         >
-          Undo last change
+          {{ translate('Undo last change') }}
         </button>
       </template>
       <button
@@ -70,9 +71,11 @@ function confirmRemoval() {
         class="icon-button"
         @click="changeWith(cancelChange)"
       >
-        Cancel change
+        {{ translate('Cancel change') }}
       </button>
-      <button type="button" class="icon-button" @click="confirmRemoval">Remove</button>
+      <button type="button" class="icon-button" @click="confirmRemoval">
+        {{ translate('Remove') }}
+      </button>
     </div>
     <form
       v-if="isDescribingChange && tool.status === 'usable'"
@@ -80,7 +83,7 @@ function confirmRemoval() {
       @submit.prevent="submitChange"
     >
       <label class="field-label">
-        What should be different?
+        {{ translate('What should be different?') }}
         <textarea
           v-model="changeRequest"
           class="text-field"
@@ -94,9 +97,9 @@ function confirmRemoval() {
         class="primary-button justify-self-start"
         :disabled="state.status === 'running'"
       >
-        Change this tool
+        {{ translate('Change this tool') }}
       </button>
     </form>
-    <ActionFeedback :state="state" running-message="One moment…" />
+    <ActionFeedback :state="state" :running-message="translate('One moment…')" />
   </div>
 </template>

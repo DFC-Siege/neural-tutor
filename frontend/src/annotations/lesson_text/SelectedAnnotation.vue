@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { translate } from '../../localization/translate'
 import { useServerAction } from '../../server/server_action'
 import ActionFeedback from '../../user_interface/ActionFeedback.vue'
 import { renderMarkdown } from '../../user_interface/markdown'
@@ -33,7 +34,7 @@ function removeHighlight(bookmarkId: string) {
 }
 
 function confirmDeletion(noteId: string) {
-  if (window.confirm('Delete this note?')) {
+  if (window.confirm(translate('Delete this note?'))) {
     return runAction(async () => {
       await deleteNote(noteId)
       await reloadNotes(props.subjectId)
@@ -49,15 +50,19 @@ function confirmDeletion(noteId: string) {
       v-for="note in selectedNotes"
       :key="note.id"
       class="grid w-full gap-2 rounded-control border border-border bg-surface p-3 shadow-lg"
-      aria-label="Note on this text"
+      :aria-label="translate('Note on this text')"
     >
       <div
         class="prose prose-sm max-h-60 max-w-none overflow-y-auto prose-theme wrap-anywhere"
         v-html="renderMarkdown(note.content)"
       ></div>
       <div class="-ml-2 flex gap-1">
-        <button type="button" class="icon-button" @click="$emit('changeNote', note)">Edit</button>
-        <button type="button" class="icon-button" @click="confirmDeletion(note.id)">Delete</button>
+        <button type="button" class="icon-button" @click="$emit('changeNote', note)">
+          {{ translate('Edit') }}
+        </button>
+        <button type="button" class="icon-button" @click="confirmDeletion(note.id)">
+          {{ translate('Delete') }}
+        </button>
       </div>
     </article>
     <button
@@ -67,7 +72,7 @@ function confirmDeletion(noteId: string) {
       :disabled="state.status === 'running'"
       @click="removeHighlight(selectedBookmarkId)"
     >
-      Remove highlight
+      {{ translate('Remove highlight') }}
     </button>
     <ActionFeedback v-if="state.status === 'failed'" :state="state" running-message="" />
   </div>

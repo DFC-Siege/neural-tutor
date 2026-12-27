@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
+import { translate } from '../localization/translate'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import {
@@ -29,10 +30,10 @@ function changeSelection(event: Event) {
       class="text-link"
       :to="{ name: 'settings' }"
     >
-      Connect a language model to begin
+      {{ translate('Connect a language model to begin') }}
     </RouterLink>
     <label v-else-if="languageModels" class="flex items-center gap-1">
-      Answered by
+      {{ translate('Answered by') }}
       <select
         class="min-w-0 cursor-pointer truncate bg-surface text-content"
         :value="languageModels.selected_id"

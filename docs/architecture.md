@@ -37,6 +37,10 @@ search, lesson_review → learning
 
 The frontend follows the same domains, with `user_interface` for shared components and `application` for routing and styling.
 
+## Languages
+
+The English text is the key of every translation, in `frontend/src/localization/translations`. To add a language, add a file there, its name in `translate.ts`, and a value in `backend/src/accounts/language.rs` with a migration. The compiler reports missing translations. The chosen language is also part of the instructions for new lessons. Without a choice, the interface follows the browser and lessons follow the question.
+
 ## Styling
 
 The frontend uses Tailwind. Change the defaults in `frontend/src/application/theme.css`, and the presets users can pick in `frontend/src/appearance`. `--spacing` scales the remaining distances. The graph uses the same colors.

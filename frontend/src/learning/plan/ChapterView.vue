@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { translate } from '../../localization/translate'
 import QuizPanel from '../../assessment/QuizPanel.vue'
 import { useServerAction } from '../../server/server_action'
 import ActionFeedback from '../../user_interface/ActionFeedback.vue'
@@ -56,26 +57,32 @@ function finishTest(questions: string[]) {
     :is-visible="isVisible"
     opens-at-last-part
     :reload-subject="reloadSubject"
-    start-label="Teach me this chapter"
+    :start-label="translate('Teach me this chapter')"
     :start="(cancellation) => openChapter(subject.id, chapter.id, cancellation)"
   >
     <template #introduction>
       <header class="mb-6 grid gap-1">
         <RouterLink class="text-link text-sm justify-self-start" :to="planLocation">
-          ← All chapters
+          {{ translate('← All chapters') }}
         </RouterLink>
         <h2 v-if="inquiries.length === 0" class="text-2xl font-bold wrap-anywhere">
           <InlineMarkdown :text="chapter.title" />
         </h2>
         <p class="text-sm text-muted">
-          Chapter {{ chapterIndex + 1 }} of {{ plan.chapters.length }} ·
+          {{
+            translate('Chapter {number} of {total}', {
+              number: chapterIndex + 1,
+              total: plan.chapters.length,
+            })
+          }}
+          ·
           <InlineMarkdown :text="chapter.goal" />
         </p>
       </header>
     </template>
 
     <section v-if="inquiries.length > 0" class="mt-4 grid gap-4 border-t border-border pt-6">
-      <h2 class="section-title">Do you understand it?</h2>
+      <h2 class="section-title">{{ translate('Do you understand it?') }}</h2>
       <QuizPanel :subject-id="subject.id" :chapter-id="chapter.id" @completed="finishTest" />
       <template v-if="difficultQuestions.length > 0">
         <PlanForm
@@ -91,12 +98,12 @@ function finishTest(questions: string[]) {
           class="button justify-self-start"
           @click="isChangingPlan = true"
         >
-          Adapt my plan to what was hard
+          {{ translate('Adapt my plan to what was hard') }}
         </button>
       </template>
     </section>
-    <ActionFeedback :state="state" running-message="Saving…" />
-    <nav class="my-6 flex flex-wrap items-center gap-2" aria-label="Chapter">
+    <ActionFeedback :state="state" :running-message="translate('Saving…')" />
+    <nav class="my-6 flex flex-wrap items-center gap-2" :aria-label="translate('Chapter')">
       <button
         type="button"
         class="button"
@@ -104,14 +111,18 @@ function finishTest(questions: string[]) {
         :disabled="state.status === 'running'"
         @click="toggleUnderstood"
       >
-        {{ chapter.state === 'understood' ? '✓ Understood' : 'I understand this' }}
+        {{
+          chapter.state === 'understood'
+            ? translate('✓ Understood')
+            : translate('I understand this')
+        }}
       </button>
       <RouterLink
         v-if="nextChapter"
         class="button"
         :to="{ name: 'chapter', params: { subjectId: subject.id, chapterId: nextChapter.id } }"
       >
-        Next: <InlineMarkdown :text="nextChapter.title" /> →
+        {{ translate('Next:') }} <InlineMarkdown :text="nextChapter.title" /> →
       </RouterLink>
     </nav>
   </LessonView>

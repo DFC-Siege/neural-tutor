@@ -8,7 +8,7 @@ use super::{
     plan_draft::{PlanContext, PlanDraft, build_plan_prompt},
 };
 use crate::{
-    accounts::user::UserId,
+    accounts::{language::find_writing_instructions, user::UserId},
     knowledge_graph::{
         category::find_category_paths,
         subject::{SubjectId, SubjectTitle, find_or_insert_subject, find_subject_by_id},
@@ -95,6 +95,7 @@ async fn create_plan(
     } = topic;
     let research = research_curriculum(state, user_id, title).await?;
     let prompt = build_plan_prompt(PlanContext {
+        writing_instructions: &find_writing_instructions(database, user_id).await?,
         request: request.as_str(),
         wish: wish.as_str(),
         subject_title: title,

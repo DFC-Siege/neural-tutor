@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, useTemplateRef } from 'vue'
+import { translate } from '../../localization/translate'
 import type { ActionOutcome } from '../../server/server_action'
 
 const props = defineProps<{
@@ -21,7 +22,10 @@ onMounted(() => {
 
 function confirmCancellation() {
   const isUnchanged = content.value === props.initialContent
-  if (props.cancel && (isUnchanged || window.confirm('Leave without saving this note?'))) {
+  if (
+    props.cancel &&
+    (isUnchanged || window.confirm(translate('Leave without saving this note?')))
+  ) {
     props.cancel()
   }
 }
@@ -41,13 +45,15 @@ async function submit() {
       class="text-field"
       rows="5"
       maxlength="20000"
-      placeholder="Write a note. Markdown works."
-      aria-label="Note"
+      :placeholder="translate('Write a note. Markdown works.')"
+      :aria-label="translate('Note')"
       required
       :disabled="isDisabled"
     ></textarea>
     <div class="flex gap-2">
-      <button type="submit" class="primary-button" :disabled="isDisabled">Save note</button>
+      <button type="submit" class="primary-button" :disabled="isDisabled">
+        {{ translate('Save note') }}
+      </button>
       <button
         v-if="cancel"
         type="button"
@@ -55,7 +61,7 @@ async function submit() {
         :disabled="isDisabled"
         @click="confirmCancellation"
       >
-        Cancel
+        {{ translate('Cancel') }}
       </button>
     </div>
   </form>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { translate } from '../localization/translate'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import { addImage, addVideo } from './media'
@@ -33,16 +34,16 @@ function submit() {
 
 <template>
   <form class="grid max-w-form gap-2" @submit.prevent="submit">
-    <select v-model="selectedKind" class="text-field" aria-label="Kind of media">
-      <option value="image">Image</option>
-      <option value="video">YouTube video</option>
+    <select v-model="selectedKind" class="text-field" :aria-label="translate('Kind of media')">
+      <option value="image">{{ translate('Image') }}</option>
+      <option value="video">{{ translate('YouTube video') }}</option>
     </select>
     <input
       v-if="selectedKind === 'image'"
       type="file"
       class="text-field"
       accept="image/png,image/jpeg,image/gif,image/webp"
-      aria-label="Image"
+      :aria-label="translate('Image')"
       required
       @change="chooseImage"
     />
@@ -52,18 +53,18 @@ function submit() {
       type="url"
       class="text-field"
       placeholder="https://www.youtube.com/watch?v=…"
-      aria-label="Address of the video"
+      :aria-label="translate('Address of the video')"
       required
     />
     <input
       v-model="caption"
       class="text-field"
-      placeholder="Caption (optional)"
-      aria-label="Caption"
+      :placeholder="translate('Caption (optional)')"
+      :aria-label="translate('Caption')"
     />
     <div class="flex gap-2">
       <button type="submit" class="primary-button" :disabled="state.status === 'running'">
-        Add
+        {{ translate('Add') }}
       </button>
       <button
         type="button"
@@ -71,9 +72,9 @@ function submit() {
         :disabled="state.status === 'running'"
         @click="$emit('close')"
       >
-        Close
+        {{ translate('Close') }}
       </button>
     </div>
-    <ActionFeedback :state="state" running-message="Adding…" />
+    <ActionFeedback :state="state" :running-message="translate('Adding…')" />
   </form>
 </template>

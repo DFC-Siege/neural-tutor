@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { translate } from '../src/localization/translate'
 import type { ActionOutcome } from '../src/server/server_action'
 import type { Credentials } from '../src/accounts/account'
 
@@ -24,11 +25,11 @@ async function submitCredentials() {
 <template>
   <form class="grid max-w-form gap-3" @submit.prevent="submitCredentials">
     <label class="field-label">
-      Email
+      {{ translate('Email') }}
       <input v-model="email" type="email" class="text-field" autocomplete="off" required />
     </label>
     <label class="field-label">
-      Password
+      {{ translate('Password') }}
       <input
         v-model="password"
         type="password"
