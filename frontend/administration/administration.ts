@@ -30,6 +30,7 @@ export type SharedModelSettings = SharedModelRules & { connection: LanguageModel
 export type ManagedSharedModel = SharedModelRules & {
   id: string
   connection: LanguageModelConnectionSummary
+  is_default: boolean
 }
 
 export function loadCurrentAdministrator() {
@@ -84,6 +85,11 @@ export function addSharedModel(settings: SharedModelSettings) {
 
 export function changeSharedModel(modelId: string, settings: SharedModelSettings) {
   return sendRequest<void>('PUT', `/shared-language-models/${modelId}`, settings)
+}
+
+export function changeDefaultModel({ id, is_default }: ManagedSharedModel) {
+  const path = `/shared-language-models/${id}/default`
+  return sendRequest<void>(is_default ? 'DELETE' : 'PUT', path)
 }
 
 export function deleteSharedModel(modelId: string) {

@@ -48,6 +48,7 @@ export type SharedModel = ConnectionName & {
   tasks: ModelTask[]
   monthly_request_limit: number
   used_request_count: number
+  is_default: boolean
 }
 
 export type ModelPurpose = 'web_search' | 'lesson_review' | 'tool_building'

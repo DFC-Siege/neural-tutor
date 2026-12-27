@@ -4,7 +4,12 @@ import { describeTasks, providerNames } from '../../src/language_models/language
 import { translate } from '../../src/localization/translate'
 import { useServerAction } from '../../src/server/server_action'
 import ActionFeedback from '../../src/user_interface/ActionFeedback.vue'
-import { deleteSharedModel, loadSharedModels, type ManagedSharedModel } from '../administration'
+import {
+  changeDefaultModel,
+  deleteSharedModel,
+  loadSharedModels,
+  type ManagedSharedModel,
+} from '../administration'
 import SharedModelForm from './SharedModelForm.vue'
 
 type FormState =
@@ -22,6 +27,13 @@ async function reloadModels() {
 
 function closeForm() {
   formState.value = { status: 'closed' }
+}
+
+function toggleDefault(model: ManagedSharedModel) {
+  return runAction(async () => {
+    await changeDefaultModel(model)
+    await reloadModels()
+  })
 }
 
 function confirmDeletion({ id }: ManagedSharedModel) {
@@ -46,6 +58,13 @@ function confirmDeletion({ id }: ManagedSharedModel) {
         )
       }}
     </p>
+    <p class="text-muted">
+      {{
+        translate(
+          'Users who added the default model start with it, until they choose another model themselves.',
+        )
+      }}
+    </p>
     <ActionFeedback :state="state" :running-message="translate('One moment…')" />
     <template v-if="formState.status === 'closed'">
       <ul v-if="sharedModels.length > 0" class="grid grid-cols-1 gap-2">
@@ -55,7 +74,10 @@ function confirmDeletion({ id }: ManagedSharedModel) {
           class="flex flex-wrap items-center gap-3 rounded-control border border-border bg-surface px-control-x py-control-y"
         >
           <div class="grid flex-1">
-            {{ model.name ?? model.connection.model_name }}
+            <span>
+              {{ model.name ?? model.connection.model_name }}
+              <small v-if="model.is_default" class="text-accent">{{ translate('Default') }}</small>
+            </span>
             <small class="text-muted">
               {{ translate(providerNames[model.connection.provider]) }} ·
               {{ model.connection.model_name }}
@@ -69,6 +91,14 @@ function confirmDeletion({ id }: ManagedSharedModel) {
               }}
             </small>
           </div>
+          <button
+            v-if="model.tasks.includes('lessons')"
+            type="button"
+            class="icon-button"
+            @click="toggleDefault(model)"
+          >
+            {{ translate(model.is_default ? 'No longer the default' : 'Make this the default') }}
+          </button>
           <button
             type="button"
             class="icon-button"

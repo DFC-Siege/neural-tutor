@@ -2,6 +2,7 @@ pub mod access;
 pub mod allowance;
 pub mod available;
 pub mod connection_check;
+pub mod default_model;
 pub mod request;
 pub mod task;
 
@@ -79,7 +80,12 @@ pub async fn update_shared_model(
     let result = sqlx::query!(
         r#"
         UPDATE shared_models
-        SET name = $2, connection = $3, tasks = $4, monthly_request_limit = $5
+        SET
+            name = $2,
+            connection = $3,
+            tasks = $4::model_task[],
+            monthly_request_limit = $5,
+            is_default = is_default AND 'lessons' = ANY ($4::model_task[])
         WHERE id = $1
         "#,
         model.id.0,

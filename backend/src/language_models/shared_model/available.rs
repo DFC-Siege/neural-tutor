@@ -15,6 +15,7 @@ pub struct AvailableSharedModel {
     pub tasks: Vec<ModelTask>,
     pub monthly_request_limit: i32,
     pub used_request_count: i32,
+    pub is_default: bool,
 }
 
 pub async fn find_available_shared_models(
@@ -32,7 +33,8 @@ pub async fn find_available_shared_models(
             coalesce(
                 access.monthly_request_limit, shared_models.monthly_request_limit
             ) AS "monthly_request_limit!",
-            coalesce(usage.request_count, 0) AS "used_request_count!"
+            coalesce(usage.request_count, 0) AS "used_request_count!",
+            shared_models.is_default
         FROM shared_model_access AS access
         JOIN shared_models ON shared_models.id = access.shared_model_id
         LEFT JOIN shared_model_usage AS usage
@@ -40,7 +42,7 @@ pub async fn find_available_shared_models(
             AND usage.shared_model_id = access.shared_model_id
             AND usage.month = date_trunc('month', now())
         WHERE access.user_id = $1
-        ORDER BY shared_models.id
+        ORDER BY shared_models.is_default DESC, shared_models.id
         "#,
         user_id.0,
     )

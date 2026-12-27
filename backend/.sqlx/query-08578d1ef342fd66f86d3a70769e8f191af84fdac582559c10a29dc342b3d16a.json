@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT\n            shared_models.id AS \"id: SharedModelId\",\n            shared_models.name AS \"name: DisplayName\",\n            shared_models.connection AS \"connection: Json<LanguageModelConnection>\",\n            shared_models.tasks AS \"tasks: Vec<ModelTask>\",\n            coalesce(\n                access.monthly_request_limit, shared_models.monthly_request_limit\n            ) AS \"monthly_request_limit!\",\n            coalesce(usage.request_count, 0) AS \"used_request_count!\"\n        FROM shared_model_access AS access\n        JOIN shared_models ON shared_models.id = access.shared_model_id\n        LEFT JOIN shared_model_usage AS usage\n            ON usage.user_id = access.user_id\n            AND usage.shared_model_id = access.shared_model_id\n            AND usage.month = date_trunc('month', now())\n        WHERE access.user_id = $1\n        ORDER BY shared_models.id\n        ",
+  "query": "\n        SELECT\n            shared_models.id AS \"id: SharedModelId\",\n            shared_models.name AS \"name: DisplayName\",\n            shared_models.connection AS \"connection: Json<LanguageModelConnection>\",\n            shared_models.tasks AS \"tasks: Vec<ModelTask>\",\n            coalesce(\n                access.monthly_request_limit, shared_models.monthly_request_limit\n            ) AS \"monthly_request_limit!\",\n            coalesce(usage.request_count, 0) AS \"used_request_count!\",\n            shared_models.is_default\n        FROM shared_model_access AS access\n        JOIN shared_models ON shared_models.id = access.shared_model_id\n        LEFT JOIN shared_model_usage AS usage\n            ON usage.user_id = access.user_id\n            AND usage.shared_model_id = access.shared_model_id\n            AND usage.month = date_trunc('month', now())\n        WHERE access.user_id = $1\n        ORDER BY shared_models.is_default DESC, shared_models.id\n        ",
   "describe": {
     "columns": [
       {
@@ -77,6 +77,17 @@
         "name": "used_request_count!",
         "type_info": "Int4",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "is_default",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "shared_models",
+            "name": "is_default"
+          }
+        }
       }
     ],
     "parameters": {
@@ -90,8 +101,9 @@
       false,
       false,
       null,
-      null
+      null,
+      false
     ]
   },
-  "hash": "2ea49e7750c18ae6dc71503577e653636c039eef5a1d781f2e6a6ee894d45e78"
+  "hash": "08578d1ef342fd66f86d3a70769e8f191af84fdac582559c10a29dc342b3d16a"
 }

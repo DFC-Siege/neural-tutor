@@ -32,7 +32,12 @@ const unusedModels = computed(() => {
           class="flex flex-wrap items-center gap-3 rounded-control border border-dashed border-border px-control-x py-control-y"
         >
           <span class="grid flex-1">
-            {{ sharedModel.name ?? sharedModel.model_name }}
+            <span>
+              {{ sharedModel.name ?? sharedModel.model_name }}
+              <small v-if="sharedModel.is_default" class="text-accent">
+                {{ translate('Default') }}
+              </small>
+            </span>
             <small class="text-muted">
               {{ describeTasks(sharedModel.tasks) }} ·
               {{
@@ -48,7 +53,7 @@ const unusedModels = computed(() => {
             :disabled="isDisabled"
             @click="$emit('use', sharedModel)"
           >
-            {{ translate('Use this model') }}
+            {{ translate('Add this model') }}
           </button>
         </li>
       </ul>

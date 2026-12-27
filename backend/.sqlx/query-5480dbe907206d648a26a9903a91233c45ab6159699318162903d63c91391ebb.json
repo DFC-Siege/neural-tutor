@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE shared_models SET is_default = true WHERE id = $1 AND 'lessons' = ANY (tasks)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5480dbe907206d648a26a9903a91233c45ab6159699318162903d63c91391ebb"
+}

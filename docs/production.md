@@ -61,7 +61,7 @@ A learner who gets a new password from an administrator needs their recovery cod
 
 In the panel you can turn off registration, add or delete users, reset passwords, review tools and add administrators.
 
-You can also share language models with users who have no key of their own. For each model you choose what it may be used for: lessons, searching the web, checking lessons or making tools. Nobody can use a model until you allow it for them on the page with users. Every model has its own monthly limit of requests per user, which you can change for one user. When a model also gives lessons, checking lessons and making tools use at most half of that limit.
+You can also share language models with users who have no key of their own. For each model you choose what it may be used for: lessons, searching the web, checking lessons or making tools. Nobody can use a model until you allow it for them on the page with users. Every model has its own monthly limit of requests per user, which you can change for one user. When a model also gives lessons, checking lessons and making tools use at most half of that limit. One model that gives lessons can be the default: learners who added it start with it, until they choose another one.
 
 Everything users ask goes through your account at the provider, and they are told so. These keys cannot be locked with a password, because the server uses them while you are logged out. Anyone with full access to the server, the database or a backup can read them, so use a separate key with a low spending limit.
 

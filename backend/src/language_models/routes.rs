@@ -53,6 +53,7 @@ struct SharedModelSummary {
     tasks: Vec<ModelTask>,
     monthly_request_limit: i32,
     used_request_count: i32,
+    is_default: bool,
 }
 
 #[derive(Serialize)]
@@ -77,6 +78,7 @@ impl From<AvailableSharedModel> for SharedModelSummary {
             tasks: shared_model.tasks,
             monthly_request_limit: shared_model.monthly_request_limit,
             used_request_count: shared_model.used_request_count,
+            is_default: shared_model.is_default,
         }
     }
 }
@@ -149,17 +151,11 @@ async fn add_connection(
 ) -> ApplicationResult<(StatusCode, Json<ConnectionReference>)> {
     let user_id = authenticated_user.user_id;
     let model = request.apply_to(None)?;
-    let teaches_lessons = match model.choice {
-        ModelChoice::Own(_) => true,
-        ModelChoice::Shared(SharedProvider::Shared { shared_model_id }) => {
-            require_shared_model(&state.database, user_id, shared_model_id)
-                .await?
-                .tasks
-                .contains(&ModelTask::Lessons)
-        }
-    };
+    if let ModelChoice::Shared(SharedProvider::Shared { shared_model_id }) = model.choice {
+        require_shared_model(&state.database, user_id, shared_model_id).await?;
+    }
     let id = insert_connection(&state.database, user_id, &model).await?;
-    if teaches_lessons {
+    if let ModelChoice::Own(_) = model.choice {
         select_connection(&state.database, user_id, id).await?;
     }
     Ok((StatusCode::CREATED, Json(ConnectionReference { id })))

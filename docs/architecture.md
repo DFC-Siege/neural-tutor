@@ -84,7 +84,7 @@ Every learner has a random key that encrypts what they write and receive: subjec
 
 Checking lessons and making tools needs the key too. The server remembers it in memory for an hour after the last request, or until the learner logs out.
 
-The language models that administrators share are the exception: their keys are stored readable, because every allowed learner uses them. Learners choose them in their own settings. The server checks access and the task when work with a model starts, and `RequestAllowance` counts each request before it is sent. When a model also gives lessons, background work stops at half of its limit, so there are requests left for learning.
+The language models that administrators share are the exception: their keys are stored readable, because every allowed learner uses them. Learners add them in their own settings. Adding one does not select it: until a learner chooses a model, lessons use the default of the administrators when the learner added it, and otherwise the first suitable model. The server checks access and the task when work with a model starts, and `RequestAllowance` counts each request before it is sent. When a model also gives lessons, background work stops at half of its limit, so there are requests left for learning.
 
 Emails, dates, results of reviews, the number of subjects and who may use the shared models and how often they did stay readable, as do offered tools. A language model receives the questions, lessons, images and files it needs. Someone who changes the running server can still read what learners do from then on.
 

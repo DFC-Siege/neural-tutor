@@ -18,6 +18,9 @@ use crate::{
             SharedModel, SharedModelId, SharedModelUpdate,
             access::{AccessGrant, grant_access, withdraw_access},
             connection_check::check_connection,
+            default_model::{
+                DefaultChoice, choose_default_model, clear_default_model, find_default_model_id,
+            },
             delete_shared_model, find_shared_models, insert_shared_model,
             request::{SharedModelRequest, require_limit},
             task::ModelTask,
@@ -37,6 +40,7 @@ struct SharedModelSummary {
     connection: LanguageModelConnectionSummary,
     tasks: Vec<ModelTask>,
     monthly_request_limit: i32,
+    is_default: bool,
 }
 
 #[derive(Deserialize)]
@@ -44,14 +48,15 @@ struct AccessRequest {
     monthly_request_limit: Option<i32>,
 }
 
-impl From<SharedModel> for SharedModelSummary {
-    fn from(model: SharedModel) -> Self {
+impl SharedModelSummary {
+    fn new(model: SharedModel, default_id: Option<SharedModelId>) -> Self {
         Self {
             id: model.id,
             name: model.name,
             connection: model.connection.into(),
             tasks: model.tasks,
             monthly_request_limit: model.monthly_request_limit,
+            is_default: default_id == Some(model.id),
         }
     }
 }
@@ -64,6 +69,10 @@ pub fn shared_model_routes() -> Router<ApplicationState> {
             put(change_model).delete(remove_model),
         )
         .route(
+            "/shared-language-models/{shared_model_id}/default",
+            put(make_default).delete(stop_being_default),
+        )
+        .route(
             "/users/{user_id}/shared-language-models/{shared_model_id}",
             put(allow_user).delete(refuse_user),
         )
@@ -74,8 +83,12 @@ async fn show_models(
     _: AuthenticatedAdministrator,
 ) -> ApplicationResult<Json<Vec<SharedModelSummary>>> {
     let models = find_shared_models(&state.database).await?;
+    let default_id = find_default_model_id(&state.database).await?;
     Ok(Json(
-        models.into_iter().map(SharedModelSummary::from).collect(),
+        models
+            .into_iter()
+            .map(|model| SharedModelSummary::new(model, default_id))
+            .collect(),
     ))
 }
 
@@ -118,6 +131,26 @@ async fn remove_model(
     Path(id): Path<SharedModelId>,
 ) -> ApplicationResult<StatusCode> {
     delete_shared_model(&state.database, id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn make_default(
+    State(state): State<ApplicationState>,
+    _: AuthenticatedAdministrator,
+    Path(id): Path<SharedModelId>,
+) -> ApplicationResult<StatusCode> {
+    match choose_default_model(&state.database, id).await? {
+        DefaultChoice::Chosen => Ok(StatusCode::NO_CONTENT),
+        DefaultChoice::NotSuitable => Err(ApplicationError::SharedModelNotForTask),
+    }
+}
+
+async fn stop_being_default(
+    State(state): State<ApplicationState>,
+    _: AuthenticatedAdministrator,
+    Path(id): Path<SharedModelId>,
+) -> ApplicationResult<StatusCode> {
+    clear_default_model(&state.database, id).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

@@ -136,6 +136,7 @@ async fn the_shared_key_is_never_shown(database: PgPool) {
         },
         "tasks": ["lessons"],
         "monthly_request_limit": 100,
+        "is_default": false,
     });
     assert_eq!(shown_models, json!([expected_model]));
 
@@ -152,6 +153,7 @@ async fn the_shared_key_is_never_shown(database: PgPool) {
         "tasks": ["lessons"],
         "monthly_request_limit": 100,
         "used_request_count": 0,
+        "is_default": false,
     });
     assert_eq!(models["shared_models"], json!([expected_model]));
 
@@ -240,6 +242,54 @@ async fn a_model_without_lessons_never_becomes_the_default(database: PgPool) {
     send(&mut server.learner, Method::DELETE, &path, json!(null)).await;
     assert_eq!(server.show_models().await["selected_id"], first_id);
     assert_eq!(learn(&mut server.learner, "Entropy").await, StatusCode::OK);
+}
+
+#[sqlx::test]
+async fn learners_start_with_the_default_until_they_choose(database: PgPool) {
+    let mut server = SharedServer::teaching_entropy(&database).await;
+    let thorough = server.share(5, &["lessons"]).await;
+    let normal = server.share(5, &["lessons"]).await;
+    let builder = server.share(5, &["tool_building"]).await;
+    for (model, expected_status) in [
+        (&thorough, StatusCode::NO_CONTENT),
+        (&normal, StatusCode::NO_CONTENT),
+        (&builder, StatusCode::CONFLICT),
+    ] {
+        let path = format!("{}/default", model.path);
+        let administrator = &mut server.administrator;
+        let status = send(administrator, Method::PUT, &path, json!(null)).await;
+        assert_eq!(status, expected_status);
+    }
+    let models = server.administrator.get(SHARED_MODELS_PATH).await.body;
+    let defaults = [0, 1, 2].map(|position| models[position]["is_default"].clone());
+    assert_eq!(defaults, [false, true, false]);
+
+    for model in [&thorough, &normal] {
+        server.allow(model, None).await;
+    }
+    server.choose(&normal).await;
+    server.choose(&thorough).await;
+    let models = server.show_models().await;
+    assert_eq!(models["shared_models"][0]["is_default"], true);
+    assert_eq!(models["selected_id"], models["connections"][0]["id"]);
+    server.use_for(1, "selection").await;
+    let models = server.show_models().await;
+    assert_eq!(models["selected_id"], models["connections"][1]["id"]);
+
+    let mut changed = shared_model(&server.language_model.base_url, 5, &["web_search"]);
+    changed["connection"]["api_key"] = json!({ "action": "keep" });
+    let administrator = &mut server.administrator;
+    send(administrator, Method::PUT, &normal.path, changed).await;
+    let models = administrator.get(SHARED_MODELS_PATH).await.body;
+    assert_eq!(models[1]["is_default"], false);
+
+    let path = format!("{}/default", thorough.path);
+    for (method, expected) in [(Method::PUT, true), (Method::DELETE, false)] {
+        let administrator = &mut server.administrator;
+        send(administrator, method, &path, json!(null)).await;
+        let models = administrator.get(SHARED_MODELS_PATH).await.body;
+        assert_eq!(models[0]["is_default"], expected);
+    }
 }
 
 #[sqlx::test]

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        UPDATE shared_models\n        SET name = $2, connection = $3, tasks = $4, monthly_request_limit = $5\n        WHERE id = $1\n        ",
+  "query": "\n        UPDATE shared_models\n        SET\n            name = $2,\n            connection = $3,\n            tasks = $4::model_task[],\n            monthly_request_limit = $5,\n            is_default = is_default AND 'lessons' = ANY ($4::model_task[])\n        WHERE id = $1\n        ",
   "describe": {
     "columns": [],
     "parameters": {
@@ -33,5 +33,5 @@
     },
     "nullable": []
   },
-  "hash": "b89798f36e48aa27ec7a7ef313416b54d0a55e698e6159166d008a0e1ceca019"
+  "hash": "06f591e3a3e7beb773ce1fdf7c7ff6d45d4029665f5e22fb2309d2a6e22ed6f6"
 }
