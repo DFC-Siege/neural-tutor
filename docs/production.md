@@ -1,10 +1,57 @@
 # Production
 
-The application listens on `127.0.0.1:3000`. Put a reverse proxy with HTTPS in front of it, and rate limit `/api/session` and everything under `/api/account` there.
+## NixOS
+
+Add the flake to the configuration of your server:
+
+```nix
+{
+  inputs.neural-tutor.url = "github:DFC-Siege/neural-tutor";
+
+  outputs = { nixpkgs, neural-tutor, ... }: {
+    nixosConfigurations.your-server = nixpkgs.lib.nixosSystem {
+      modules = [
+        ./configuration.nix
+        neural-tutor.nixosModules.default
+        {
+          services.neural-tutor = {
+            enable = true;
+            domain = "learn.example.com";
+          };
+          security.acme = {
+            acceptTerms = true;
+            defaults.email = "you@example.com";
+          };
+          networking.firewall.allowedTCPPorts = [ 80 443 ];
+        }
+      ];
+    };
+  };
+}
+```
+
+This sets up the application, PostgreSQL, and nginx with HTTPS and rate limits. Leave out `domain` to use your own reverse proxy. Then create an administrator:
+
+```sh
+sudo neural-tutor create-administrator you@example.com
+```
+
+| Option | Meaning |
+| --- | --- |
+| `settings` | The [settings](#settings) below, such as `settings.WIKIPEDIA_LANGUAGE = "nl"` |
+| `environmentFile` | A file with secret settings, such as `SPEECH_API_KEY` |
+| `createDatabase` | `true` by default, and needs PostgreSQL 15 or newer. When `false`, set `DATABASE_URL` in the `environmentFile` |
+| `claudeCode.enable` | Lets every user run `claude` with the login of the server. Needs `nixpkgs.config.allowUnfree`. Log in once with `sudo -u neural-tutor env HOME=/var/lib/neural-tutor claude`, with `claude` installed |
+
+Back up `/var/lib/neural-tutor/encryption-key` with the database: saved API keys cannot be read without it.
+
+## Reverse proxy
+
+The application listens on `127.0.0.1:3000`. Put a reverse proxy with HTTPS in front of it, and rate limit `/api/session` and everything under `/api/account` there. Allow requests of 32 MB, for attached files, and answers that take 15 minutes. The NixOS module does all of this when you set a `domain`.
 
 ## Administration
 
-The administration panel listens on `127.0.0.1:3001`, with its own accounts. Create the first administrator:
+The administration panel listens on `127.0.0.1:3001`, with its own accounts. Create the first administrator, on NixOS as shown above and otherwise with:
 
 ```sh
 docker compose -f compose.production.yml exec application neural_tutor create-administrator you@example.com
@@ -30,7 +77,7 @@ Lessons are encrypted when a learner first logs in after updating to a version w
 
 ## Settings
 
-Set these in `.env`:
+Set these in `.env`, or in `services.neural-tutor.settings` on NixOS:
 
 | Name | Values |
 | --- | --- |

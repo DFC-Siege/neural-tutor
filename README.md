@@ -57,6 +57,8 @@ echo "ENCRYPTION_KEY=$(openssl rand -hex 32)" >> .env
 docker compose -f compose.production.yml up -d --build
 ```
 
+On NixOS, use the [flake](docs/production.md#nixos).
+
 ## License
 
 [GPL-3.0](LICENSE)
