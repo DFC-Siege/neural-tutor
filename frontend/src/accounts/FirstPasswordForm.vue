@@ -26,7 +26,7 @@ function submit() {
     <p>
       {{
         translate(
-          'An administrator knows your current password. Your lessons are locked with a password that only you know.',
+          'An administrator may know your current password. Your lessons are locked with a new one that only you know.',
         )
       }}
     </p>

@@ -1,12 +1,15 @@
+use serde_json::Value;
 use sqlx::{AssertSqlSafe, Connection, PgConnection};
 use uuid::Uuid;
 
 use crate::{
     accounts::user::UserId,
-    knowledge_graph::{category::fingerprint_category, subject::fingerprint_title},
-    practice::practice_card::fingerprint_card,
-    privacy::private::Private,
-    sources::source::{SourceOrigin, fingerprint_origin},
+    privacy::{
+        fingerprint::{
+            fingerprint_address, fingerprint_card, fingerprint_category, fingerprint_title,
+        },
+        private::Private,
+    },
 };
 
 pub async fn insert_fingerprints(
@@ -34,13 +37,14 @@ pub async fn insert_fingerprints(
         insert_unless_taken(database, "subjects", row.id, fingerprint).await?;
     }
     let sources = sqlx::query!(
-        r#"SELECT id, origin AS "origin: Private<SourceOrigin>" FROM sources WHERE user_id = $1"#,
+        r#"SELECT id, origin AS "origin: Private<Value>" FROM sources WHERE user_id = $1"#,
         user_id.0,
     )
     .fetch_all(&mut *database)
     .await?;
     for row in sources {
-        if let Some(fingerprint) = fingerprint_origin(&row.origin.0)? {
+        if let Some(url) = row.origin.0["url"].as_str() {
+            let fingerprint = fingerprint_address(url)?;
             insert_unless_taken(database, "sources", row.id, fingerprint).await?;
         }
     }

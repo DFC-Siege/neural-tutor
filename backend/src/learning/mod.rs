@@ -1,10 +1,12 @@
 pub mod exploration;
+pub mod image_format;
 pub mod inquiry;
 pub mod inquiry_history;
 pub mod lessons;
 pub mod plan;
 pub mod prompt;
 pub mod question;
+pub mod question_image;
 pub mod requested_subject;
 pub mod routes;
 pub mod subject_details;

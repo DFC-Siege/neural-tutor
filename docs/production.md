@@ -26,7 +26,7 @@ Over plain HTTP, only `localhost` can log in, because the session cookie require
 
 ## Backups
 
-Lessons are encrypted when a learner first logs in after updating to a version with encryption. Backups from before that moment stay readable, so delete them when you no longer need them.
+Lessons are encrypted when a learner first logs in after updating to a version with encryption. Until then an administrator who resets their password can still open them, so ask everyone to log in soon after the update. Everyone chooses a new password at that login. Backups from before that moment stay readable, so delete them when you no longer need them.
 
 ## Settings
 

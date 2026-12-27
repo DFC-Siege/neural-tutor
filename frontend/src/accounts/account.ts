@@ -3,7 +3,12 @@ import { applyLanguage } from '../localization/language'
 import type { LanguageCode } from '../localization/translate'
 import { sendRequest, ServerError } from '../server/request'
 
-export type User = { id: string; email: string; language: LanguageCode | null }
+export type User = {
+  id: string
+  email: string
+  language: LanguageCode | null
+  has_saved_recovery_code: boolean
+}
 
 export type LoggedInUser = User & { new_recovery_code: string | null }
 
@@ -50,6 +55,12 @@ export async function logOut() {
 
 export function showLoginPage() {
   window.location.assign('/account')
+}
+
+export function rememberSavedCode(isSaved: boolean) {
+  if (accountState.value.status === 'logged_in') {
+    accountState.value.user.has_saved_recovery_code = isSaved
+  }
 }
 
 export type RegistrationPolicy = 'open' | 'closed'

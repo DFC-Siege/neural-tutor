@@ -25,6 +25,10 @@ const { state, runAction } = useServerAction()
         <LanguageSettings />
       </section>
       <section class="grid gap-4">
+        <h2 class="section-title">{{ translate('Privacy and password') }}</h2>
+        <PasswordSettings />
+      </section>
+      <section class="grid gap-4">
         <h2 class="section-title">{{ translate('Language models') }}</h2>
         <p class="text-muted">{{ translate('The selected model answers your questions.') }}</p>
         <LanguageModelSettings />
@@ -55,10 +59,6 @@ const { state, runAction } = useServerAction()
       <section class="grid gap-4">
         <h2 class="section-title">{{ translate('Other assistants') }}</h2>
         <AccessTokenSettings />
-      </section>
-      <section class="grid gap-4">
-        <h2 class="section-title">{{ translate('Privacy and password') }}</h2>
-        <PasswordSettings />
       </section>
       <section class="grid justify-items-start gap-4">
         <h2 class="section-title">{{ translate('Account') }}</h2>

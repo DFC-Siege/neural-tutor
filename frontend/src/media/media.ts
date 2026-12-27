@@ -1,4 +1,5 @@
 import { sendRequest } from '../server/request'
+import { readAsBase64 } from './question_images'
 
 export type Diagram = {
   boxes: string[]
@@ -29,9 +30,9 @@ export function addVideo(inquiryId: string, url: string, caption: string) {
   return sendRequest<void>('POST', `/inquiries/${inquiryId}/videos`, { url, caption })
 }
 
-export function addImage(inquiryId: string, image: File, caption: string) {
-  const description = new URLSearchParams({ caption })
-  return sendRequest<void>('POST', `/inquiries/${inquiryId}/images?${description}`, image)
+export async function addImage(inquiryId: string, file: File, caption: string) {
+  const image = await readAsBase64(file)
+  await sendRequest<void>('POST', `/inquiries/${inquiryId}/images`, { image, caption })
 }
 
 export function deleteMedia(mediaId: string) {

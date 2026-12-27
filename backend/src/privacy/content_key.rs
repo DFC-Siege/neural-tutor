@@ -44,15 +44,8 @@ pub fn decrypt(encrypted: &[u8]) -> anyhow::Result<Vec<u8>> {
     })
 }
 
-pub fn calculate_fingerprint(purpose: &str, text: &str) -> sqlx::Result<Vec<u8>> {
-    let fingerprint = with_current_key(|key| {
-        let fingerprint_key = calculate_code(&key.bytes, b"fingerprints")?;
-        let message = format!("{purpose}\0{}", text.to_lowercase());
-        calculate_code(&fingerprint_key, message.as_bytes())
-    });
-    fingerprint
-        .map(|fingerprint| fingerprint.to_vec())
-        .map_err(|error| sqlx::Error::Encode(error.into()))
+pub fn calculate_keyed_code(purpose: &[u8], message: &[u8]) -> anyhow::Result<[u8; 32]> {
+    with_current_key(|key| calculate_code(&calculate_code(&key.bytes, purpose)?, message))
 }
 
 pub fn calculate_code(key: &[u8], message: &[u8]) -> anyhow::Result<[u8; 32]> {

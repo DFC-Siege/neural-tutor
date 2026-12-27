@@ -10,7 +10,10 @@ use super::{
 use crate::{
     accounts::user::UserId,
     knowledge_graph::subject::{Subject, SubjectTitle},
-    server::{application_state::ApplicationState, configuration::AutomaticSources},
+    server::{
+        application_error::describe_without_address, application_state::ApplicationState,
+        configuration::AutomaticSources,
+    },
 };
 
 const MAXIMUM_PASSAGES: usize = 8;
@@ -89,7 +92,10 @@ pub async fn find_wikipedia_source(
             .map(Some),
         Ok(None) => Ok(None),
         Err(error) => {
-            warn!(%error, "continuing without a Wikipedia article");
+            warn!(
+                error = describe_without_address(&error),
+                "continuing without a Wikipedia article"
+            );
             Ok(None)
         }
     }

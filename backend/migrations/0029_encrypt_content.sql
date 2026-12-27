@@ -6,7 +6,9 @@ ALTER TABLE users
     ADD COLUMN content_key_by_password bytea,
     ADD COLUMN content_key_by_recovery_code bytea,
     ADD COLUMN password_is_temporary boolean NOT NULL DEFAULT false,
+    ADD COLUMN recovery_code_is_saved boolean NOT NULL DEFAULT false,
     ADD CHECK (content_key_by_password IS NULL OR content_key_by_recovery_code IS NOT NULL);
+UPDATE users SET password_is_temporary = true;
 
 DROP INDEX categories_name_unique;
 DROP INDEX subjects_title_unique;

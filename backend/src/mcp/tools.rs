@@ -218,7 +218,7 @@ impl From<ApplicationError> for ErrorData {
     fn from(error: ApplicationError) -> Self {
         match error {
             ApplicationError::Database(_) | ApplicationError::Unexpected(_) => {
-                tracing::error!(?error, "tool call failed");
+                tracing::error!(error = %error.describe_for_log(), "tool call failed");
                 Self::internal_error(error.to_string(), None)
             }
             _ => Self::invalid_params(error.to_string(), None),

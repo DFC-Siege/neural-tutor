@@ -27,12 +27,8 @@ export async function sendRequest<ResponseBody>(
 ): Promise<ResponseBody> {
   const response = await fetch(`/api${path}`, {
     method,
-    ...(body instanceof Blob
-      ? { body }
-      : {
-          headers: { 'Content-Type': 'application/json' },
-          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-        }),
+    headers: { 'Content-Type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     ...(cancellation === undefined ? {} : { signal: cancellation }),
   })
   if (response.status === 401) {

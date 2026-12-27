@@ -18,7 +18,7 @@ use crate::{
         model_purpose::{ModelPurpose, pause_purpose},
         providers::LanguageModelPrompt,
     },
-    media::question_image::find_question_images,
+    learning::question_image::find_question_images,
     server::{
         application_error::{ApplicationError, ApplicationResult},
         application_state::ApplicationState,
@@ -59,7 +59,7 @@ pub async fn review_lessons_continuously(state: ApplicationState) {
             Ok(ReviewProgress::LessonReviewed) => {}
             Ok(ReviewProgress::NothingToReview) => sleep(PAUSE_WITHOUT_LESSONS).await,
             Err(error) => {
-                error!(?error, "could not review lessons");
+                error!(error = %error.describe_for_log(), "could not review lessons");
                 sleep(PAUSE_WITHOUT_LESSONS).await;
             }
         }
@@ -70,8 +70,12 @@ pub async fn review_next_lesson(state: &ApplicationState) -> ApplicationResult<R
     let mut progress = ReviewProgress::NothingToReview;
     for key in state.unlocked_content.list_keys() {
         let review = review_next_lesson_of_user(state, key.owner);
-        if key.while_unlocked(review).await? == ReviewProgress::LessonReviewed {
-            progress = ReviewProgress::LessonReviewed;
+        match key.while_unlocked(review).await {
+            Ok(ReviewProgress::LessonReviewed) => progress = ReviewProgress::LessonReviewed,
+            Ok(_) => {}
+            Err(error) => {
+                error!(error = %error.describe_for_log(), "could not work for one learner");
+            }
         }
     }
     Ok(progress)

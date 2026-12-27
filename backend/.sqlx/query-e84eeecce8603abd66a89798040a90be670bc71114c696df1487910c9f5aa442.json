@@ -1,11 +1,11 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT id AS \"id: MediaId\", content AS \"content: Private<MediaContent>\"\n        FROM media\n        WHERE user_id = $1 AND inquiry_id = ANY($2)\n        ORDER BY id\n        ",
+  "query": "\n        SELECT id, content AS \"content: Private<StoredMedia>\"\n        FROM media\n        WHERE user_id = $1 AND inquiry_id = ANY($2)\n        ORDER BY id\n        ",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "id: MediaId",
+        "name": "id",
         "type_info": "Uuid",
         "origin": {
           "Table": {
@@ -16,7 +16,7 @@
       },
       {
         "ordinal": 1,
-        "name": "content: Private<MediaContent>",
+        "name": "content: Private<StoredMedia>",
         "type_info": "Bytea",
         "origin": {
           "Table": {
@@ -37,5 +37,5 @@
       false
     ]
   },
-  "hash": "9b7fa2eb79ad031d36af34eb63b84db888a9bfe03901a91d42de8fd339d38dea"
+  "hash": "e84eeecce8603abd66a89798040a90be670bc71114c696df1487910c9f5aa442"
 }

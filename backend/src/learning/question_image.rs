@@ -1,15 +1,12 @@
 use base64::{Engine, prelude::BASE64_STANDARD};
+use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
-use super::{
-    image::ImageFormat,
-    media_item::{MediaContent, MediaId, find_image},
-};
+use super::{image_format::ImageFormat, inquiry::InquiryId};
 use crate::{
     accounts::user::UserId,
     language_models::providers::PromptImage,
-    learning::inquiry::InquiryId,
     privacy::private::{Private, PrivateBytes},
     server::application_error::{ApplicationError, ApplicationResult},
 };
@@ -22,6 +19,16 @@ pub const MAXIMUM_QUESTION_BYTES: usize = 20_000_000;
 pub struct QuestionImage {
     format: ImageFormat,
     data: Vec<u8>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+enum StoredMedia {
+    QuestionImage {
+        format: ImageFormat,
+    },
+    #[serde(other)]
+    Other,
 }
 
 impl QuestionImage {
@@ -71,7 +78,7 @@ pub async fn insert_question_images(
             user_id.0,
             inquiry_id.0,
             Private("") as _,
-            Private(MediaContent::QuestionImage { format: *format }) as _,
+            Private(StoredMedia::QuestionImage { format: *format }) as _,
             PrivateBytes(data.clone()) as _,
         )
         .execute(&mut *database)
@@ -88,7 +95,7 @@ pub async fn find_question_images(
     let inquiry_ids: Vec<_> = inquiry_ids.iter().map(|id| id.0).collect();
     let media = sqlx::query!(
         r#"
-        SELECT id AS "id: MediaId", content AS "content: Private<MediaContent>"
+        SELECT id, content AS "content: Private<StoredMedia>"
         FROM media
         WHERE user_id = $1 AND inquiry_id = ANY($2)
         ORDER BY id
@@ -98,17 +105,25 @@ pub async fn find_question_images(
     )
     .fetch_all(database)
     .await?;
-    let image_ids: Vec<MediaId> = media
+    let stored_images: Vec<(Uuid, ImageFormat)> = media
         .into_iter()
-        .filter(|item| matches!(item.content.0, MediaContent::QuestionImage { .. }))
-        .map(|item| item.id)
+        .filter_map(|item| match item.content.0 {
+            StoredMedia::QuestionImage { format } => Some((item.id, format)),
+            StoredMedia::Other => None,
+        })
         .collect();
+    let first_index = stored_images.len().saturating_sub(MAXIMUM_EARLIER_IMAGES);
     let mut images = Vec::new();
-    for image_id in &image_ids[image_ids.len().saturating_sub(MAXIMUM_EARLIER_IMAGES)..] {
-        let image = find_image(database, user_id, *image_id).await?;
-        images.extend(image.map(|image| PromptImage {
-            content_type: image.format.content_type(),
-            data: image.data,
+    for (id, format) in &stored_images[first_index..] {
+        let data = sqlx::query_scalar!(
+            r#"SELECT image_data AS "image_data!: PrivateBytes" FROM media WHERE id = $1"#,
+            id,
+        )
+        .fetch_optional(database)
+        .await?;
+        images.extend(data.map(|PrivateBytes(data)| PromptImage {
+            content_type: format.content_type(),
+            data,
         }));
     }
     Ok(images)

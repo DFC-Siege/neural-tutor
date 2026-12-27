@@ -1,6 +1,7 @@
 use axum::{
     Json, Router,
     extract::State,
+    http::StatusCode,
     routing::{post, put},
 };
 use axum_extra::extract::CookieJar;
@@ -9,13 +10,14 @@ use serde::{Deserialize, Serialize};
 use super::{
     authenticated_user::AuthenticatedUser,
     content_access::{
-        OpenedContent, open_content, recover_content, renew_recovery_code, replace_password,
+        OpenedContent, mark_recovery_code_saved, open_content, recover_content,
+        renew_recovery_code, replace_password,
     },
     credentials::{Credentials, CredentialsRequest, EmailAddress, Password},
     fresh_start::{choose_first_password, start_without_content},
     log_in::{find_verified_user, require_password_of_user},
     routes::{LoggedInUser, start_session},
-    user::find_user_with_password_by_email,
+    user::{User, find_user_with_password_by_email},
 };
 use crate::{
     privacy::recovery_code::RecoveryCode,
@@ -62,6 +64,7 @@ pub fn password_routes() -> Router<ApplicationState> {
         .route("/account/first-password", post(replace_temporary_password))
         .route("/account/password", put(change_password))
         .route("/account/recovery-code", post(create_recovery_code))
+        .route("/account/recovery-code/saved", put(confirm_recovery_code))
 }
 
 async fn recover_account(
@@ -90,9 +93,7 @@ async fn start_fresh(
     cookies: CookieJar,
     Json(request): Json<NewPasswordRequest>,
 ) -> ApplicationResult<(CookieJar, Json<LoggedInUser>)> {
-    let new_password = Password::parse(request.new_password)?;
-    let user =
-        find_verified_user(&state.database, Credentials::try_from(request.credentials)?).await?;
+    let (user, new_password) = verify_replacement(&state, request).await?;
     let opened_content = start_without_content(&state.database, user.id, new_password).await?;
     start_session(&state, cookies, user, opened_content).await
 }
@@ -102,11 +103,24 @@ async fn replace_temporary_password(
     cookies: CookieJar,
     Json(request): Json<NewPasswordRequest>,
 ) -> ApplicationResult<(CookieJar, Json<LoggedInUser>)> {
-    let new_password = Password::parse(request.new_password)?;
-    let user =
-        find_verified_user(&state.database, Credentials::try_from(request.credentials)?).await?;
+    let (user, new_password) = verify_replacement(&state, request).await?;
     let opened_content = choose_first_password(&state.database, user.id, new_password).await?;
     start_session(&state, cookies, user, opened_content).await
+}
+
+async fn verify_replacement(
+    state: &ApplicationState,
+    request: NewPasswordRequest,
+) -> ApplicationResult<(User, Password)> {
+    let credentials = Credentials::try_from(request.credentials)?;
+    let new_password = Password::parse(request.new_password)?;
+    if credentials.password == new_password {
+        return Err(ApplicationError::InvalidInput(
+            "Choose a different password than the current one",
+        ));
+    }
+    let user = find_verified_user(&state.database, credentials).await?;
+    Ok((user, new_password))
 }
 
 async fn change_password(
@@ -135,4 +149,12 @@ async fn create_recovery_code(
     let opened_content = open_content(&state.database, user_id, password).await?;
     let recovery_code = renew_recovery_code(&state.database, &opened_content.key).await?;
     Ok(Json(RenewedCode { recovery_code }))
+}
+
+async fn confirm_recovery_code(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+) -> ApplicationResult<StatusCode> {
+    mark_recovery_code_saved(&state.database, authenticated_user.user_id).await?;
+    Ok(StatusCode::NO_CONTENT)
 }

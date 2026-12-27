@@ -6,7 +6,7 @@ use crate::{
     accounts::{language::find_writing_instructions, user::UserId},
     knowledge_graph::subject::{Subject, SubjectTitle, find_subject_by_title},
     language_models::{language_model::LanguageModel, providers::LanguageModelPrompt},
-    media::question_image::QuestionImage,
+    learning::question_image::QuestionImage,
     server::application_error::ApplicationResult,
 };
 

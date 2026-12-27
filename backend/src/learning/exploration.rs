@@ -22,7 +22,7 @@ use crate::{
         language_model::LanguageModel,
         model_purpose::{ModelPurpose, find_connection_id_for},
     },
-    media::question_image::{QuestionImage, find_question_images},
+    learning::question_image::{QuestionImage, find_question_images},
     practice::practice_card::describe_cards_of_subject,
     server::{
         application_error::{ApplicationError, ApplicationResult},

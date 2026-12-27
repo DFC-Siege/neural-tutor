@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use crate::{
     accounts::user::UserId,
-    privacy::{content_key::calculate_fingerprint, private::Private},
+    privacy::{fingerprint::fingerprint_category, private::Private},
 };
 
 const MAXIMUM_CATEGORY_LEVELS: usize = 6;
@@ -19,10 +19,6 @@ pub struct Category {
     pub id: CategoryId,
     pub parent_category_id: Option<CategoryId>,
     pub name: String,
-}
-
-pub fn fingerprint_category(name: &str) -> sqlx::Result<Vec<u8>> {
-    calculate_fingerprint("category", name)
 }
 
 pub async fn find_categories(database: &PgPool, user_id: UserId) -> sqlx::Result<Vec<Category>> {

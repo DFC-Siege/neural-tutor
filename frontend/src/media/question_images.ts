@@ -5,14 +5,30 @@ export const MAXIMUM_IMAGES = 4
 const longestEdgeInPixels = 2_000
 const imageQuality = 0.88
 
+let imageCount = 0
+
 export type QuestionImage = { id: string; name: string; dataUrl: string }
 
 export async function readQuestionImage(file: Blob, name: string): Promise<QuestionImage> {
-  return { id: crypto.randomUUID(), name, dataUrl: await shrinkImage(file) }
+  imageCount += 1
+  return { id: String(imageCount), name, dataUrl: await shrinkImage(file) }
 }
 
 export function encodeImages(images: QuestionImage[]): string[] {
-  return images.map(({ dataUrl }) => dataUrl.slice(dataUrl.indexOf(',') + 1))
+  return images.map(({ dataUrl }) => removeDataUrlStart(dataUrl))
+}
+
+export function readAsBase64(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(removeDataUrlStart(String(reader.result)))
+    reader.onerror = () => reject(new ReadableError(translate('This image cannot be opened')))
+    reader.readAsDataURL(file)
+  })
+}
+
+function removeDataUrlStart(dataUrl: string) {
+  return dataUrl.slice(dataUrl.indexOf(',') + 1)
 }
 
 export function findImageFiles(files: Iterable<File> | undefined): File[] {

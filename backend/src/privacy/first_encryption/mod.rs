@@ -14,20 +14,29 @@ use crate::accounts::user::UserId;
 
 const ROWS_AT_ONCE: usize = 50;
 
+pub enum FirstEncryption {
+    ContentEncrypted,
+    NothingToEncrypt,
+}
+
 pub async fn encrypt_existing_content(
     database: &mut PgConnection,
     user_id: UserId,
-) -> anyhow::Result<()> {
+) -> anyhow::Result<FirstEncryption> {
+    let mut encrypted_row_count = 0;
     for table in &PRIVATE_TABLES {
-        encrypt_table(database, user_id, table).await?;
+        encrypted_row_count += encrypt_table(database, user_id, table).await?;
     }
     insert_fingerprints(database, user_id).await?;
-    Ok(())
+    Ok(match encrypted_row_count {
+        0 => FirstEncryption::NothingToEncrypt,
+        _ => FirstEncryption::ContentEncrypted,
+    })
 }
 
 pub async fn remove_readable_remains(database: PgPool) {
     for PrivateTable { name, .. } in &PRIVATE_TABLES {
-        let command = AssertSqlSafe(format!("VACUUM FULL {name}"));
+        let command = AssertSqlSafe(format!("VACUUM (FULL, ANALYZE) {name}"));
         if let Err(error) = sqlx::raw_sql(command).execute(&database).await {
             warn!(%error, name, "could not clean up a table after encrypting it");
         }
@@ -38,7 +47,7 @@ async fn encrypt_table(
     database: &mut PgConnection,
     user_id: UserId,
     table: &PrivateTable,
-) -> anyhow::Result<()> {
+) -> anyhow::Result<usize> {
     let PrivateTable {
         name,
         key,
@@ -78,5 +87,5 @@ async fn encrypt_table(
             update.execute(&mut *database).await?;
         }
     }
-    Ok(())
+    Ok(ids.len())
 }

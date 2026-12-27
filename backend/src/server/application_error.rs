@@ -48,7 +48,7 @@ impl ApplicationError {
                 message.split(": ").next().unwrap_or_default().to_owned()
             }
             Self::Database(error) => format!("{error:?}"),
-            Self::Unexpected(error) => format!("{error:?}"),
+            Self::Unexpected(error) => describe_without_address(error),
             _ => self.to_string(),
         }
     }
@@ -75,5 +75,15 @@ impl IntoResponse for ApplicationError {
             error!(error = %self.describe_for_log(), "request failed");
         }
         (status_code, Json(json!({ "message": self.to_string() }))).into_response()
+    }
+}
+
+pub fn describe_without_address(error: &anyhow::Error) -> String {
+    match error.downcast_ref::<reqwest::Error>() {
+        Some(request_error) => {
+            let status = request_error.status().map(|status| status.to_string());
+            format!("a web request failed: {}", status.unwrap_or_default())
+        }
+        None => format!("{error:?}"),
     }
 }

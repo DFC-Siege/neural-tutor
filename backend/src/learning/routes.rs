@@ -20,7 +20,7 @@ use crate::{
     custom_tools::custom_tool::CustomToolId,
     exercises::{answer_checking::ExerciseAnswer, grading::Grade},
     knowledge_graph::subject::{SubjectId, SubjectTitle, find_subject_by_title},
-    media::question_image::{MAXIMUM_QUESTION_BYTES, QuestionImage},
+    learning::question_image::{MAXIMUM_QUESTION_BYTES, QuestionImage},
     server::{application_error::ApplicationResult, application_state::ApplicationState},
 };
 

@@ -48,7 +48,9 @@ pub async fn search_sources(
                 pages.push((position, page));
             }
             Ok(_) => {}
-            Err(error) => warn!(%error, "skipping a page that was found"),
+            Err(error) => {
+                warn!(error = %error.describe_for_log(), "skipping a page that was found");
+            }
         }
     }
     pages.sort_by_key(|(position, _)| *position);

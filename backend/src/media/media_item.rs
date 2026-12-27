@@ -2,11 +2,11 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::{diagram::Diagram, image::ImageFormat, video::YoutubeVideoId};
+use super::{diagram::Diagram, video::YoutubeVideoId};
 use crate::{
     accounts::user::UserId,
     knowledge_graph::subject::SubjectId,
-    learning::inquiry::InquiryId,
+    learning::{image_format::ImageFormat, inquiry::InquiryId},
     privacy::private::{Private, PrivateBytes},
 };
 

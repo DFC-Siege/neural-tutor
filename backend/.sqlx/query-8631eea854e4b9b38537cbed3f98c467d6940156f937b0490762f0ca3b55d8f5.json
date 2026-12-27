@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, origin AS \"origin: Private<SourceOrigin>\" FROM sources WHERE user_id = $1",
+  "query": "SELECT id, origin AS \"origin: Private<Value>\" FROM sources WHERE user_id = $1",
   "describe": {
     "columns": [
       {
@@ -16,7 +16,7 @@
       },
       {
         "ordinal": 1,
-        "name": "origin: Private<SourceOrigin>",
+        "name": "origin: Private<Value>",
         "type_info": "Bytea",
         "origin": {
           "Table": {
@@ -36,5 +36,5 @@
       false
     ]
   },
-  "hash": "789bd9f8a3f4b7d308129965a390272396830122b2be37f9ddaf6dc4a64b342b"
+  "hash": "8631eea854e4b9b38537cbed3f98c467d6940156f937b0490762f0ca3b55d8f5"
 }

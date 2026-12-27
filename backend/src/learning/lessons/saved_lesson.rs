@@ -20,11 +20,11 @@ use crate::{
             insert_or_update_subject,
         },
     },
+    learning::question_image::{QuestionImage, insert_question_images},
     learning::{
         inquiry::{InquiryId, InquiryPlacement, NewInquiry, find_chapter_lesson, insert_inquiry},
         question::Question,
     },
-    media::question_image::{QuestionImage, insert_question_images},
     practice::practice_card::insert_cards,
     sources::{
         passage::{Passage, lock_existing_passages},

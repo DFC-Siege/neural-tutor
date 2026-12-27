@@ -12,8 +12,7 @@ export type FoundLesson = LessonLocation & {
 export type SearchResults = { subjects: FoundSubject[]; lessons: FoundLesson[] }
 
 export function searchLessons(text: string, cancellation: AbortSignal) {
-  const request = new URLSearchParams({ text })
-  return sendRequest<SearchResults>('GET', `/search?${request}`, undefined, cancellation)
+  return sendRequest<SearchResults>('POST', '/search', { text }, cancellation)
 }
 
 export function removeLinks(markdown: string): string {

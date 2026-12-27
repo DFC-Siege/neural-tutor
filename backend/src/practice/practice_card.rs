@@ -7,7 +7,7 @@ use uuid::Uuid;
 use crate::{
     accounts::user::UserId,
     knowledge_graph::{mastery_level::MasteryLevel, subject::SubjectId},
-    privacy::{content_key::calculate_fingerprint, private::Private},
+    privacy::{fingerprint::fingerprint_card, private::Private},
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
@@ -47,11 +47,6 @@ pub struct PracticeCard {
 pub enum Recall {
     Remembered,
     Forgotten,
-}
-
-pub fn fingerprint_card(language_code: Option<&str>, front: &str) -> sqlx::Result<Vec<u8>> {
-    let language_code = language_code.unwrap_or_default();
-    calculate_fingerprint("card", &format!("{language_code}\0{front}"))
 }
 
 pub async fn insert_cards(

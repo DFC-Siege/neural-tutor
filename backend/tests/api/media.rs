@@ -38,10 +38,22 @@ async fn media_belongs_to_an_inquiry_of_the_user(database: PgPool) {
     let video = json!({ "url": "https://youtu.be/dQw4w9WgXcQ", "caption": "" });
     let response = client.send(Method::POST, &videos_path, video.clone()).await;
     assert_eq!(response.status, StatusCode::CREATED);
-    let images_path = format!("{inquiry_path}/images?caption=Steam");
-    let not_an_image = client.send(Method::POST, &images_path, json!("text")).await;
+    let images_path = format!("{inquiry_path}/images");
+    let not_an_image = client
+        .send(
+            Method::POST,
+            &images_path,
+            json!({ "caption": "", "image": "dGV4dA==" }),
+        )
+        .await;
     assert_eq!(not_an_image.status, StatusCode::UNPROCESSABLE_ENTITY);
-    let image = client.upload(&images_path, b"\x89PNG example").await;
+    let image = client
+        .send(
+            Method::POST,
+            &images_path,
+            json!({ "caption": "Steam", "image": BASE64_STANDARD.encode(b"\x89PNG example") }),
+        )
+        .await;
     assert_eq!(image.status, StatusCode::CREATED);
 
     let media_path = format!("{subject_path}/media");

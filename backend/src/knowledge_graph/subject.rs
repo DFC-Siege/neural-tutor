@@ -6,7 +6,7 @@ use uuid::Uuid;
 use super::category::CategoryId;
 use crate::{
     accounts::user::UserId,
-    privacy::{content_key::calculate_fingerprint, private::Private},
+    privacy::{fingerprint::fingerprint_title, private::Private},
     server::application_error::{ApplicationError, ApplicationResult},
 };
 
@@ -59,10 +59,6 @@ impl SubjectTitle {
     pub fn is_same_title_as(&self, other: &Self) -> bool {
         self.0.to_lowercase() == other.0.to_lowercase()
     }
-}
-
-pub fn fingerprint_title(title: &str) -> sqlx::Result<Vec<u8>> {
-    calculate_fingerprint("subject", title)
 }
 
 pub async fn find_subjects(database: &PgPool, user_id: UserId) -> sqlx::Result<Vec<Subject>> {

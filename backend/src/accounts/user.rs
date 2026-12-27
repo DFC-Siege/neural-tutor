@@ -13,6 +13,8 @@ pub struct User {
     pub id: UserId,
     pub email: String,
     pub language: Option<Language>,
+    #[serde(rename = "has_saved_recovery_code")]
+    pub recovery_code_is_saved: bool,
 }
 
 pub struct UserWithPassword {
@@ -43,7 +45,7 @@ pub async fn insert_user(
         INSERT INTO users (id, email, password_hash, password_is_temporary)
         VALUES ($1, $2, $3, $4)
         ON CONFLICT DO NOTHING
-        RETURNING id AS "id: UserId", email, language AS "language: Language"
+        RETURNING id AS "id: UserId", email, language AS "language: Language", recovery_code_is_saved
         "#,
         Uuid::now_v7(),
         email.as_str(),
@@ -63,7 +65,7 @@ pub async fn find_user_by_id(database: &PgPool, user_id: UserId) -> sqlx::Result
     sqlx::query_as!(
         User,
         r#"
-        SELECT id AS "id: UserId", email, language AS "language: Language"
+        SELECT id AS "id: UserId", email, language AS "language: Language", recovery_code_is_saved
         FROM users
         WHERE id = $1
         "#,
@@ -95,7 +97,8 @@ pub async fn find_user_with_password_by_id(
 ) -> sqlx::Result<Option<UserWithPassword>> {
     let row = sqlx::query!(
         r#"
-        SELECT id AS "id: UserId", email, language AS "language: Language", password_hash
+        SELECT id AS "id: UserId", email, language AS "language: Language",
+            recovery_code_is_saved, password_hash
         FROM users
         WHERE id = $1
         "#,
@@ -109,6 +112,7 @@ pub async fn find_user_with_password_by_id(
             id: row.id,
             email: row.email,
             language: row.language,
+            recovery_code_is_saved: row.recovery_code_is_saved,
         },
         password_hash: PasswordHash::from_stored_value(row.password_hash),
     }))

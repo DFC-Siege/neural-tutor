@@ -1,10 +1,16 @@
-use serde_json::json;
+use axum::http::Method;
+use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use crate::support::{
     fake_language_model::{FakeLanguageModel, entropy_lesson},
     test_client::TestClient,
 };
+
+async fn search(client: &mut TestClient, text: &str) -> Value {
+    let request = json!({ "text": text });
+    client.send(Method::POST, "/api/search", request).await.body
+}
 
 #[sqlx::test]
 async fn lessons_are_found_despite_typing_mistakes(database: PgPool) {
@@ -21,22 +27,21 @@ async fn lessons_are_found_despite_typing_mistakes(database: PgPool) {
 
     for (text, excerpt) in [
         ("entorpy", "Beginning"),
-        ("messy%20romo", "A messy room is likely."),
+        ("messy romo", "A messy room is likely."),
         ("CAFE", "Pedir un café, or 水をください."),
-        ("%E6%B0%B4", "Pedir un café, or 水をください."),
+        ("水", "Pedir un café, or 水をください."),
     ] {
-        let path = format!("/api/search?text={text}");
-        let results = client.get(&path).await.body;
+        let results = search(&mut client, text).await;
         assert_eq!(results["lessons"][0]["excerpt"], excerpt, "{text}");
         assert_eq!(
-            stranger.get(&path).await.body,
+            search(&mut stranger, text).await,
             json!({ "subjects": [], "lessons": [] })
         );
     }
-    let results = client.get("/api/search?text=probabilty").await.body;
+    let results = search(&mut client, "probabilty").await;
     assert_eq!(results["subjects"][0]["title"], "Probability");
-    for text in ["", "volcano", "messy%20volcano"] {
-        let results = client.get(&format!("/api/search?text={text}")).await.body;
+    for text in ["", "volcano", "messy volcano"] {
+        let results = search(&mut client, text).await;
         assert_eq!(results["lessons"], json!([]), "{text}");
     }
 }

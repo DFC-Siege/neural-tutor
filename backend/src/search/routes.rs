@@ -1,8 +1,4 @@
-use axum::{
-    Json, Router,
-    extract::{Query, State},
-    routing::get,
-};
+use axum::{Json, Router, extract::State, routing::post};
 use serde::{Deserialize, Serialize};
 
 use super::{
@@ -28,13 +24,13 @@ struct SearchResults {
 }
 
 pub fn search_routes() -> Router<ApplicationState> {
-    Router::new().route("/search", get(search))
+    Router::new().route("/search", post(search))
 }
 
 async fn search(
     State(state): State<ApplicationState>,
     authenticated_user: AuthenticatedUser,
-    Query(request): Query<SearchRequest>,
+    Json(request): Json<SearchRequest>,
 ) -> ApplicationResult<Json<SearchResults>> {
     let user_id = authenticated_user.user_id;
     let Some(words) = SearchWords::parse(&request.text, MAXIMUM_WORDS) else {

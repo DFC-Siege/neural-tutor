@@ -31,7 +31,7 @@ Dependencies point one way:
 ```
 router, mcp → administration, overview → assessment, media, annotations,
 search, lesson_review → learning
-→ exercises, sources, practice, custom_tools → knowledge_graph, language_models → accounts → privacy → server
+→ exercises, sources, practice, custom_tools → knowledge_graph, language_models → accounts and privacy → server
 ```
 
 `speech` only depends on `accounts` and `server`.

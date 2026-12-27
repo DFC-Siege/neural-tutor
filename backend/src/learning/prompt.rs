@@ -10,7 +10,7 @@ use crate::{
         providers::{LanguageModelPrompt, PromptImage},
         saved_connection::ConnectionId,
     },
-    media::question_image::QuestionImage,
+    learning::question_image::QuestionImage,
     sources::passage::Passage,
 };
 

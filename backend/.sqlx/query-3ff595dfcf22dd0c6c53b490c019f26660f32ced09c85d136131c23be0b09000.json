@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT id AS \"id: UserId\", email, language AS \"language: Language\"\n        FROM users\n        WHERE id = $1\n        ",
+  "query": "\n        SELECT id AS \"id: UserId\", email, language AS \"language: Language\", recovery_code_is_saved\n        FROM users\n        WHERE id = $1\n        ",
   "describe": {
     "columns": [
       {
@@ -48,6 +48,17 @@
             "name": "language"
           }
         }
+      },
+      {
+        "ordinal": 3,
+        "name": "recovery_code_is_saved",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "recovery_code_is_saved"
+          }
+        }
       }
     ],
     "parameters": {
@@ -58,8 +69,9 @@
     "nullable": [
       false,
       false,
-      true
+      true,
+      false
     ]
   },
-  "hash": "990fcd27da8dd13917db8c123a1ac79b152bb9d8f9e92ad66ab8a50a25023734"
+  "hash": "3ff595dfcf22dd0c6c53b490c019f26660f32ced09c85d136131c23be0b09000"
 }

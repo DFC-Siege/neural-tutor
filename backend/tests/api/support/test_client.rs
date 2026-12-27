@@ -115,11 +115,6 @@ impl TestClient {
         self.send_request(request).await
     }
 
-    pub async fn upload(&mut self, path: &str, data: &'static [u8]) -> TestResponse {
-        let request = Request::post(path).body(Body::from(data)).unwrap();
-        self.send_request(request).await
-    }
-
     pub async fn call_mcp(&mut self, token: &str, message: Value) -> TestResponse {
         let request = Request::post("/mcp")
             .header(header::HOST, "localhost")

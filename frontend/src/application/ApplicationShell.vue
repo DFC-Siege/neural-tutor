@@ -1,12 +1,21 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { translate } from '../localization/translate'
 import { accountState } from '../accounts/account'
+import RecoveryCodeReminder from '../accounts/RecoveryCodeReminder.vue'
 import { saveBeforeLeaving } from '../custom_tools/progress/saved_progress'
 import CorrectionNotification from '../lesson_review/CorrectionNotification.vue'
 import SearchBar from '../search/SearchBar.vue'
 
-const isLoggedIn = computed(() => accountState.value.status === 'logged_in')
+const route = useRoute()
+const isLearning = computed(
+  () => accountState.value.status === 'logged_in' && route.name !== 'account',
+)
+const isCodeUnsaved = computed(
+  () =>
+    accountState.value.status === 'logged_in' && !accountState.value.user.has_saved_recovery_code,
+)
 const destinations = [
   { name: 'home', label: 'Subjects' },
   { name: 'bookmarks', label: 'Bookmarks' },
@@ -19,7 +28,7 @@ onMounted(() => window.addEventListener('pagehide', saveBeforeLeaving))
 <template>
   <div class="flex h-dvh flex-col">
     <header
-      v-if="isLoggedIn"
+      v-if="isLearning"
       class="grid grid-cols-2 items-center gap-x-4 border-b border-border bg-surface px-bar-x sm:grid-cols-[1fr_minmax(0,var(--container-search))_1fr]"
     >
       <nav class="flex gap-5" :aria-label="translate('Main')">
@@ -42,9 +51,10 @@ onMounted(() => window.addEventListener('pagehide', saveBeforeLeaving))
         {{ translate('Settings') }}
       </RouterLink>
     </header>
-    <RouterView v-slot="{ Component, route }">
+    <RecoveryCodeReminder v-if="isLearning && isCodeUnsaved" />
+    <RouterView v-slot="{ Component }">
       <component :is="Component" :key="route.path" class="min-h-0 flex-1 overflow-y-auto" />
     </RouterView>
-    <CorrectionNotification v-if="isLoggedIn" />
+    <CorrectionNotification v-if="isLearning" />
   </div>
 </template>

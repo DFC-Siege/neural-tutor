@@ -1,14 +1,25 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { translate } from '../localization/translate'
+import { useServerAction } from '../server/server_action'
+import ActionFeedback from '../user_interface/ActionFeedback.vue'
+import { confirmRecoveryCode } from './password'
 
 const props = defineProps<{ code: string }>()
 const emit = defineEmits<{ confirm: [] }>()
 
+const { state, runAction } = useServerAction()
 const isSaved = ref(false)
 const isCopied = ref(false)
 const canCopy = window.isSecureContext
 const download = `data:text/plain;charset=utf-8,${encodeURIComponent(`Neural Tutor\n${props.code}\n`)}`
+
+function confirm() {
+  return runAction(async () => {
+    await confirmRecoveryCode()
+    emit('confirm')
+  })
+}
 
 async function copyCode() {
   await navigator.clipboard.writeText(props.code)
@@ -52,10 +63,11 @@ async function copyCode() {
     <button
       type="button"
       class="primary-button justify-self-start"
-      :disabled="!isSaved"
-      @click="emit('confirm')"
+      :disabled="!isSaved || state.status === 'running'"
+      @click="confirm"
     >
       {{ translate('Continue') }}
     </button>
+    <ActionFeedback :state="state" :running-message="translate('One moment…')" />
   </section>
 </template>

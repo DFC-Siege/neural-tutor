@@ -56,8 +56,14 @@ function showForm(form: OpenForm) {
       class="grid gap-4"
       @submit.prevent="submit"
     >
-      <p v-if="openForm.name === 'recovery_code'">
-        {{ translate('The old code stops working.') }}
+      <p>
+        {{
+          openForm.name === 'recovery_code'
+            ? translate('The old code stops working.')
+            : translate(
+                'You are logged out everywhere else, and other assistants need a new token.',
+              )
+        }}
       </p>
       <PasswordField
         v-model="password"

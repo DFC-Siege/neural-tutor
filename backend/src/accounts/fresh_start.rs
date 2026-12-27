@@ -21,8 +21,9 @@ pub async fn choose_first_password(
         return Err(ApplicationError::IncorrectCredentials);
     };
     save_own_password(&mut transaction, user_id, new_password.clone()).await?;
+    let content = lock_existing_content(&mut transaction, user_id, new_password).await?;
     transaction.commit().await?;
-    lock_existing_content(database, user_id, new_password).await
+    Ok(content.finish(database))
 }
 
 pub async fn start_without_content(

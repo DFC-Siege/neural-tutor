@@ -106,7 +106,7 @@ pub async fn build_tools_continuously(state: ApplicationState) {
             Ok(BuildingProgress::ToolAttempted) => {}
             Ok(BuildingProgress::NothingToBuild) => sleep(PAUSE_WITHOUT_WORK).await,
             Err(error) => {
-                error!(?error, "could not build tools");
+                error!(error = %error.describe_for_log(), "could not build tools");
                 sleep(PAUSE_WITHOUT_WORK).await;
             }
         }
@@ -118,8 +118,12 @@ pub async fn build_next_tool(state: &ApplicationState) -> ApplicationResult<Buil
     let mut progress = BuildingProgress::NothingToBuild;
     for key in state.unlocked_content.list_keys() {
         let building = build_next_tool_of_user(state, key.owner);
-        if key.while_unlocked(building).await? == BuildingProgress::ToolAttempted {
-            progress = BuildingProgress::ToolAttempted;
+        match key.while_unlocked(building).await {
+            Ok(BuildingProgress::ToolAttempted) => progress = BuildingProgress::ToolAttempted,
+            Ok(_) => {}
+            Err(error) => {
+                error!(error = %error.describe_for_log(), "could not work for one learner");
+            }
         }
     }
     Ok(progress)

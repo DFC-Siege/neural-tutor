@@ -8,7 +8,7 @@ use super::{
     source_purpose::SourcePurpose,
 };
 use crate::{
-    privacy::{content_key::calculate_fingerprint, private::Private},
+    privacy::{fingerprint::fingerprint_address, private::Private},
     {accounts::user::UserId, knowledge_graph::subject::SubjectId},
 };
 
@@ -38,10 +38,10 @@ pub struct NewSource {
     pub content: String,
 }
 
-pub fn fingerprint_origin(origin: &SourceOrigin) -> sqlx::Result<Option<Vec<u8>>> {
+fn fingerprint_origin(origin: &SourceOrigin) -> sqlx::Result<Option<Vec<u8>>> {
     match origin {
         SourceOrigin::Wikipedia { url } | SourceOrigin::Webpage { url } => {
-            calculate_fingerprint("source", url.as_str()).map(Some)
+            fingerprint_address(url.as_str()).map(Some)
         }
         SourceOrigin::Text => Ok(None),
     }

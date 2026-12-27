@@ -1,5 +1,5 @@
 import { sendRequest } from '../server/request'
-import { showAccount, type Credentials, type LoggedInUser } from './account'
+import { rememberSavedCode, showAccount, type Credentials, type LoggedInUser } from './account'
 
 export type Recovery = { email: string; recovery_code: string; new_password: string }
 
@@ -23,7 +23,13 @@ export async function renewRecoveryCode(password: string) {
   const response = await sendRequest<{ recovery_code: string }>('POST', '/account/recovery-code', {
     password,
   })
+  rememberSavedCode(false)
   return response.recovery_code
+}
+
+export async function confirmRecoveryCode() {
+  await sendRequest('PUT', '/account/recovery-code/saved')
+  rememberSavedCode(true)
 }
 
 async function openWithNewPassword(path: string, credentials: Credentials, newPassword: string) {

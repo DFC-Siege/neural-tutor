@@ -1,16 +1,15 @@
 use axum::{
     Json, Router,
-    body::Bytes,
-    extract::{DefaultBodyLimit, Path, Query, State},
+    extract::{DefaultBodyLimit, Path, State},
     http::{StatusCode, header},
     response::IntoResponse,
     routing::{delete, get, post},
 };
+use base64::{Engine, prelude::BASE64_STANDARD};
 use serde::{Deserialize, Serialize};
 
 use super::{
     diagram::draw_diagram,
-    image::ImageFormat,
     media_item::{
         MediaId, MediaInsertion, MediaItem, NewMediaContent, delete_media, find_image,
         find_media_of_subject, insert_media,
@@ -21,18 +20,19 @@ use super::{
 use crate::{
     accounts::{authenticated_user::AuthenticatedUser, user::UserId},
     knowledge_graph::subject::SubjectId,
-    learning::inquiry::InquiryId,
+    learning::{image_format::ImageFormat, inquiry::InquiryId},
     server::{
         application_error::{ApplicationError, ApplicationResult},
         application_state::ApplicationState,
     },
 };
 
-const MAXIMUM_IMAGE_BYTES: usize = 8_000_000;
+const MAXIMUM_REQUEST_BYTES: usize = 11_000_000;
 
 #[derive(Deserialize)]
-struct ImageDescription {
+struct ImageRequest {
     caption: String,
+    image: String,
 }
 
 #[derive(Deserialize)]
@@ -57,7 +57,7 @@ pub fn media_routes() -> Router<ApplicationState> {
         )
         .route(
             "/inquiries/{inquiry_id}/images",
-            post(add_image).layer(DefaultBodyLimit::max(MAXIMUM_IMAGE_BYTES)),
+            post(add_image).layer(DefaultBodyLimit::max(MAXIMUM_REQUEST_BYTES)),
         )
         .route("/media/{media_id}", delete(remove_media))
         .route("/media/{media_id}/image", get(show_image))
@@ -112,18 +112,16 @@ async fn add_image(
     State(state): State<ApplicationState>,
     authenticated_user: AuthenticatedUser,
     Path(inquiry_id): Path<InquiryId>,
-    Query(description): Query<ImageDescription>,
-    data: Bytes,
+    Json(request): Json<ImageRequest>,
 ) -> ApplicationResult<StatusCode> {
-    let format = ImageFormat::detect(&data).ok_or(ApplicationError::InvalidInput(
-        "Use a PNG, JPEG, GIF or WebP image",
-    ))?;
-    let content = NewMediaContent::Image {
-        format,
-        data: data.to_vec(),
+    let unusable = ApplicationError::InvalidInput("Use a PNG, JPEG, GIF or WebP image");
+    let Ok(data) = BASE64_STANDARD.decode(&request.image) else {
+        return Err(unusable);
     };
+    let format = ImageFormat::detect(&data).ok_or(unusable)?;
+    let content = NewMediaContent::Image { format, data };
     let user_id = authenticated_user.user_id;
-    save_media(&state, user_id, inquiry_id, &description.caption, content).await
+    save_media(&state, user_id, inquiry_id, &request.caption, content).await
 }
 
 async fn save_media(

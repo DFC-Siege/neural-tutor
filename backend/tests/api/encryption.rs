@@ -183,8 +183,13 @@ async fn a_changed_password_and_code_replace_the_old_ones(database: PgPool) {
     let new_code = response.body["recovery_code"].as_str().unwrap().to_owned();
     let change = json!({ "password": FIRST_PASSWORD, "new_password": NEW_PASSWORD });
     let path = "/api/account/password";
+    let access_token = json!({ "name": "assistant" });
+    client
+        .send(Method::POST, "/api/access-tokens", access_token)
+        .await;
     let response = client.send(Method::PUT, path, change.clone()).await;
     assert_eq!(response.status, StatusCode::OK);
+    assert_eq!(client.get("/api/access-tokens").await.body, json!([]));
     let response = client.send(Method::PUT, path, change).await;
     assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
     assert!(show_titles(client).await.contains(&json!("Entropy")));
@@ -220,12 +225,33 @@ async fn an_account_made_by_an_administrator_needs_its_own_password(database: Pg
     let response = log_in(&mut client, TEMPORARY_PASSWORD).await;
     assert_eq!(response.status, StatusCode::PRECONDITION_REQUIRED);
     let path = "/api/account/first-password";
+    let response = replace_password(&mut client, path, NEW_PASSWORD).await;
+    assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
     let response = replace_password(&mut client, path, TEMPORARY_PASSWORD).await;
     assert_eq!(response.status, StatusCode::OK);
     assert!(response.body["new_recovery_code"].is_string());
     let response = log_in(&mut client, NEW_PASSWORD).await;
     assert_eq!(response.status, StatusCode::OK);
     assert_eq!(response.body["new_recovery_code"], json!(null));
+    assert_eq!(response.body["has_saved_recovery_code"], false);
+    client
+        .send(Method::PUT, "/api/account/recovery-code/saved", json!(null))
+        .await;
+    let account = client.get("/api/account").await.body;
+    assert_eq!(account["has_saved_recovery_code"], true);
+}
+
+#[sqlx::test]
+async fn simultaneous_first_logins_do_not_wait_for_each_other(database: PgPool) {
+    let registrations = (0..12).map(|number| {
+        let database = database.clone();
+        tokio::spawn(async move {
+            TestClient::registered(database, &format!("learner{number}@example.com")).await;
+        })
+    });
+    for registration in registrations.collect::<Vec<_>>() {
+        registration.await.unwrap();
+    }
 }
 
 #[sqlx::test]
