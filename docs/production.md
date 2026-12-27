@@ -36,6 +36,6 @@ Set these in `.env`:
 | --- | --- |
 | `AUTOMATIC_SOURCES` | `wikipedia` (default) sends the names of subjects to Wikipedia to find sources, `disabled` sends nothing |
 | `WIKIPEDIA_LANGUAGE` | `en` (default), `nl`, `de`… |
-| `CLAUDE_CODE` | `disabled` (default), or `enabled` to let every user run the `claude` command with the login of this computer. Only for a server you alone use |
+| `CLAUDE_CODE` | `disabled` (default), or `enabled` to let every user run the `claude` command with the login of the server. Only for a server you alone use |
 | `SPEECH_URL`, `SPEECH_API_KEY`, `SPEECH_MODEL`, `SPEECH_VOICE` | The [voice engine](voices.md), none by default |
 | `LANGUAGE_MODEL_NETWORK_ACCESS` | `public-only` (default), or `unrestricted` to allow a model on your own network |

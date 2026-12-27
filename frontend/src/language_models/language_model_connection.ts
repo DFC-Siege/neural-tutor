@@ -46,7 +46,7 @@ export type LanguageModels = {
 }
 
 export const providerNames: Record<LanguageModelProvider, TranslationKey> = {
-  claude_code: 'Claude Code on this computer',
+  claude_code: 'Claude Code on the server',
   anthropic: 'Anthropic',
   ollama: 'Local model (Ollama)',
   open_ai_compatible: 'OpenAI compatible (OpenAI, OpenRouter…)',

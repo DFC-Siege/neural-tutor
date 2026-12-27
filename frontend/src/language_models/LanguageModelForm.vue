@@ -175,7 +175,7 @@ function submit() {
     <small v-if="provider === 'claude_code'" class="text-muted">
       {{
         translate(
-          'Uses the Claude Code login of this computer, and its limits. Try sonnet, opus or haiku.',
+          'Uses the Claude Code login of the server, and its limits. Try sonnet, opus or haiku.',
         )
       }}
     </small>
