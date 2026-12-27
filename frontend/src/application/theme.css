@@ -20,6 +20,7 @@
   --spacing-control-x: calc(var(--spacing) * 3);
   --spacing-control-y: calc(var(--spacing) * 1.5);
   --spacing-control-height: calc(var(--spacing) * 10);
+  --spacing-control-content: calc(var(--spacing-control-height) - 2px);
   --spacing-bar-x: calc(var(--spacing) * 4);
   --spacing-bar-y: calc(var(--spacing) * 3);
   --spacing-content: calc(var(--spacing) * 5);

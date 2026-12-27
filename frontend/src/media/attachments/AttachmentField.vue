@@ -119,7 +119,7 @@ function remove(id: string) {
       <button
         v-if="acceptsFiles"
         type="button"
-        class="icon-button min-h-control-height px-3 text-xl leading-none"
+        class="icon-button grid h-control-content place-items-center px-3 text-xl leading-none"
         :title="translate('Add images or files. You can also paste or drop them')"
         :aria-label="translate('Add images or files')"
         :disabled="isDisabled"

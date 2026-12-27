@@ -66,7 +66,7 @@
   }
 
   .attachment-field-input {
-    @apply min-h-control-height min-w-0 flex-1 bg-transparent py-control-y pr-control-x outline-none first:pl-control-x disabled:cursor-not-allowed disabled:opacity-60;
+    @apply min-h-control-content min-w-0 flex-1 bg-transparent py-[calc((var(--spacing-control-content)-1lh)/2)] pr-control-x outline-none first:pl-control-x disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .attachment-chip {
