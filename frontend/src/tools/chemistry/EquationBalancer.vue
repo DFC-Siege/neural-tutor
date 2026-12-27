@@ -37,9 +37,7 @@ watch(
   equationText,
   () => {
     coefficients.value =
-      calculation.value.status === 'succeeded'
-        ? calculation.value.value.molecules.map(() => 1)
-        : []
+      calculation.value.status === 'succeeded' ? calculation.value.value.molecules.map(() => 1) : []
   },
   { immediate: true },
 )

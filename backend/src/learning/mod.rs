@@ -1,5 +1,6 @@
 pub mod exploration;
 pub mod inquiry;
+pub mod inquiry_history;
 pub mod lessons;
 pub mod plan;
 pub mod prompt;

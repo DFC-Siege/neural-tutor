@@ -24,6 +24,11 @@
 - Avoid boolean flags and optional fields that are only valid in some combinations.
 - Parse input into domain types at the edge.
 
+## Formatting
+
+- `cargo fmt` formats the backend, and `npm run format` the frontend.
+- `check_code_style.sh` checks the length of files and finds comments.
+
 ## Comments
 
 - Do not write comments. Rename or restructure until the code is clear.

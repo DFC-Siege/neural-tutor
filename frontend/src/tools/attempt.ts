@@ -1,6 +1,5 @@
 export type Attempt<Value> =
-  | { status: 'succeeded'; value: Value }
-  | { status: 'failed'; message: string }
+  { status: 'succeeded'; value: Value } | { status: 'failed'; message: string }
 
 export function attempt<Value>(calculate: () => Value): Attempt<Value> {
   try {

@@ -4,12 +4,7 @@ import type { Credentials } from '../src/accounts/account'
 import { onUnauthorizedResponse, ServerError } from '../src/server/request'
 import { useServerAction } from '../src/server/server_action'
 import ActionFeedback from '../src/user_interface/ActionFeedback.vue'
-import {
-  loadCurrentAdministrator,
-  logIn,
-  logOut,
-  type Administrator,
-} from './administration'
+import { loadCurrentAdministrator, logIn, logOut, type Administrator } from './administration'
 import AdministratorSection from './AdministratorSection.vue'
 import CredentialsForm from './CredentialsForm.vue'
 import RegistrationSection from './RegistrationSection.vue'

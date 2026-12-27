@@ -131,7 +131,7 @@ function submit() {
   <form class="grid max-w-form gap-4" @submit.prevent="submit">
     <label class="field-label">
       Provider
-      <select class="text-field" v-model="provider" @change="prepareSelectedProvider">
+      <select v-model="provider" class="text-field" @change="prepareSelectedProvider">
         <option v-for="name in availableProviders" :key="name" :value="name">
           {{ providerNames[name] }}
         </option>
@@ -139,15 +139,15 @@ function submit() {
     </label>
     <label v-if="usesAddress" class="field-label">
       Address
-      <input class="text-field" v-model="baseUrl" type="url" required />
+      <input v-model="baseUrl" class="text-field" type="url" required />
     </label>
     <label class="field-label">
       Model
-      <input class="text-field" v-model="modelName" required />
+      <input v-model="modelName" class="text-field" required />
     </label>
     <label v-if="hasSavedApiKey" class="field-label">
       Saved API key
-      <select class="text-field" v-model="savedApiKeyAction">
+      <select v-model="savedApiKeyAction" class="text-field">
         <option value="keep">Keep</option>
         <option value="replace">Replace</option>
         <option v-if="provider === 'open_ai_compatible'" value="remove">Remove</option>
@@ -159,8 +159,8 @@ function submit() {
     >
       API key
       <input
-        class="text-field"
         v-model="apiKey"
+        class="text-field"
         type="password"
         autocomplete="off"
         :required="hasSavedApiKey || provider === 'anthropic'"

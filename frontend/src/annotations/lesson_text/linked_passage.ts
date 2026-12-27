@@ -4,10 +4,7 @@ import { describeMarkId } from '../passages/passage_marks'
 
 export type LinkedPassage = { inquiryId: string; markId: string }
 
-export function findLinkedPassage(
-  hash: string,
-  inquiryIds: string[],
-): LinkedPassage | undefined {
+export function findLinkedPassage(hash: string, inquiryIds: string[]): LinkedPassage | undefined {
   const linkedPassages = [
     ...inquiryIds.map((id) => ({ inquiryId: id, markId: id })),
     ...bookmarks.value.map(({ id, inquiry_id }) => ({

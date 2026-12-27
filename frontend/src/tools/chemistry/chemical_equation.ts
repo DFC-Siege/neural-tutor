@@ -47,7 +47,9 @@ export function balanceEquation({ reactants, products }: ChemicalEquation): numb
   const molecules = [...reactants, ...products].map(countAtoms)
   const elements = [...new Set(molecules.flatMap((atoms) => [...atoms.keys()]))]
   const rows = elements.map((element) =>
-    molecules.map((atoms, index) => (atoms.get(element) ?? 0) * (index < reactants.length ? 1 : -1)),
+    molecules.map(
+      (atoms, index) => (atoms.get(element) ?? 0) * (index < reactants.length ? 1 : -1),
+    ),
   )
   const pivotColumns = eliminate(rows, molecules.length)
   const freeColumns = molecules.map((_, column) => column).filter((c) => !pivotColumns.includes(c))

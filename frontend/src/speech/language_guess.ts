@@ -13,7 +13,9 @@ export async function guessLanguages(
   taughtLanguageCodes: string[],
 ): Promise<string[]> {
   const { detect } = await import('tinyld/light')
-  const languageCodes = [detect(surroundingText), ...taughtLanguageCodes].filter((code) => code !== '')
+  const languageCodes = [detect(surroundingText), ...taughtLanguageCodes].filter(
+    (code) => code !== '',
+  )
   const codesByLanguage = new Map(
     languageCodes.map((code) => [readLocale(code)?.language ?? code, code]),
   )
@@ -32,5 +34,8 @@ export function describeLanguage(languageCode: string): string {
 
 function isWrittenIn(text: string, languageCode: string): boolean {
   const script = readLocale(languageCode)?.maximize().script
-  return script !== undefined && (scriptPatterns[script] ?? new RegExp(`\\p{Script=${script}}`, 'u')).test(text)
+  return (
+    script !== undefined &&
+    (scriptPatterns[script] ?? new RegExp(`\\p{Script=${script}}`, 'u')).test(text)
+  )
 }

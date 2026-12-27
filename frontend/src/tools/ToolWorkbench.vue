@@ -5,7 +5,9 @@ import { exampleSettings, toolNames, type LessonTool, type ToolKind } from './le
 
 const props = defineProps<{ usefulKinds: ToolKind[]; lessonTools: LessonTool[] }>()
 
-const selectedKind = ref<ToolKind>(props.lessonTools[0]?.kind ?? props.usefulKinds[0] ?? 'function_plot')
+const selectedKind = ref<ToolKind>(
+  props.lessonTools[0]?.kind ?? props.usefulKinds[0] ?? 'function_plot',
+)
 
 const settings = computed(
   () =>

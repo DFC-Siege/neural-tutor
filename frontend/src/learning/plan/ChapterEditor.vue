@@ -77,9 +77,7 @@ function submit() {
     <button type="button" class="button justify-self-start" @click="addChapter">
       Add a chapter
     </button>
-    <p class="text-sm text-muted">
-      Lessons of a removed chapter are kept below the plan.
-    </p>
+    <p class="text-sm text-muted">Lessons of a removed chapter are kept below the plan.</p>
     <div class="flex gap-2">
       <button type="submit" class="primary-button" :disabled="state.status === 'running'">
         Save

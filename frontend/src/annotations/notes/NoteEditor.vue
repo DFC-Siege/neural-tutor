@@ -48,7 +48,13 @@ async function submit() {
     ></textarea>
     <div class="flex gap-2">
       <button type="submit" class="primary-button" :disabled="isDisabled">Save note</button>
-      <button v-if="cancel" type="button" class="button" :disabled="isDisabled" @click="confirmCancellation">
+      <button
+        v-if="cancel"
+        type="button"
+        class="button"
+        :disabled="isDisabled"
+        @click="confirmCancellation"
+      >
         Cancel
       </button>
     </div>

@@ -29,10 +29,20 @@ watch(
 
 <template>
   <div class="flex flex-wrap gap-1 text-sm select-none" @pointerdown.prevent>
-    <button type="button" class="button shadow-lg" :disabled="isDisabled" @click="$emit('highlight')">
+    <button
+      type="button"
+      class="button shadow-lg"
+      :disabled="isDisabled"
+      @click="$emit('highlight')"
+    >
       <span class="text-highlight" aria-hidden="true">★</span> Highlight
     </button>
-    <button type="button" class="button shadow-lg" :disabled="isDisabled" @click="$emit('writeNote')">
+    <button
+      type="button"
+      class="button shadow-lg"
+      :disabled="isDisabled"
+      @click="$emit('writeNote')"
+    >
       <span class="text-accent" aria-hidden="true">✎</span> Note
     </button>
     <SpeakButton

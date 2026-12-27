@@ -91,6 +91,9 @@ export function buildGraphStyles(): StylesheetJson {
         opacity: 0.6,
       },
     },
-    { selector: 'edge.related_to', style: { 'target-arrow-shape': 'none', 'line-style': 'dashed' } },
+    {
+      selector: 'edge.related_to',
+      style: { 'target-arrow-shape': 'none', 'line-style': 'dashed' },
+    },
   ]
 }

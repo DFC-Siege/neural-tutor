@@ -6,7 +6,9 @@ test('markdown is rendered', () => {
 })
 
 test('line break tags break the line and nothing else', () => {
-  expect(renderMarkdown('| a |\n| - |\n| い<br>え<BR/>う |')).toContain('<td>い<br>\nえ<br>\nう</td>')
+  expect(renderMarkdown('| a |\n| - |\n| い<br>え<BR/>う |')).toContain(
+    '<td>い<br>\nえ<br>\nう</td>',
+  )
   expect(renderInlineMarkdown('`<br>` <br onclick="a()">')).not.toContain('<br')
 })
 

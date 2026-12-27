@@ -4,7 +4,13 @@ import { themePresets } from './theme_presets'
 
 test.each(themePresets)('$name is readable', ({ colors }) => {
   for (const background of [colors.background, colors.surface]) {
-    for (const text of [colors.content, colors.muted, colors.accent, colors.error, colors.highlight]) {
+    for (const text of [
+      colors.content,
+      colors.muted,
+      colors.accent,
+      colors.error,
+      colors.highlight,
+    ]) {
       expect(calculateContrast(text, background), `${text} on ${background}`).toBeGreaterThan(4.5)
     }
   }

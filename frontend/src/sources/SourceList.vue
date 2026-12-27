@@ -50,7 +50,11 @@ function remove(sourceId: string) {
       Answers prefer these sources over what the model already knows, and quote them.
     </p>
     <ul class="grid gap-2">
-      <li v-for="source in sources" :key="source.id" class="flex items-center justify-between gap-3">
+      <li
+        v-for="source in sources"
+        :key="source.id"
+        class="flex items-center justify-between gap-3"
+      >
         <a
           v-if="source.origin.kind !== 'text'"
           class="text-link"
@@ -87,7 +91,13 @@ function remove(sourceId: string) {
           required
         />
         <template v-else>
-          <input v-model="title" class="text-field" placeholder="Title" aria-label="Title" required />
+          <input
+            v-model="title"
+            class="text-field"
+            placeholder="Title"
+            aria-label="Title"
+            required
+          />
           <textarea
             v-model="content"
             class="text-field"

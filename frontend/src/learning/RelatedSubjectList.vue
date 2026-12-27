@@ -14,10 +14,7 @@ defineProps<{ relatedSubjects: RelatedSubject[] }>()
         class="grid content-start justify-items-start"
       >
         <small class="text-muted">{{ relation }}</small>
-        <RouterLink
-          class="text-link"
-          :to="{ name: 'subject', params: { subjectId: subject.id } }"
-        >
+        <RouterLink class="text-link" :to="{ name: 'subject', params: { subjectId: subject.id } }">
           {{ subject.title }}
         </RouterLink>
         <span class="text-sm">{{ subject.summary }}</span>

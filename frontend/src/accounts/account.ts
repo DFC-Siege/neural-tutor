@@ -6,9 +6,7 @@ export type User = { id: string; email: string }
 export type Credentials = { email: string; password: string }
 
 export type AccountState =
-  | { status: 'unknown' }
-  | { status: 'logged_out' }
-  | { status: 'logged_in'; user: User }
+  { status: 'unknown' } | { status: 'logged_out' } | { status: 'logged_in'; user: User }
 
 export const accountState = ref<AccountState>({ status: 'unknown' })
 

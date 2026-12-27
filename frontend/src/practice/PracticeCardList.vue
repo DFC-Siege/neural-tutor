@@ -22,7 +22,9 @@ const { state, runAction } = useServerAction()
           :language-code="card.language_code"
         />
         <div class="min-w-0 flex-1 wrap-anywhere">
-          <strong :lang="card.language_code ?? undefined"><InlineMarkdown :text="card.front" /></strong>
+          <strong :lang="card.language_code ?? undefined"
+            ><InlineMarkdown :text="card.front"
+          /></strong>
           · <InlineMarkdown :text="card.back" />
           <p class="text-sm text-muted">
             <span :lang="card.language_code ?? undefined">{{ card.example }}</span>

@@ -62,7 +62,11 @@ function changeColor(name: ColorName, event: Event) {
         type="button"
         class="button flex items-center justify-between gap-2 text-left aria-pressed:outline-2 aria-pressed:outline-accent"
         :aria-pressed="isChosen(name)"
-        :style="{ background: colors.background, color: colors.content, borderColor: colors.border }"
+        :style="{
+          background: colors.background,
+          color: colors.content,
+          borderColor: colors.border,
+        }"
         @click="chooseColors({ source: 'preset', presetName: name })"
       >
         {{ name }}
@@ -102,11 +106,25 @@ function changeColor(name: ColorName, event: Event) {
 
     <label class="field-label">
       Rounding
-      <input v-model.number="appearance.roundingInRem" type="range" min="0" max="1.25" step="0.125" class="accent-accent" />
+      <input
+        v-model.number="appearance.roundingInRem"
+        type="range"
+        min="0"
+        max="1.25"
+        step="0.125"
+        class="accent-accent"
+      />
     </label>
     <label class="field-label">
       Spacing
-      <input v-model.number="appearance.spacingInRem" type="range" min="0.2" max="0.325" step="0.0125" class="accent-accent" />
+      <input
+        v-model.number="appearance.spacingInRem"
+        type="range"
+        min="0.2"
+        max="0.325"
+        step="0.0125"
+        class="accent-accent"
+      />
     </label>
     <label class="field-label">
       Font

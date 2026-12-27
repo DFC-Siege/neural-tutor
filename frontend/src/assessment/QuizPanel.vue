@@ -99,11 +99,16 @@ function submit(answeredQuiz: AnsweredQuiz) {
       </button>
     </form>
     <p
-      v-if="progress.status !== 'not_started' && progress.answeredQuiz.quiz.reference_tests.length > 0"
+      v-if="
+        progress.status !== 'not_started' && progress.answeredQuiz.quiz.reference_tests.length > 0
+      "
       class="text-sm text-muted"
     >
       Modelled on published tests:
-      <template v-for="({ title, url }, index) in progress.answeredQuiz.quiz.reference_tests" :key="url">
+      <template
+        v-for="({ title, url }, index) in progress.answeredQuiz.quiz.reference_tests"
+        :key="url"
+      >
         <template v-if="index > 0">, </template>
         <a class="text-link" :href="url" target="_blank" rel="noreferrer">{{ title }}</a>
       </template>

@@ -54,10 +54,16 @@ function confirmDeletion({ id, model_name }: IdentifiedConnection) {
             <small class="text-muted">{{ providerNames[connection.provider] }}</small>
           </span>
         </label>
-        <button type="button" class="icon-button" @click="formState = { status: 'editing', connection }">
+        <button
+          type="button"
+          class="icon-button"
+          @click="formState = { status: 'editing', connection }"
+        >
           Edit
         </button>
-        <button type="button" class="icon-button" @click="confirmDeletion(connection)">Remove</button>
+        <button type="button" class="icon-button" @click="confirmDeletion(connection)">
+          Remove
+        </button>
       </li>
     </ul>
     <ActionFeedback :state="state" running-message="One moment…" />

@@ -1,17 +1,14 @@
 import { sendRequest } from '../server/request'
 
 export type SourceOrigin =
-  | { kind: 'wikipedia'; url: string }
-  | { kind: 'webpage'; url: string }
-  | { kind: 'text' }
+  { kind: 'wikipedia'; url: string } | { kind: 'webpage'; url: string } | { kind: 'text' }
 
 export type SourcePurpose = 'explanation' | 'practice_test' | 'curriculum'
 
 export type Source = { id: string; title: string; origin: SourceOrigin; purpose: SourcePurpose }
 
 export type NewSource =
-  | { kind: 'webpage'; url: string }
-  | { kind: 'text'; title: string; content: string }
+  { kind: 'webpage'; url: string } | { kind: 'text'; title: string; content: string }
 
 export type Citation = {
   number: number

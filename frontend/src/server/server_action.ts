@@ -2,9 +2,7 @@ import { ref } from 'vue'
 import { describeError } from './request'
 
 export type ActionState =
-  | { status: 'idle' }
-  | { status: 'running' }
-  | { status: 'failed'; message: string }
+  { status: 'idle' } | { status: 'running' } | { status: 'failed'; message: string }
 
 export type ActionOutcome = 'succeeded' | 'failed' | 'cancelled' | 'skipped'
 

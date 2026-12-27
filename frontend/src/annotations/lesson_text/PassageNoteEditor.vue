@@ -5,9 +5,7 @@ import { addPassageNote, changeNote, type PassageNote } from '../notes/note'
 import NoteEditor from '../notes/NoteEditor.vue'
 import type { Passage } from '../passages/text_range'
 
-export type NoteDraft =
-  | { kind: 'new'; passage: Passage }
-  | { kind: 'existing'; note: PassageNote }
+export type NoteDraft = { kind: 'new'; passage: Passage } | { kind: 'existing'; note: PassageNote }
 
 const props = defineProps<{ inquiryId: string; draft: NoteDraft }>()
 const emit = defineEmits<{ saved: []; close: [] }>()

@@ -70,7 +70,12 @@ function finishAdding() {
       No video explained this well enough.
     </p>
     <ActionFeedback :state="state" running-message="One moment…" :cancel="cancelAction" />
-    <MediaForm v-if="isAddingMedia" :inquiry-id="inquiryId" @added="finishAdding" @close="isAddingMedia = false" />
+    <MediaForm
+      v-if="isAddingMedia"
+      :inquiry-id="inquiryId"
+      @added="finishAdding"
+      @close="isAddingMedia = false"
+    />
     <div v-else-if="state.status !== 'running'" class="-ml-2 flex gap-1 text-sm">
       <button type="button" class="icon-button" @click="draw">Draw this</button>
       <button

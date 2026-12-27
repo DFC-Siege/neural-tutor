@@ -23,6 +23,7 @@ export function useKeyboardShortcuts(shortcuts: KeyboardShortcuts) {
 }
 
 function usesKeyItself({ key, target }: KeyboardEvent): boolean {
-  const selector = key === ' ' ? 'input, textarea, select, button, a, summary' : 'input, textarea, select'
+  const selector =
+    key === ' ' ? 'input, textarea, select, button, a, summary' : 'input, textarea, select'
   return target instanceof HTMLElement && target.matches(selector)
 }

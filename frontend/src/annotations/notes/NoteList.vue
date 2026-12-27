@@ -44,7 +44,11 @@ function confirmDeletion(noteId: string) {
 
 <template>
   <section class="grid gap-6">
-    <article v-for="note in subjectNotes" :key="note.id" class="min-w-0 rounded-control border border-border bg-surface p-content">
+    <article
+      v-for="note in subjectNotes"
+      :key="note.id"
+      class="min-w-0 rounded-control border border-border bg-surface p-content"
+    >
       <RouterLink
         v-if="note.passage"
         class="mb-3 line-clamp-3 border-l-3 border-accent pl-3 text-sm text-muted wrap-anywhere hover:text-accent"
@@ -64,7 +68,10 @@ function confirmDeletion(noteId: string) {
         :save="(content) => change(note.id, content)"
       />
       <template v-else>
-        <div class="prose max-w-none prose-theme wrap-anywhere" v-html="renderMarkdown(note.content)"></div>
+        <div
+          class="prose max-w-none prose-theme wrap-anywhere"
+          v-html="renderMarkdown(note.content)"
+        ></div>
         <div class="mt-3 flex gap-2 text-sm">
           <button
             v-if="editedNoteId === undefined"
@@ -74,7 +81,9 @@ function confirmDeletion(noteId: string) {
           >
             Edit
           </button>
-          <button type="button" class="icon-button" @click="confirmDeletion(note.id)">Delete</button>
+          <button type="button" class="icon-button" @click="confirmDeletion(note.id)">
+            Delete
+          </button>
         </div>
       </template>
     </article>

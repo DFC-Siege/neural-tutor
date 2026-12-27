@@ -10,7 +10,17 @@ test('expressions find their variables and refuse everything else', () => {
   const expression = parseExpression('a * sin(x) + pi')
   expect(expression.variables.sort()).toEqual(['a', 'x'])
   expect(expression.evaluate({ a: 2, x: Math.PI / 2 })).toBeCloseTo(2 + Math.PI)
-  for (const text of ['import(x)', 'x = 2', '[1, 2]', 'f(x) = x', 'x.constructor', 'x!', 'x | 2', '"a"', 'toString(x)']) {
+  for (const text of [
+    'import(x)',
+    'x = 2',
+    '[1, 2]',
+    'f(x) = x',
+    'x.constructor',
+    'x!',
+    'x | 2',
+    '"a"',
+    'toString(x)',
+  ]) {
     expect(() => parseExpression(text)).toThrow()
   }
 })
@@ -28,7 +38,8 @@ test.each([
   ['L = 10 * log10(I / I0)', 'I0', { L: 60, I: 1e-6 }, 1e-12],
   ['E = V * e', 'E', { V: 2, e: 1.602e-19 }, 3.204e-19],
 ])('%s is solved for %s', (text, unknown, knownValues, expected) => {
-  const solution = solveFormula(parseFormula(text, Object.keys(knownValues)), unknown, knownValues) ?? Number.NaN
+  const solution =
+    solveFormula(parseFormula(text, Object.keys(knownValues)), unknown, knownValues) ?? Number.NaN
   expect(Math.abs(Math.abs(solution) / expected - 1)).toBeLessThan(1e-3)
 })
 
@@ -57,7 +68,10 @@ test('curves are interrupted where a function has no value', () => {
 
 test('matrices are multiplied row by column', () => {
   const product = multiplyMatrices(parseMatrix('1, 2; 3, 4'), parseMatrix('5, 6; 7, 8'))
-  expect(product).toEqual([[19, 22], [43, 50]])
+  expect(product).toEqual([
+    [19, 22],
+    [43, 50],
+  ])
   expect(calculateDeterminant(parseMatrix('2 0 1; 1 3 2; 1 1 1'))).toBe(0)
   expect(() => multiplyMatrices(parseMatrix('1, 2'), parseMatrix('1, 2'))).toThrow()
   expect(() => parseMatrix('1, 2; 3')).toThrow()

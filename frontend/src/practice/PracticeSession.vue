@@ -41,7 +41,10 @@ function answer(recall: Recall) {
     >
       <small class="text-muted">{{ dueCards.length }} to go</small>
       <div class="flex items-center gap-2">
-        <span class="text-3xl font-bold wrap-anywhere" :lang="currentCard.language_code ?? undefined">
+        <span
+          class="text-3xl font-bold wrap-anywhere"
+          :lang="currentCard.language_code ?? undefined"
+        >
           <InlineMarkdown :text="currentCard.front" />
         </span>
         <SpeakButton
@@ -68,7 +71,12 @@ function answer(recall: Recall) {
           <button type="button" class="button" title="Shortcut: 1" @click="answer('forgotten')">
             I forgot
           </button>
-          <button type="button" class="primary-button" title="Shortcut: 2" @click="answer('remembered')">
+          <button
+            type="button"
+            class="primary-button"
+            title="Shortcut: 2"
+            @click="answer('remembered')"
+          >
             I knew it
           </button>
         </div>

@@ -7,12 +7,23 @@ function createSubject(id: string, categoryId: string | null): SubjectOverview {
 }
 
 function createBookmark(id: string, subjectId: string): Bookmark {
-  return { id, inquiry_id: id, subject_id: subjectId, start_position: 0, end_position: 5, quote: 'Quote' }
+  return {
+    id,
+    inquiry_id: id,
+    subject_id: subjectId,
+    start_position: 0,
+    end_position: 5,
+    quote: 'Quote',
+  }
 }
 
 test('bookmarks are grouped by category and subject', () => {
   const overview: KnowledgeOverview = {
-    subjects: [createSubject('entropy', 'physics'), createSubject('heat', 'physics'), createSubject('art', null)],
+    subjects: [
+      createSubject('entropy', 'physics'),
+      createSubject('heat', 'physics'),
+      createSubject('art', null),
+    ],
     connections: [],
     categories: [
       { id: 'science', parent_category_id: null, name: 'Science' },

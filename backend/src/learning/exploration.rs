@@ -1,7 +1,6 @@
 use super::{
-    inquiry::{
-        Inquiry, InquiryId, InquiryPlacement, find_previous_inquiries, find_recent_questions,
-    },
+    inquiry::{Inquiry, InquiryId, InquiryPlacement},
+    inquiry_history::{find_previous_inquiries, find_recent_questions},
     lessons::lesson::Lesson,
     lessons::saved_lesson::{AnsweredQuestion, SavedLesson, save_lesson},
     plan::{chapter::ChapterId, learning_plan::find_learning_plan, plan_position::PlanPosition},

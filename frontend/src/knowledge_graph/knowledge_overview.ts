@@ -5,8 +5,7 @@ import type { Mastery } from './mastery'
 export type SubjectConnectionKind = 'prerequisite' | 'explained_by' | 'part_of' | 'related_to'
 
 export type SubjectProgress =
-  | { status: 'discovered' }
-  | { status: 'explored'; inquiry_count: number; mastery: Mastery | null }
+  { status: 'discovered' } | { status: 'explored'; inquiry_count: number; mastery: Mastery | null }
 
 export type SubjectOverview = {
   id: string

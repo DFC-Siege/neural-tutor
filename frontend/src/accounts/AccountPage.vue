@@ -55,22 +55,38 @@ function submit() {
     <form class="grid gap-4" @submit.prevent="submit">
       <label class="field-label">
         Email
-        <input class="text-field" v-model="email" type="email" autocomplete="email" required autofocus />
+        <input
+          v-model="email"
+          class="text-field"
+          type="email"
+          autocomplete="email"
+          required
+          autofocus
+        />
       </label>
       <label class="field-label">
         Password
         <input
-          class="text-field"
           v-model="password"
+          class="text-field"
           type="password"
           :autocomplete="texts.autocomplete"
           minlength="12"
           required
         />
-        <small class="text-muted" v-if="selectedForm === 'register'">At least 12 characters</small>
+        <small v-if="selectedForm === 'register'" class="text-muted">At least 12 characters</small>
       </label>
-      <button type="submit" class="primary-button" :disabled="state.status === 'running'">{{ texts.title }}</button>
-      <button v-if="registrationPolicy === 'open'" type="button" class="text-link" @click="switchForm">{{ texts.alternative }}</button>
+      <button type="submit" class="primary-button" :disabled="state.status === 'running'">
+        {{ texts.title }}
+      </button>
+      <button
+        v-if="registrationPolicy === 'open'"
+        type="button"
+        class="text-link"
+        @click="switchForm"
+      >
+        {{ texts.alternative }}
+      </button>
       <ActionFeedback :state="state" running-message="One moment…" />
     </form>
   </main>

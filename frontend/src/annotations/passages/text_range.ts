@@ -40,8 +40,8 @@ export function isOverlapping(first: TextRange, second: TextRange): boolean {
 }
 
 export function extendOverOverlaps(range: TextRange, existingRanges: TextRange[]): TextRange {
-  const overlappingRanges = existingRanges.filter(
-    (existingRange) => isOverlapping(existingRange, range),
+  const overlappingRanges = existingRanges.filter((existingRange) =>
+    isOverlapping(existingRange, range),
   )
   return {
     start_position: Math.min(

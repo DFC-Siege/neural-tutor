@@ -42,9 +42,12 @@ Create an administrator:
 Run the checks:
 
 ```sh
-(cd backend && cargo test)
-(cd frontend && npm test && npm run check)
+./check_code_style.sh
+(cd backend && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test)
+(cd frontend && npm run format:check && npm run lint && npm run check && npm test)
 ```
+
+GitHub runs the same checks on `main` and on every pull request. It also looks for vulnerable dependencies, leaked secrets and unsafe code, every week as well.
 
 ## Production
 

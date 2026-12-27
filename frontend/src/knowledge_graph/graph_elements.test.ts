@@ -19,9 +19,7 @@ const overview: KnowledgeOverview = {
       progress: { status: 'discovered' },
     },
   ],
-  connections: [
-    { from_subject_id: 'entropy', to_subject_id: 'probability', kind: 'explained_by' },
-  ],
+  connections: [{ from_subject_id: 'entropy', to_subject_id: 'probability', kind: 'explained_by' }],
   categories: [
     { id: 'science', parent_category_id: null, name: 'Science' },
     { id: 'physics', parent_category_id: 'science', name: 'Physics' },

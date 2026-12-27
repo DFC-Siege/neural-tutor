@@ -48,7 +48,8 @@ function hasGap(
 export function listGridLines(start: number, end: number): number[] {
   const roughDistance = (end - start) / 8
   const magnitude = 10 ** Math.floor(Math.log10(roughDistance))
-  const distance = ([1, 2, 5].find((factor) => factor * magnitude >= roughDistance) ?? 10) * magnitude
+  const distance =
+    ([1, 2, 5].find((factor) => factor * magnitude >= roughDistance) ?? 10) * magnitude
   const firstLine = Math.ceil(start / distance)
   const lastLine = Math.floor(end / distance)
   return Array.from({ length: lastLine - firstLine + 1 }, (_, index) =>

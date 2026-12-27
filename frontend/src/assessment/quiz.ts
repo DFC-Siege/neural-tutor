@@ -18,6 +18,10 @@ export function startQuiz(
   return sendRequest<Quiz>('POST', path, undefined, cancellation)
 }
 
-export function submitAnswers(quizId: string, answers: ExerciseAnswer[], cancellation: AbortSignal) {
+export function submitAnswers(
+  quizId: string,
+  answers: ExerciseAnswer[],
+  cancellation: AbortSignal,
+) {
   return sendRequest<QuizResult>('POST', `/quizzes/${quizId}/answers`, { answers }, cancellation)
 }

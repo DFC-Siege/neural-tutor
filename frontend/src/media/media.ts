@@ -6,9 +6,7 @@ export type Diagram = {
 }
 
 export type MediaContent =
-  | ({ kind: 'diagram' } & Diagram)
-  | { kind: 'image' }
-  | { kind: 'youtube_video'; video_id: string }
+  ({ kind: 'diagram' } & Diagram) | { kind: 'image' } | { kind: 'youtube_video'; video_id: string }
 
 export type MediaItem = { id: string; inquiry_id: string; caption: string; content: MediaContent }
 

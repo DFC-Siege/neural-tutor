@@ -11,7 +11,8 @@ use crate::{
     accounts::user::UserId,
     knowledge_graph::subject::{SubjectId, SubjectTitle, find_subject_by_title},
     learning::{
-        inquiry::{InquiryId, find_previous_inquiries},
+        inquiry::InquiryId,
+        inquiry_history::find_previous_inquiries,
         lessons::lesson::Lesson,
         lessons::saved_lesson::{AnsweredQuestion, save_lesson},
         question::Question,

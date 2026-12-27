@@ -3,7 +3,12 @@ import { completeAnswer, createAnswerDraft, restoreAnswerDraft } from './answer_
 import type { ExerciseAnswer } from './exercise'
 
 test('an untouched question is unanswered, except for an ordering', () => {
-  const matching = createAnswerDraft({ kind: 'matching', question: '', items: ['か'], matches: ['ka'] })
+  const matching = createAnswerDraft({
+    kind: 'matching',
+    question: '',
+    items: ['か'],
+    matches: ['ka'],
+  })
   const ordering = createAnswerDraft({ kind: 'ordering', question: '', items: ['b', 'a'] })
   expect(completeAnswer(matching)).toBeUndefined()
   expect(completeAnswer(ordering)).toEqual({ kind: 'ordering', items: ['b', 'a'] })

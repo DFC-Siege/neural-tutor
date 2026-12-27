@@ -3,10 +3,7 @@ import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { favoriteSubjectIds, reloadFavorites } from '../annotations/favorite'
 import KnowledgeGraphCanvas from '../knowledge_graph/KnowledgeGraphCanvas.vue'
-import {
-  knowledgeOverview,
-  reloadKnowledgeOverview,
-} from '../knowledge_graph/knowledge_overview'
+import { knowledgeOverview, reloadKnowledgeOverview } from '../knowledge_graph/knowledge_overview'
 import NewSubjectForm from '../learning/NewSubjectForm.vue'
 import { dueCards, reloadPracticeCards } from '../practice/practice_card'
 import { useServerAction } from '../server/server_action'

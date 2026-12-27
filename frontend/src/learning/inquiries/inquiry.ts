@@ -5,11 +5,7 @@ import type { LessonTool } from '../../tools/lesson_tool'
 export const WHY_QUESTION = 'Why is that?'
 
 export type InquiryDepth =
-  | 'goes_deeper'
-  | 'definition'
-  | 'axiom'
-  | 'empirical_fact'
-  | 'open_question'
+  'goes_deeper' | 'definition' | 'axiom' | 'empirical_fact' | 'open_question'
 
 export type Inquiry = {
   id: string

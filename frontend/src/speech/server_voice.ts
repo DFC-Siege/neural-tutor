@@ -3,9 +3,7 @@ import { readLocale } from './locale'
 import { splitText } from './text_parts'
 
 type SpokenLanguages =
-  | { status: 'none' }
-  | { status: 'some'; language_codes: string[] }
-  | { status: 'all' }
+  { status: 'none' } | { status: 'some'; language_codes: string[] } | { status: 'all' }
 
 let spokenLanguages: Promise<SpokenLanguages> | undefined
 

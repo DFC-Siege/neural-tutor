@@ -45,12 +45,16 @@ export function parseExpression(text: string, ownVariables: string[] = []): Expr
   return {
     variables: [...variables],
     formattedText: root.toTex().trim(),
-    evaluate: (values) => Number(compiledExpression.evaluate({ ...constants, ...functions, ...values })),
+    evaluate: (values) =>
+      Number(compiledExpression.evaluate({ ...constants, ...functions, ...values })),
   }
 }
 
 function checkNode(node: MathNode) {
-  if (node.type === 'FunctionNode' && !('fn' in node && Object.hasOwn(functions, String(node.fn)))) {
+  if (
+    node.type === 'FunctionNode' &&
+    !('fn' in node && Object.hasOwn(functions, String(node.fn)))
+  ) {
     throw new Error('Unknown function. Write a multiplication as a * (x + 1)')
   }
   if (!isSupported(node)) {

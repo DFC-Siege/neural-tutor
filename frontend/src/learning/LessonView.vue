@@ -33,11 +33,15 @@ const lastMainInquiryId = computed(
   () => props.inquiries.findLast(({ parent_inquiry_id }) => parent_inquiry_id === null)?.id ?? null,
 )
 const selectedInquiryId = ref(lastMainInquiryId.value)
-const openInquiryIds = ref(new Set(lastMainInquiryId.value === null ? [] : [lastMainInquiryId.value]))
+const openInquiryIds = ref(
+  new Set(lastMainInquiryId.value === null ? [] : [lastMainInquiryId.value]),
+)
 const finishedVideoSearches = computed(
   () => props.inquiries.filter(({ id }) => videoSearches.value[id]?.status === 'finished').length,
 )
-const visibleInquiries = computed(() => orderVisibleInquiries(props.inquiries, openInquiryIds.value))
+const visibleInquiries = computed(() =>
+  orderVisibleInquiries(props.inquiries, openInquiryIds.value),
+)
 
 onMounted(async () => {
   await runMediaAction(reloadMedia)
@@ -148,7 +152,11 @@ async function scrollTo(elementId: string, block: ScrollLogicalPosition) {
 <template>
   <div class="flex flex-1 flex-col">
     <div class="page flex-1">
-      <ActionFeedback v-if="mediaState.status === 'failed'" :state="mediaState" running-message="" />
+      <ActionFeedback
+        v-if="mediaState.status === 'failed'"
+        :state="mediaState"
+        running-message=""
+      />
       <slot name="introduction"></slot>
       <InquiryItem
         v-for="{ inquiry, level } in visibleInquiries"

@@ -5,7 +5,10 @@ export function splitText(text: string): string[] {
   const parts: string[] = []
   for (const sentence of sentences.flatMap(cutLongSentence)) {
     const previousPart = parts.at(-1)
-    if (previousPart !== undefined && previousPart.length + sentence.length <= MAXIMUM_PART_CHARACTERS) {
+    if (
+      previousPart !== undefined &&
+      previousPart.length + sentence.length <= MAXIMUM_PART_CHARACTERS
+    ) {
       parts[parts.length - 1] = previousPart + sentence
     } else {
       parts.push(sentence)
@@ -15,5 +18,9 @@ export function splitText(text: string): string[] {
 }
 
 function cutLongSentence(sentence: string): string[] {
-  return sentence.match(new RegExp(`.{1,${MAXIMUM_PART_CHARACTERS}}(?!\\S)|.{1,${MAXIMUM_PART_CHARACTERS}}`, 'gsu')) ?? []
+  return (
+    sentence.match(
+      new RegExp(`.{1,${MAXIMUM_PART_CHARACTERS}}(?!\\S)|.{1,${MAXIMUM_PART_CHARACTERS}}`, 'gsu'),
+    ) ?? []
+  )
 }

@@ -11,7 +11,7 @@ const emit = defineEmits<{ found: [] }>()
 
 const { state, runAction, cancelAction } = useServerAction()
 const { state: loadingState, runAction: runLoading } = useServerAction()
-const canSearch = computed(() => languageModels.value?.web_search_id != null)
+const canSearch = computed(() => typeof languageModels.value?.web_search_id === 'string')
 
 onMounted(() => runLoading(reloadLanguageModels))
 onBeforeUnmount(cancelAction)
@@ -48,7 +48,9 @@ function search(purpose: SourcePurpose) {
       </button>
     </div>
     <p v-else-if="loadingState.status === 'idle'" class="text-sm text-muted">
-      <RouterLink class="text-link" :to="{ name: 'settings' }">Choose a model that searches</RouterLink>
+      <RouterLink class="text-link" :to="{ name: 'settings' }"
+        >Choose a model that searches</RouterLink
+      >
       to find pages and published tests on the web.
     </p>
     <ActionFeedback :state="state" running-message="Searching the web…" :cancel="cancelAction" />

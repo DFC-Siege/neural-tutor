@@ -43,8 +43,7 @@ function confirmDeletion(token: AccessToken) {
   <div class="grid gap-4">
     <p class="text-muted">
       Let another assistant read and extend your graph through MCP at
-      <code class="text-content">{{ serverAddress }}</code
-      >, with a token as bearer authentication.
+      <code class="text-content">{{ serverAddress }}</code>, with a token as bearer authentication.
     </p>
     <ul v-if="tokens.length > 0" class="grid gap-2">
       <li v-for="token in tokens" :key="token.id" class="flex items-center justify-between">
@@ -57,7 +56,13 @@ function confirmDeletion(token: AccessToken) {
       <code class="wrap-anywhere">{{ createdToken }}</code>
     </div>
     <form class="flex gap-2" @submit.prevent="create">
-      <input v-model="name" class="text-field flex-1" placeholder="Name of the assistant" aria-label="Name of the assistant" required />
+      <input
+        v-model="name"
+        class="text-field flex-1"
+        placeholder="Name of the assistant"
+        aria-label="Name of the assistant"
+        required
+      />
       <button type="submit" class="button">Create token</button>
     </form>
     <ActionFeedback :state="state" running-message="One moment…" />

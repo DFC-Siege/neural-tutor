@@ -34,8 +34,7 @@ function placeSubject(
   subject: SubjectOverview,
   collapsedCategoryIds: ReadonlySet<string>,
 ): PlacedSubject {
-  const path =
-    subject.category_id === null ? [] : findCategoryPath(overview, subject.category_id)
+  const path = subject.category_id === null ? [] : findCategoryPath(overview, subject.category_id)
   const collapsedIndex = path.findIndex(({ id }) => collapsedCategoryIds.has(id))
   const collapsedCategory = path[collapsedIndex]
   return collapsedCategory === undefined
@@ -71,9 +70,7 @@ function buildCategoryElements(
         .join(' '),
       data: {
         id: category.id,
-        label: isCollapsed
-          ? `▸ ${category.name} (${hiddenSubjects.length})`
-          : `▾ ${category.name}`,
+        label: isCollapsed ? `▸ ${category.name} (${hiddenSubjects.length})` : `▾ ${category.name}`,
         ...(category.parent_category_id === null ? {} : { parent: category.parent_category_id }),
       },
     }

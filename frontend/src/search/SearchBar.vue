@@ -151,7 +151,9 @@ function closeWhenFocusLeaves({ relatedTarget }: FocusEvent) {
       v-if="isOpen && state.status !== 'idle'"
       class="fixed inset-x-2 z-20 mt-1 max-h-(--size-media) overflow-y-auto rounded-control border border-border bg-surface p-2 shadow-lg sm:absolute sm:inset-x-auto sm:left-1/2 sm:w-form sm:-translate-x-1/2"
     >
-      <p v-if="state.status === 'failed'" class="p-2 text-error" role="alert">{{ state.message }}</p>
+      <p v-if="state.status === 'failed'" class="p-2 text-error" role="alert">
+        {{ state.message }}
+      </p>
       <p v-else-if="isNothingFound" class="p-2 text-muted">Nothing found.</p>
       <template v-else>
         <RouterLink
@@ -173,7 +175,10 @@ function closeWhenFocusLeaves({ relatedTarget }: FocusEvent) {
         >
           <small class="text-muted">{{ lesson.subject_title }}</small>
           <InlineMarkdown class="line-clamp-1 font-semibold" :text="lesson.question" />
-          <InlineMarkdown class="line-clamp-2 text-sm text-muted" :text="removeLinks(lesson.excerpt)" />
+          <InlineMarkdown
+            class="line-clamp-2 text-sm text-muted"
+            :text="removeLinks(lesson.excerpt)"
+          />
         </RouterLink>
       </template>
     </div>

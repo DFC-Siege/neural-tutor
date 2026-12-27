@@ -13,7 +13,7 @@ const formulaText = ref(props.settings.equation)
 const enteredValues = ref<Record<string, number | ''>>({ ...givenValues })
 const chosenUnknown = ref<string>()
 
-const formula = computed(() => 
+const formula = computed(() =>
   attempt(() => parseFormula(formulaText.value, Object.keys(givenValues))),
 )
 const variables = computed(() =>

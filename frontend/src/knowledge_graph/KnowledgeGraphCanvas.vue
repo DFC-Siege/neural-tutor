@@ -17,7 +17,10 @@ const focusAnimation = {
 }
 
 const props = defineProps<{ overview: KnowledgeOverview; marks: GraphMarks }>()
-const emit = defineEmits<{ selectSubject: [subjectId: string]; toggleCategory: [categoryId: string] }>()
+const emit = defineEmits<{
+  selectSubject: [subjectId: string]
+  toggleCategory: [categoryId: string]
+}>()
 
 const container = useTemplateRef('container')
 const colorScheme = window.matchMedia('(prefers-color-scheme: dark)')
