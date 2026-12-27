@@ -43,7 +43,7 @@ function add(sharedToolId: string) {
           <p class="text-muted">
             {{
               translate(
-                'Make a tool here or ask for one in any lesson. An administrator can see the tools made for you, but not your lessons, and can share them with everyone.',
+                'Make a tool here or ask for one in any lesson. Only you can see your tools, until you offer one to everyone.',
               )
             }}
           </p>

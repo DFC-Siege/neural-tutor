@@ -55,7 +55,7 @@ function confirmDeletion({ id, name }: SharedTool) {
     <p class="text-muted">
       {{
         translate(
-          'Language models made these for a learner. Try a tool and check that it is right and holds nothing personal before you share it.',
+          'Learners offered these to share with everyone. Try a tool and check that it is right and holds nothing personal before you share it.',
         )
       }}
     </p>

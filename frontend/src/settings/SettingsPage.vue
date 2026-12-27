@@ -10,6 +10,7 @@ import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import LanguageSettings from '../localization/LanguageSettings.vue'
 import AccessTokenSettings from './AccessTokenSettings.vue'
+import PasswordSettings from './PasswordSettings.vue'
 import TutorInstructionSettings from './TutorInstructionSettings.vue'
 
 const { state, runAction } = useServerAction()
@@ -54,6 +55,10 @@ const { state, runAction } = useServerAction()
       <section class="grid gap-4">
         <h2 class="section-title">{{ translate('Other assistants') }}</h2>
         <AccessTokenSettings />
+      </section>
+      <section class="grid gap-4">
+        <h2 class="section-title">{{ translate('Privacy and password') }}</h2>
+        <PasswordSettings />
       </section>
       <section class="grid justify-items-start gap-4">
         <h2 class="section-title">{{ translate('Account') }}</h2>

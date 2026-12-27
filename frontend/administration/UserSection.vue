@@ -89,9 +89,16 @@ function confirmDeletion(user: ManagedUser) {
         </button>
         <form
           v-if="passwordForm.status === 'open' && passwordForm.userId === user.id"
-          class="flex w-full gap-2"
+          class="flex w-full flex-wrap gap-2"
           @submit.prevent="savePassword(user.id, passwordForm.password)"
         >
+          <p class="w-full text-sm text-muted">
+            {{
+              translate(
+                'Their lessons stay locked until they enter their recovery code. Without it they have to start over.',
+              )
+            }}
+          </p>
           <input
             v-model="passwordForm.password"
             type="password"
@@ -110,6 +117,9 @@ function confirmDeletion(user: ManagedUser) {
       </li>
     </ul>
     <h3 class="font-semibold">{{ translate('Add a user') }}</h3>
+    <p class="text-muted">
+      {{ translate('They choose their own password when they first log in.') }}
+    </p>
     <CredentialsForm
       :submit-label="translate('Add user')"
       password-autocomplete="new-password"

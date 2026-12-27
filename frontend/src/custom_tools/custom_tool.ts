@@ -29,11 +29,13 @@ export type CustomToolUse = {
   tool: ToolAvailability
 }
 
+export type ToolSharing = 'private' | 'offered' | 'shared'
+
 export type OwnTool = {
   id: string
   purpose: string
   lesson_count: number
-  is_shared: boolean
+  sharing: ToolSharing
   can_be_restored: boolean
   failed_change: string | null
   progress: unknown
@@ -96,6 +98,14 @@ export function cancelChange(toolId: string) {
 
 export function restoreTool(toolId: string) {
   return sendRequest<void>('POST', `/custom-tools/${toolId}/restoration`)
+}
+
+export function offerTool(toolId: string) {
+  return sendRequest<void>('PUT', `/custom-tools/${toolId}/offer`)
+}
+
+export function withdrawTool(toolId: string) {
+  return sendRequest<void>('DELETE', `/custom-tools/${toolId}/offer`)
 }
 
 export function removeTool(toolId: string) {

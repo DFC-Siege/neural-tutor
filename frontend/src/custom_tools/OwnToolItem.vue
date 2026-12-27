@@ -4,6 +4,7 @@ import { translate } from '../localization/translate'
 import type { OwnTool } from './custom_tool'
 import FailedChange from './FailedChange.vue'
 import ToolActions from './ToolActions.vue'
+import ToolOffer from './ToolOffer.vue'
 import ToolStatusMessage from './ToolStatusMessage.vue'
 
 const props = defineProps<{ ownTool: OwnTool; reloadTools: () => Promise<void> }>()
@@ -28,13 +29,10 @@ const lessonDescription = computed(() => {
       </span>
     </RouterLink>
     <ToolStatusMessage v-if="tool.status !== 'usable'" :status="tool.status" />
-    <small class="text-muted">
-      {{ lessonDescription }}
-      <template v-if="ownTool.is_shared">{{ translate('· Shared with everyone') }}</template>
-    </small>
+    <small class="text-muted">{{ lessonDescription }}</small>
     <FailedChange :own-tool="ownTool" />
+    <ToolOffer class="mt-auto" :own-tool="ownTool" :reload-tools="reloadTools" />
     <ToolActions
-      class="mt-auto"
       :tool-id="ownTool.id"
       :tool="tool"
       :can-be-restored="ownTool.can_be_restored"

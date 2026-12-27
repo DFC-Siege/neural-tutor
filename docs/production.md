@@ -1,6 +1,6 @@
 # Production
 
-The application listens on `127.0.0.1:3000`. Put a reverse proxy with HTTPS in front of it, and rate limit `/api/session` and `/api/account` there.
+The application listens on `127.0.0.1:3000`. Put a reverse proxy with HTTPS in front of it, and rate limit `/api/session` and everything under `/api/account` there.
 
 ## Administration
 
@@ -12,6 +12,8 @@ docker compose -f compose.production.yml exec application neural_tutor create-ad
 
 Use `reset-administrator-password` the same way when someone forgets their password.
 
+A learner who gets a new password from an administrator needs their recovery code to open their lessons, or has to start over. Nobody can open them without it.
+
 In the panel you can turn off registration, add or delete users, reset passwords and add administrators.
 
 Keep port 3001 private. From another computer, use a tunnel and open http://localhost:3001:
@@ -21,6 +23,10 @@ ssh -L 3001:localhost:3001 your-server
 ```
 
 Over plain HTTP, only `localhost` can log in, because the session cookie requires a secure connection.
+
+## Backups
+
+Lessons are encrypted when a learner first logs in after updating to a version with encryption. Backups from before that moment stay readable, so delete them when you no longer need them.
 
 ## Settings
 

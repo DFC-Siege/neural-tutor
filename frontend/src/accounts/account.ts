@@ -5,6 +5,8 @@ import { sendRequest, ServerError } from '../server/request'
 
 export type User = { id: string; email: string; language: LanguageCode | null }
 
+export type LoggedInUser = User & { new_recovery_code: string | null }
+
 export type Credentials = { email: string; password: string }
 
 export type AccountState =
@@ -14,8 +16,7 @@ export const accountState = ref<AccountState>({ status: 'unknown' })
 
 export async function loadAccount() {
   try {
-    const user = await sendRequest<User>('GET', '/account')
-    await showAccount(user)
+    await showUser(await sendRequest<User>('GET', '/account'))
   } catch (error) {
     if (!(error instanceof ServerError && error.status === 401)) {
       throw error
@@ -25,16 +26,19 @@ export async function loadAccount() {
 }
 
 export async function register(credentials: Credentials) {
-  const user = await sendRequest<User>('POST', '/account', credentials)
-  await showAccount(user)
+  return showAccount(await sendRequest<LoggedInUser>('POST', '/account', credentials))
 }
 
 export async function logIn(credentials: Credentials) {
-  const user = await sendRequest<User>('POST', '/session', credentials)
-  await showAccount(user)
+  return showAccount(await sendRequest<LoggedInUser>('POST', '/session', credentials))
 }
 
-async function showAccount(user: User) {
+export async function showAccount({ new_recovery_code: recoveryCode, ...user }: LoggedInUser) {
+  await showUser(user)
+  return recoveryCode
+}
+
+async function showUser(user: User) {
   await applyLanguage(user.language).catch(() => undefined)
   accountState.value = { status: 'logged_in', user }
 }

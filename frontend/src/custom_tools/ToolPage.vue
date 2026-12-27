@@ -17,6 +17,7 @@ import FailedChange from './FailedChange.vue'
 import { findLastUse } from './progress/last_use'
 import { useProgressCheck } from './progress_check'
 import ToolExample from './ToolExample.vue'
+import ToolOffer from './ToolOffer.vue'
 
 const props = defineProps<{ toolId: string }>()
 
@@ -80,6 +81,7 @@ async function reloadTool() {
           :reload-tools="reloadTool"
         />
         <ToolExample v-else :own-tool="ownTool" :reload-tools="reloadTool" />
+        <ToolOffer :own-tool="ownTool" :reload-tools="reloadTool" />
       </template>
     </div>
   </main>
