@@ -8,7 +8,6 @@ const isLoggedIn = computed(() => accountState.value.status === 'logged_in')
 const destinations = [
   { name: 'home', label: 'Subjects' },
   { name: 'bookmarks', label: 'Bookmarks' },
-  { name: 'settings', label: 'Settings' },
 ]
 </script>
 
@@ -16,20 +15,27 @@ const destinations = [
   <div class="flex h-dvh flex-col">
     <header
       v-if="isLoggedIn"
-      class="flex items-center justify-between gap-4 border-b border-border bg-surface px-bar-x"
+      class="grid grid-cols-2 items-center gap-x-4 border-b border-border bg-surface px-bar-x sm:grid-cols-[1fr_minmax(0,var(--container-search))_1fr]"
     >
-      <nav class="flex gap-5 overflow-x-auto" aria-label="Main">
+      <nav class="flex gap-5" aria-label="Main">
         <RouterLink
           v-for="{ name, label } in destinations"
           :key="name"
           :to="{ name }"
-          class="border-b-2 border-transparent py-bar-y text-muted hover:text-content"
+          class="navigation-link"
           exact-active-class="border-accent! text-content!"
         >
           {{ label }}
         </RouterLink>
       </nav>
-      <SearchBar />
+      <SearchBar class="order-last col-span-2 pb-2 sm:order-none sm:col-span-1 sm:pb-0" />
+      <RouterLink
+        :to="{ name: 'settings' }"
+        class="navigation-link justify-self-end"
+        exact-active-class="border-accent! text-content!"
+      >
+        Settings
+      </RouterLink>
     </header>
     <RouterView v-slot="{ Component, route }">
       <component :is="Component" :key="route.path" class="min-h-0 flex-1 overflow-y-auto" />

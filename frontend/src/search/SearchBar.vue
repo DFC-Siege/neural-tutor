@@ -132,7 +132,7 @@ function closeWhenFocusLeaves({ relatedTarget }: FocusEvent) {
   <div
     ref="root"
     role="search"
-    class="relative w-search max-w-1/2"
+    class="relative"
     @keydown="handleKey"
     @focusout="closeWhenFocusLeaves"
   >
@@ -149,7 +149,7 @@ function closeWhenFocusLeaves({ relatedTarget }: FocusEvent) {
     />
     <div
       v-if="isOpen && state.status !== 'idle'"
-      class="fixed inset-x-2 z-20 mt-1 max-h-(--size-media) overflow-y-auto rounded-control border border-border bg-surface p-2 shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:w-form"
+      class="fixed inset-x-2 z-20 mt-1 max-h-(--size-media) overflow-y-auto rounded-control border border-border bg-surface p-2 shadow-lg sm:absolute sm:inset-x-auto sm:left-1/2 sm:w-form sm:-translate-x-1/2"
     >
       <p v-if="state.status === 'failed'" class="p-2 text-error" role="alert">{{ state.message }}</p>
       <p v-else-if="isNothingFound" class="p-2 text-muted">Nothing found.</p>

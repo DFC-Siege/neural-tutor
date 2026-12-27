@@ -72,6 +72,10 @@
     @apply cursor-pointer rounded-control px-2 py-1 text-muted hover:text-accent disabled:opacity-60;
   }
 
+  .navigation-link {
+    @apply border-b-2 border-transparent py-bar-y text-muted hover:text-content;
+  }
+
   .text-link {
     @apply cursor-pointer text-accent underline;
   }

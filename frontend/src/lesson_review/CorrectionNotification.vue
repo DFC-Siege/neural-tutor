@@ -38,7 +38,7 @@ async function check() {
 <template>
   <aside
     v-if="unseenCorrections.length > 0"
-    class="fixed inset-x-2 top-16 z-10 grid gap-2 rounded-control border border-border bg-surface p-4 shadow-lg sm:left-auto sm:w-form"
+    class="fixed inset-x-2 top-28 z-10 grid gap-2 rounded-control border border-border bg-surface p-4 shadow-lg sm:top-16 sm:left-auto sm:w-form"
     role="status"
   >
     <div class="flex items-center justify-between gap-4">
