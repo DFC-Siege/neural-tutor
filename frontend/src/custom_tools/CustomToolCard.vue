@@ -23,6 +23,7 @@ function handleCrash(version: number, message: string) {
 
 <template>
   <section
+    :id="toolUse.id"
     class="my-4 grid gap-3 rounded-control border border-border p-4"
     aria-label="Tool made for this lesson"
   >

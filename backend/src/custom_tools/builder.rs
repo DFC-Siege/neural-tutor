@@ -39,7 +39,11 @@ object that holds the text of every input under its exact name. The code adds it
 and handles what the learner does. Rules:
 - Plain JavaScript in strict mode for a current browser, without await at the top level, imports, \
 libraries or HTML pages. Draw with HTML, SVG or canvas.
-- There is no internet, storage, sound or access to the page around it. Never try to use them.
+- There is no internet, storage or access to the page around it. Never try to use them.
+- Add sound only when hearing something helps, such as notes, rhythm or waves. Make it with the Web \
+Audio API, never with files. Create one AudioContext when the learner first presses a play button, \
+and call resume on it. Keep the volume moderate, let every sound fade in and out to avoid clicks, \
+and give long sounds a stop button. The tool stays useful without sound.
 - Read every input from inputs and keep going with a sensible default when it cannot be read. Never \
 put values of one lesson in the code.
 - The facts, formulas and calculations have to be right. Say so in the tool when something is \

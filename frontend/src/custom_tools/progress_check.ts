@@ -7,11 +7,15 @@ export function useProgressCheck(isInProgress: () => boolean, reload: () => Prom
 
   onMounted(() => {
     checkTimer = window.setInterval(checkProgress, checkIntervalInMilliseconds)
+    document.addEventListener('visibilitychange', checkProgress)
   })
-  onBeforeUnmount(() => window.clearInterval(checkTimer))
+  onBeforeUnmount(() => {
+    window.clearInterval(checkTimer)
+    document.removeEventListener('visibilitychange', checkProgress)
+  })
 
   async function checkProgress() {
-    if (document.visibilityState === 'visible' && isInProgress()) {
+    if (isInProgress()) {
       await reload().catch(() => undefined)
     }
   }

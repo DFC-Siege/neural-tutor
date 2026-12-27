@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { findLinkedPassage } from '../annotations/lesson_text/linked_passage'
+import type { CustomToolUse } from '../custom_tools/custom_tool'
 import CustomToolCard from '../custom_tools/CustomToolCard.vue'
 import { useSubjectTools } from '../custom_tools/subject_tools'
 import { loadMedia, type MediaItem } from '../media/media'
@@ -31,7 +32,7 @@ const router = useRouter()
 const { state, runAction, cancelAction } = useServerAction()
 const { state: mediaState, runAction: runMediaAction } = useServerAction()
 const { state: toolState, runAction: runToolAction } = useServerAction()
-const { customTools, reloadCustomTools } = useSubjectTools(props.subjectId)
+const { customTools, finishedTool, reloadCustomTools } = useSubjectTools(props.subjectId)
 const media = ref<MediaItem[]>([])
 const questionForm = useTemplateRef('questionForm')
 const lessonParts = computed(() => listLessonParts(props.inquiries))
@@ -160,6 +161,12 @@ async function showInquiry(inquiryId: string) {
   await scrollTo(inquiryId, 'start')
 }
 
+async function showFinishedTool({ id, inquiry_id }: CustomToolUse) {
+  finishedTool.value = undefined
+  openInquiry(inquiry_id)
+  await scrollTo(id, 'center')
+}
+
 async function scrollTo(elementId: string, block: ScrollLogicalPosition) {
   await nextTick()
   document.getElementById(elementId)?.scrollIntoView({ block, behavior: 'smooth' })
@@ -207,6 +214,10 @@ async function scrollTo(elementId: string, block: ScrollLogicalPosition) {
     <footer class="sticky bottom-0 border-t border-border bg-surface">
       <div class="mx-auto grid max-w-reading gap-2 px-content py-bar-y">
         <ActionFeedback :state="state" running-message="Thinking…" :cancel="cancelAction" />
+        <p v-if="finishedTool" class="flex items-center justify-between gap-3" role="status">
+          Your tool is ready.
+          <button type="button" class="button" @click="showFinishedTool(finishedTool)">Show</button>
+        </p>
         <QuestionForm
           v-if="selectedInquiry"
           ref="questionForm"

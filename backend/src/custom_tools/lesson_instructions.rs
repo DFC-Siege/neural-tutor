@@ -17,7 +17,8 @@ you cannot make one. purpose describes in a few sentences what the learner sees,
 they can change and what happens then, for a programmer who does not know the lesson. Keep it \
 general, so other lessons can use the tool, and never mention the learner. inputs are the things \
 that differ between lessons, at most four, each with a short name, a description of its format, and \
-the value for this lesson. The tool has no internet, images or sound. Write the purpose in the \
+the value for this lesson. The tool has no internet or images, but it \
+can make sounds, such as notes and chords. Write the purpose in the \
 language of the lesson, because the tool uses that language. The task tells the learner in one \
 sentence what to try and notice.";
 
