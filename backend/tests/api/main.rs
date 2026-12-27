@@ -6,6 +6,7 @@ mod language_models;
 mod learning;
 mod learning_plans;
 mod lesson_exercises;
+mod lesson_review;
 mod mcp;
 mod media;
 mod practice;

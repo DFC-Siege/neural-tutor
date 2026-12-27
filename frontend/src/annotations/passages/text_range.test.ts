@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { extendOverOverlaps, trimRange } from './text_range'
+import { extendOverOverlaps, locatePassage, trimRange } from './text_range'
 
 test('spaces around a selection are left out', () => {
   expect(trimRange('one two three', { start_position: 3, end_position: 8 })).toEqual({
@@ -18,4 +18,14 @@ test('a selection grows over the highlights it touches', () => {
     start_position: 0,
     end_position: 14,
   })
+})
+
+test('a passage is found again after the text around it changed', () => {
+  const passage = { start_position: 4, end_position: 7, quote: 'two' }
+  expect(locatePassage('one two', passage)).toMatchObject({ start_position: 4 })
+  expect(locatePassage('two, once two, two', passage)).toEqual({
+    start_position: 0,
+    end_position: 3,
+  })
+  expect(locatePassage('nothing left', passage)).toBe(passage)
 })

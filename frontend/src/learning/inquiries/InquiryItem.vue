@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import AnnotatedText from '../../annotations/lesson_text/AnnotatedText.vue'
 import LessonExerciseList from '../../exercises/LessonExerciseList.vue'
+import CorrectionDetails from '../../lesson_review/CorrectionDetails.vue'
 import CitationList from '../../sources/CitationList.vue'
 import LessonToolList from '../../tools/LessonToolList.vue'
 import InlineMarkdown from '../../user_interface/InlineMarkdown.vue'
@@ -63,6 +64,7 @@ const indentation = computed(() => {
     </h2>
     <div v-if="hasBeenOpened" v-show="isOpen">
       <AnnotatedText :subject-id="subjectId" :inquiry-id="inquiry.id" :html="explanation" />
+      <CorrectionDetails :inquiry-id="inquiry.id" />
       <LessonToolList :tools="inquiry.tools" />
       <LessonExerciseList :exercises="inquiry.exercises" />
       <CitationList :citations="inquiry.citations" />

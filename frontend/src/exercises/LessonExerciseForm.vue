@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { ReadableError } from '../server/request'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
@@ -8,11 +8,12 @@ import { completeAnswer, createAnswerDraft, restoreAnswerDraft } from './answer_
 import type { Grade } from './exercise'
 import ExerciseField from './ExerciseField.vue'
 import GradeView from './GradeView.vue'
-import { checkAnswer, type LessonExercise } from './lesson_exercise'
+import { checkAnswer, findLatestAttempt, type LessonExercise } from './lesson_exercise'
 
 const props = defineProps<{ lessonExercise: LessonExercise; offersKana: boolean }>()
 
-const { exercise, latest_attempt: latestAttempt } = props.lessonExercise
+const { exercise } = props.lessonExercise
+const latestAttempt = findLatestAttempt(props.lessonExercise)
 const { state, runAction, cancelAction } = useServerAction()
 const draft = ref(
   latestAttempt === null ? createAnswerDraft(exercise) : restoreAnswerDraft(latestAttempt.answer),
@@ -20,6 +21,12 @@ const draft = ref(
 const grade = ref<Grade | undefined>(latestAttempt?.grade)
 
 onBeforeUnmount(cancelAction)
+watch(draft, forgetGrade, { deep: true, flush: 'sync' })
+
+function forgetGrade() {
+  cancelAction()
+  grade.value = undefined
+}
 
 function check() {
   return runAction(async (cancellation) => {
@@ -35,7 +42,7 @@ function check() {
 
 <template>
   <form class="grid gap-3" @submit.prevent="check">
-    <fieldset class="grid gap-2" :disabled="state.status === 'running'">
+    <fieldset class="grid gap-2">
       <legend class="mb-2 font-semibold"><InlineMarkdown :text="exercise.question" /></legend>
       <ExerciseField v-model="draft" :exercise="exercise" :offers-kana="offersKana" />
     </fieldset>

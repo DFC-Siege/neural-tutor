@@ -13,6 +13,7 @@ use crate::{
     knowledge_graph::subject::{SubjectId, find_subject_by_id},
     language_models::{
         language_model::LanguageModel,
+        model_purpose::ModelPurpose,
         providers::{LanguageModelPrompt, web_search::SearchTarget},
     },
     learning::inquiry::{InquiryId, find_inquiry, find_subject_of_inquiry},
@@ -115,11 +116,11 @@ async fn search_videos(
     user_id: UserId,
     lesson: &str,
 ) -> ApplicationResult<Vec<YoutubeVideoId>> {
-    let searching_model = LanguageModel::for_web_search(state, user_id).await?.ok_or(
-        ApplicationError::InvalidInput(
+    let searching_model = LanguageModel::for_purpose(state, user_id, ModelPurpose::WebSearch)
+        .await?
+        .ok_or(ApplicationError::InvalidInput(
             "Choose a model that searches the web in the settings first",
-        ),
-    )?;
+        ))?;
     let addresses = searching_model
         .search_web(lesson.to_owned(), SearchTarget::Videos)
         .await?;

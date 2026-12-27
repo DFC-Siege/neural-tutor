@@ -14,6 +14,7 @@ A Rust backend with PostgreSQL, and a Vue frontend that shows the graph.
 | `knowledge_graph` | Subjects, their connections and nested categories |
 | `language_models` | The connections each user added, and the providers |
 | `learning` | Inquiries, the why chain, learning plans and saving lessons into the graph |
+| `lesson_review` | Checking lessons for mistakes in the background, and correcting them |
 | `mcp` | Tools that let another assistant use the graph |
 | `media` | Diagrams, videos and images with a lesson, and the search for videos |
 | `overview` | Everything the homepage shows at once |
@@ -26,7 +27,8 @@ A Rust backend with PostgreSQL, and a Vue frontend that shows the graph.
 Dependencies point one way:
 
 ```
-router, mcp → administration, overview → assessment, media, annotations, search → learning
+router, mcp → administration, overview → assessment, media, annotations,
+search, lesson_review → learning
 → exercises, sources, practice → knowledge_graph, language_models → accounts → server
 ```
 
@@ -53,6 +55,8 @@ The tools (graphs, matrices, formulas, chemical equations) calculate in the brow
 After a new lesson, a model that searches the web looks for videos on YouTube. The application reads the title, description and length of each one from YouTube, which also shows whether it still exists. The model then keeps at most two that explain this very lesson, and often none.
 
 Exercises appear below the explanation. The server checks most answers itself, and the language model grades the open ones. Quizzes work the same way.
+
+When the learner chose a model for it, a background task checks each lesson once. The model lists exact quotes with their replacement, and only quotes that appear exactly once in the lesson are replaced. The old text is kept, so a correction can be undone. A failed check is tried again later, at most five times.
 
 An inquiry either goes deeper or reaches a foundation: a definition, axiom, empirical fact or open question.
 

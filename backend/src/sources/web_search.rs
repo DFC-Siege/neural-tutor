@@ -8,7 +8,10 @@ use super::{
 };
 use crate::{
     accounts::user::UserId,
-    language_models::{language_model::LanguageModel, providers::web_search::SearchTarget},
+    language_models::{
+        language_model::LanguageModel, model_purpose::ModelPurpose,
+        providers::web_search::SearchTarget,
+    },
     server::{application_error::ApplicationResult, application_state::ApplicationState},
 };
 
@@ -22,7 +25,9 @@ pub async fn search_sources(
     topic: &str,
     purpose: SourcePurpose,
 ) -> ApplicationResult<Vec<SourceId>> {
-    let Some(language_model) = LanguageModel::for_web_search(state, user_id).await? else {
+    let Some(language_model) =
+        LanguageModel::for_purpose(state, user_id, ModelPurpose::WebSearch).await?
+    else {
         return Ok(Vec::new());
     };
     let request = format!("{}\nSubject: {}", describe_request(purpose), topic);

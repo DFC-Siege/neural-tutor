@@ -6,6 +6,7 @@ pub mod exercises;
 pub mod knowledge_graph;
 pub mod language_models;
 pub mod learning;
+pub mod lesson_review;
 pub mod mcp;
 pub mod media;
 pub mod overview;

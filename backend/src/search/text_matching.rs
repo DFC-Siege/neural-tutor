@@ -2,11 +2,13 @@ use strsim::osa_distance;
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
 const MAXIMUM_WORD_CHARACTERS: usize = 60;
+const KANA_SOUND_MARKS: [char; 2] = ['\u{3099}', '\u{309a}'];
 const EXACT_SCORE: f32 = 1.0;
 const START_OF_WORD_SCORE: f32 = 0.9;
 const PART_OF_WORD_SCORE: f32 = 0.7;
 const TYPING_MISTAKE_SCORE: f32 = 0.5;
 
+#[derive(Clone)]
 pub struct SearchWords(Vec<String>);
 
 impl SearchWords {
@@ -46,14 +48,19 @@ fn score_word(wanted_word: &str, text: &str) -> f32 {
 
 fn is_typing_mistake(wanted_word: &str, word: &str) -> bool {
     let wanted_length = wanted_word.chars().count();
+    let length = word.chars().count();
     let allowed_mistakes = match wanted_length {
         0..4 => return false,
         4..8 => 1,
         _ => 2,
     };
+    if length + allowed_mistakes < wanted_length {
+        return false;
+    }
     let start_of_word: String = word.chars().take(wanted_length).collect();
-    osa_distance(wanted_word, word) <= allowed_mistakes
-        || osa_distance(wanted_word, &start_of_word) <= allowed_mistakes
+    osa_distance(wanted_word, &start_of_word) <= allowed_mistakes
+        || (length <= wanted_length + allowed_mistakes
+            && osa_distance(wanted_word, word) <= allowed_mistakes)
 }
 
 fn split_words(text: &str) -> impl Iterator<Item = &str> {
@@ -63,7 +70,8 @@ fn split_words(text: &str) -> impl Iterator<Item = &str> {
 
 fn simplify(text: &str) -> String {
     text.nfkd()
-        .filter(|&character| !is_combining_mark(character))
+        .filter(|&character| !is_combining_mark(character) || KANA_SOUND_MARKS.contains(&character))
+        .nfc()
         .flat_map(char::to_lowercase)
         .collect()
 }
@@ -90,7 +98,12 @@ mod tests {
         ] {
             assert!(score(wanted_text, text) > 0.0, "{wanted_text}");
         }
-        for (wanted_text, text) in [("volcano", "Entropy"), ("cat", "car"), ("heat", "history")] {
+        for (wanted_text, text) in [
+            ("volcano", "Entropy"),
+            ("cat", "car"),
+            ("heat", "history"),
+            ("が", "か"),
+        ] {
             assert_eq!(score(wanted_text, text), 0.0, "{wanted_text}");
         }
         assert!(score("light", "light") > score("light", "lights"));

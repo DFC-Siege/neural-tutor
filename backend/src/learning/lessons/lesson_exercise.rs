@@ -20,7 +20,7 @@ use crate::{
     },
 };
 
-const MAXIMUM_EXERCISES: usize = 4;
+const MAXIMUM_EXERCISES: usize = 6;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[sqlx(transparent)]

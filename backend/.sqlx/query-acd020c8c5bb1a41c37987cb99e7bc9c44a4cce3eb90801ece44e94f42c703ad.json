@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE lesson_corrections SET is_seen = true WHERE user_id = $1 AND inquiry_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "acd020c8c5bb1a41c37987cb99e7bc9c44a4cce3eb90801ece44e94f42c703ad"
+}

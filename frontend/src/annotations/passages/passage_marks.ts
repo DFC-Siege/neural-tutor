@@ -1,10 +1,10 @@
-import type { TextRange } from './text_range'
+import { locatePassage, type Passage, type TextRange } from './text_range'
 
 export type AnnotationKind = 'bookmark' | 'note'
 
 export type Annotation = { kind: AnnotationKind; id: string }
 
-export type PassageMark = TextRange & Annotation
+export type PassageMark = Passage & Annotation
 
 export function describeMarkId(kind: AnnotationKind, id: string): string {
   return `${kind}-${id}`
@@ -50,11 +50,12 @@ function measureTextBefore(container: HTMLElement, node: Node, offset: number): 
 }
 
 function markPassage(container: HTMLElement, passage: PassageMark) {
+  const range = locatePassage(container.textContent ?? '', passage)
   let position = 0
   let isFirstMark = true
   for (const textNode of findTextNodes(container)) {
-    const start = Math.max(passage.start_position - position, 0)
-    const end = Math.min(passage.end_position - position, textNode.length)
+    const start = Math.max(range.start_position - position, 0)
+    const end = Math.min(range.end_position - position, textNode.length)
     position += textNode.length
     if (start >= end || isLayoutWhitespace(textNode)) {
       continue
@@ -68,10 +69,10 @@ function markPassage(container: HTMLElement, passage: PassageMark) {
       mark.role = 'button'
       isFirstMark = false
     }
-    const range = document.createRange()
-    range.setStart(textNode, start)
-    range.setEnd(textNode, end)
-    range.surroundContents(mark)
+    const markedText = document.createRange()
+    markedText.setStart(textNode, start)
+    markedText.setEnd(textNode, end)
+    markedText.surroundContents(mark)
   }
 }
 

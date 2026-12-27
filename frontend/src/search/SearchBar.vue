@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { locateLesson } from '../knowledge_graph/lesson_location'
 import { describeError } from '../server/request'
 import InlineMarkdown from '../user_interface/InlineMarkdown.vue'
-import { locateLesson, searchLessons, type SearchResults } from './search'
+import { removeLinks, searchLessons, type SearchResults } from './search'
 
 type SearchState =
   | { status: 'idle' }
-  | { status: 'found'; results: SearchResults }
+  | { status: 'found'; searchedText: string; results: SearchResults }
   | { status: 'failed'; message: string }
 
 const typingDelayInMilliseconds = 150
@@ -53,11 +54,14 @@ onBeforeUnmount(() => {
 })
 
 async function search() {
+  window.clearTimeout(typingTimer)
+  abortController.abort()
   abortController = new AbortController()
   const { signal } = abortController
+  const searchedText = text.value
   try {
-    const results = await searchLessons(text.value, signal)
-    state.value = { status: 'found', results }
+    const results = await searchLessons(searchedText, signal)
+    state.value = { status: 'found', searchedText, results }
   } catch (error) {
     if (!signal.aborted) {
       state.value = { status: 'failed', message: describeError(error) }
@@ -89,8 +93,38 @@ function moveFocus(distance: 1 | -1) {
   stops[currentIndex + distance]?.focus()
 }
 
-function openFirstResult() {
-  root.value?.querySelector<HTMLElement>('a')?.click()
+function hasCurrentResults() {
+  return state.value.status === 'found' && state.value.searchedText === text.value
+}
+
+async function openFirstResult() {
+  if (text.value.trim() !== '' && !hasCurrentResults()) {
+    await search()
+    await nextTick()
+  }
+  if (hasCurrentResults()) {
+    root.value?.querySelector<HTMLElement>('a')?.click()
+  }
+}
+
+function handleKey(event: KeyboardEvent) {
+  if (event.isComposing) {
+    return
+  }
+  if (event.key === 'Escape') {
+    close()
+  } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault()
+    moveFocus(event.key === 'ArrowDown' ? 1 : -1)
+  } else if (event.key === 'Enter' && event.target === input.value) {
+    return openFirstResult()
+  }
+}
+
+function closeWhenFocusLeaves({ relatedTarget }: FocusEvent) {
+  if (relatedTarget instanceof Node && !root.value?.contains(relatedTarget)) {
+    isOpen.value = false
+  }
 }
 </script>
 
@@ -99,9 +133,8 @@ function openFirstResult() {
     ref="root"
     role="search"
     class="relative w-search max-w-1/2"
-    @keydown.esc="close"
-    @keydown.down.prevent="moveFocus(1)"
-    @keydown.up.prevent="moveFocus(-1)"
+    @keydown="handleKey"
+    @focusout="closeWhenFocusLeaves"
   >
     <input
       ref="input"
@@ -113,7 +146,6 @@ function openFirstResult() {
       title="Shortcut: Ctrl K"
       autocomplete="off"
       @focus="isOpen = true"
-      @keydown.enter="openFirstResult"
     />
     <div
       v-if="isOpen && state.status !== 'idle'"
@@ -141,7 +173,7 @@ function openFirstResult() {
         >
           <small class="text-muted">{{ lesson.subject_title }}</small>
           <InlineMarkdown class="line-clamp-1 font-semibold" :text="lesson.question" />
-          <InlineMarkdown class="line-clamp-2 text-sm text-muted" :text="lesson.excerpt" />
+          <InlineMarkdown class="line-clamp-2 text-sm text-muted" :text="removeLinks(lesson.excerpt)" />
         </RouterLink>
       </template>
     </div>

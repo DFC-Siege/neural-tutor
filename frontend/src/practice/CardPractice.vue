@@ -8,11 +8,10 @@ const props = defineProps<{ cards: PracticeCard[] }>()
 
 const selectedCategory = ref<string>()
 const cardsByCategory = computed(() => groupCards(props.cards))
-const selectedCards = computed(() =>
-  selectedCategory.value === undefined
-    ? props.cards
-    : (cardsByCategory.value.get(selectedCategory.value) ?? []),
-)
+const selectedCards = computed(() => {
+  const category = selectedCategory.value
+  return (category === undefined ? undefined : cardsByCategory.value.get(category)) ?? props.cards
+})
 const choices = computed(() => [
   { category: undefined, label: 'Everything', cards: props.cards },
   ...[...cardsByCategory.value].map(([category, cards]) => ({
@@ -27,8 +26,8 @@ const choices = computed(() => [
   <div class="grid gap-4">
     <div v-if="cardsByCategory.size > 1" class="flex flex-wrap gap-2">
       <button
-        v-for="{ category, label, cards: cardsOfChoice } in choices"
-        :key="label"
+        v-for="({ category, label, cards: cardsOfChoice }, index) in choices"
+        :key="index"
         type="button"
         class="button aria-pressed:border-accent aria-pressed:text-accent"
         :aria-pressed="category === selectedCategory"

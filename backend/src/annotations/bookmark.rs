@@ -58,12 +58,18 @@ pub async fn replace_overlapping_bookmarks(
     sqlx::query!(
         r#"
         DELETE FROM bookmarks
-        WHERE user_id = $1 AND inquiry_id = $2 AND start_position < $4 AND end_position > $3
+        WHERE
+            user_id = $1
+            AND inquiry_id = $2
+            AND start_position < $4
+            AND end_position > $3
+            AND strpos($5, quote) > 0
         "#,
         user_id.0,
         inquiry_id.0,
         highlight.start_position,
         highlight.end_position,
+        highlight.quote,
     )
     .execute(&mut *transaction)
     .await?;

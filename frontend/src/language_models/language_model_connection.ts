@@ -33,10 +33,13 @@ export type LanguageModelConnectionSummary =
 
 export type IdentifiedConnection = LanguageModelConnectionSummary & { id: string }
 
+export type ModelPurpose = 'web_search' | 'lesson_review'
+
 export type LanguageModels = {
   connections: IdentifiedConnection[]
   selected_id: string | null
   web_search_id: string | null
+  lesson_review_id: string | null
   claude_code: 'enabled' | 'disabled'
 }
 
@@ -68,10 +71,10 @@ export async function selectLanguageModel(id: string) {
   await reloadLanguageModels()
 }
 
-export async function selectWebSearch(id: string | null) {
+export async function selectModelFor(purpose: ModelPurpose, id: string | null) {
   await (id === null
-    ? sendRequest<void>('DELETE', '/web-search')
-    : sendRequest<void>('PUT', `/language-models/${id}/web-search`))
+    ? sendRequest<void>('DELETE', `/language-model-purposes/${purpose}`)
+    : sendRequest<void>('PUT', `/language-models/${id}/purposes/${purpose}`))
   await reloadLanguageModels()
 }
 

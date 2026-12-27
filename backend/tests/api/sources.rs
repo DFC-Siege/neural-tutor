@@ -88,7 +88,7 @@ async fn found_private_pages_are_never_read(database: PgPool) {
     let subject_path = format!("/api/subjects/{}", client.introduce_entropy().await);
     let models = client.get("/api/language-models").await.body;
     let model_path = format!(
-        "/api/language-models/{}/web-search",
+        "/api/language-models/{}/purposes/web_search",
         models["selected_id"].as_str().unwrap()
     );
     let mut stranger = TestClient::registered(database, "stranger@example.com").await;
@@ -104,7 +104,11 @@ async fn found_private_pages_are_never_read(database: PgPool) {
     assert!(requests[1].to_string().contains("practice tests"));
 
     client
-        .send(Method::DELETE, "/api/web-search", json!(null))
+        .send(
+            Method::DELETE,
+            "/api/language-model-purposes/web_search",
+            json!(null),
+        )
         .await;
     let models = client.get("/api/language-models").await.body;
     assert_eq!(models["web_search_id"], json!(null));

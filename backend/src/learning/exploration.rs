@@ -12,7 +12,6 @@ use super::{
 };
 use crate::{
     accounts::user::UserId,
-    exercises::exercise_draft::EXERCISE_INSTRUCTIONS,
     knowledge_graph::{
         category::find_category_paths,
         subject::{
@@ -211,7 +210,7 @@ async fn prepare_lesson(
         .await?
         .into_text();
     let prompt = build_lesson_prompt(LessonContext {
-        instructions: format!("{tutor_instructions}\n\n{EXERCISE_INSTRUCTIONS}"),
+        instructions: tutor_instructions,
         subject_title,
         question,
         previous_inquiries,

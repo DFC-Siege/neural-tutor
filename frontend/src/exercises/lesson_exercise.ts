@@ -1,13 +1,28 @@
+import { ref, toRaw } from 'vue'
 import { sendRequest } from '../server/request'
 import type { Exercise, ExerciseAnswer, Grade } from './exercise'
+
+export type ExerciseAttempt = { answer: ExerciseAnswer; grade: Grade }
 
 export type LessonExercise = {
   id: string
   exercise: Exercise
-  latest_attempt: { answer: ExerciseAnswer; grade: Grade } | null
+  latest_attempt: ExerciseAttempt | null
 }
 
-export function checkAnswer(exerciseId: string, answer: ExerciseAnswer, cancellation: AbortSignal) {
+const newAttempts = ref<Record<string, ExerciseAttempt>>({})
+
+export function findLatestAttempt({ id, latest_attempt }: LessonExercise): ExerciseAttempt | null {
+  return newAttempts.value[id] ?? latest_attempt
+}
+
+export async function checkAnswer(
+  exerciseId: string,
+  answer: ExerciseAnswer,
+  cancellation: AbortSignal,
+) {
   const path = `/lesson-exercises/${exerciseId}/attempts`
-  return sendRequest<Grade>('POST', path, { answer }, cancellation)
+  const grade = await sendRequest<Grade>('POST', path, { answer }, cancellation)
+  newAttempts.value[exerciseId] = { answer: structuredClone(toRaw(answer)), grade }
+  return grade
 }

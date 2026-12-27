@@ -9,13 +9,11 @@ use serde::Serialize;
 use super::{
     connection::{LanguageModelConnection, LanguageModelConnectionSummary},
     connection_request::LanguageModelConnectionRequest,
+    model_purpose::{ModelPurpose, clear_purpose, find_connection_id_for, select_connection_for},
     saved_connection::{
         ConnectionId, ConnectionSelection, SavedConnection, delete_connection, find_connection,
         find_connections, find_selected_connection, insert_connection, select_connection,
         update_connection,
-    },
-    web_search_selection::{
-        find_web_search_connection_id, select_web_search_connection, stop_web_search,
     },
 };
 use crate::{
@@ -32,6 +30,7 @@ struct LanguageModels {
     connections: Vec<IdentifiedConnection>,
     selected_id: Option<ConnectionId>,
     web_search_id: Option<ConnectionId>,
+    lesson_review_id: Option<ConnectionId>,
     claude_code: ClaudeCodeAccess,
 }
 
@@ -62,10 +61,10 @@ pub fn language_model_routes() -> Router<ApplicationState> {
             put(choose_connection),
         )
         .route(
-            "/language-models/{connection_id}/web-search",
-            put(choose_web_search),
+            "/language-models/{connection_id}/purposes/{purpose}",
+            put(choose_connection_for),
         )
-        .route("/web-search", delete(turn_off_web_search))
+        .route("/language-model-purposes/{purpose}", delete(stop_purpose))
 }
 
 async fn show_connections(
@@ -86,7 +85,14 @@ async fn show_connections(
             })
             .collect(),
         selected_id: selected_connection.map(|saved_connection| saved_connection.id),
-        web_search_id: find_web_search_connection_id(&state.database, user_id).await?,
+        web_search_id: find_connection_id_for(&state.database, user_id, ModelPurpose::WebSearch)
+            .await?,
+        lesson_review_id: find_connection_id_for(
+            &state.database,
+            user_id,
+            ModelPurpose::LessonReview,
+        )
+        .await?,
         claude_code: state.configuration.claude_code,
     }))
 }
@@ -134,32 +140,35 @@ async fn choose_connection(
     }
 }
 
-async fn choose_web_search(
+async fn choose_connection_for(
     State(state): State<ApplicationState>,
     authenticated_user: AuthenticatedUser,
-    Path(connection_id): Path<ConnectionId>,
+    Path((connection_id, purpose)): Path<(ConnectionId, ModelPurpose)>,
 ) -> ApplicationResult<StatusCode> {
     let user_id = authenticated_user.user_id;
     let encryption_key = &state.configuration.encryption_key;
     let saved_connection = find_connection(&state.database, encryption_key, user_id, connection_id)
         .await?
         .ok_or(ApplicationError::NotFound)?;
-    if let LanguageModelConnection::Ollama { .. } = saved_connection.connection {
+    if let (ModelPurpose::WebSearch, LanguageModelConnection::Ollama { .. }) =
+        (purpose, saved_connection.connection)
+    {
         return Err(ApplicationError::InvalidInput(
             "Ollama cannot search the web",
         ));
     }
-    match select_web_search_connection(&state.database, user_id, connection_id).await? {
+    match select_connection_for(&state.database, user_id, purpose, connection_id).await? {
         ConnectionSelection::Selected => Ok(StatusCode::NO_CONTENT),
         ConnectionSelection::NotFound => Err(ApplicationError::NotFound),
     }
 }
 
-async fn turn_off_web_search(
+async fn stop_purpose(
     State(state): State<ApplicationState>,
     authenticated_user: AuthenticatedUser,
+    Path(purpose): Path<ModelPurpose>,
 ) -> ApplicationResult<StatusCode> {
-    stop_web_search(&state.database, authenticated_user.user_id).await?;
+    clear_purpose(&state.database, authenticated_user.user_id, purpose).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

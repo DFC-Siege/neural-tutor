@@ -10,6 +10,31 @@ export function trimRange(text: string, { start_position, end_position }: TextRa
   }
 }
 
+export function locatePassage(text: string, passage: Passage): TextRange {
+  const { start_position, end_position, quote } = passage
+  if (text.slice(start_position, end_position) === quote) {
+    return passage
+  }
+  const start = findOccurrences(text, quote).reduce(
+    (nearest, position) =>
+      Math.abs(position - start_position) < Math.abs(nearest - start_position) ? position : nearest,
+    Infinity,
+  )
+  return start === Infinity
+    ? passage
+    : { start_position: start, end_position: start + quote.length }
+}
+
+function findOccurrences(text: string, quote: string): number[] {
+  const positions: number[] = []
+  let position = text.indexOf(quote)
+  while (position !== -1) {
+    positions.push(position)
+    position = text.indexOf(quote, position + 1)
+  }
+  return positions
+}
+
 export function extendOverOverlaps(range: TextRange, existingRanges: TextRange[]): TextRange {
   const overlappingRanges = existingRanges.filter(
     ({ start_position, end_position }) =>

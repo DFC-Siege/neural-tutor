@@ -4,12 +4,12 @@ use url::Url;
 
 use super::{
     connection::LanguageModelConnection,
+    model_purpose::{ModelPurpose, find_connection_id_for},
     providers::{
         LanguageModelPrompt, ProviderAccess, request_structured_answer,
         web_search::{SearchTarget, search_web},
     },
     saved_connection::{SavedConnection, find_connection, find_selected_connection},
-    web_search_selection::find_web_search_connection_id,
 };
 use crate::{
     accounts::user::UserId,
@@ -33,13 +33,14 @@ impl LanguageModel {
         Ok(Self::new(state, saved_connection))
     }
 
-    pub async fn for_web_search(
+    pub async fn for_purpose(
         state: &ApplicationState,
         user_id: UserId,
+        purpose: ModelPurpose,
     ) -> ApplicationResult<Option<Self>> {
         let database = &state.database;
         let encryption_key = &state.configuration.encryption_key;
-        let Some(connection_id) = find_web_search_connection_id(database, user_id).await? else {
+        let Some(connection_id) = find_connection_id_for(database, user_id, purpose).await? else {
             return Ok(None);
         };
         let saved_connection =

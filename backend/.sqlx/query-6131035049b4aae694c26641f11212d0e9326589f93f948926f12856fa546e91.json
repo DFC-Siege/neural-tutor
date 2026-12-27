@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM language_model_purposes WHERE user_id = $1 AND purpose = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        {
+          "Custom": {
+            "name": "language_model_purpose",
+            "kind": {
+              "Enum": [
+                "web_search",
+                "lesson_review"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6131035049b4aae694c26641f11212d0e9326589f93f948926f12856fa546e91"
+}

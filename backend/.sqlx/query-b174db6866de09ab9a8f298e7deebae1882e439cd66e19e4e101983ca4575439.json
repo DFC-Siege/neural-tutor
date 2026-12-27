@@ -1,0 +1,39 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT connection_id AS \"connection_id: ConnectionId\"\n        FROM language_model_purposes\n        WHERE user_id = $1 AND purpose = $2\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "connection_id: ConnectionId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "language_model_purposes",
+            "name": "connection_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        {
+          "Custom": {
+            "name": "language_model_purpose",
+            "kind": {
+              "Enum": [
+                "web_search",
+                "lesson_review"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b174db6866de09ab9a8f298e7deebae1882e439cd66e19e4e101983ca4575439"
+}

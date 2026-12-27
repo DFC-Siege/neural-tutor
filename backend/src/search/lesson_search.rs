@@ -1,11 +1,13 @@
 use serde::Serialize;
 use sqlx::PgPool;
+use tokio::task::spawn_blocking;
 
 use super::text_matching::SearchWords;
 use crate::{
     accounts::user::UserId,
     knowledge_graph::subject::{SubjectId, find_subjects},
     learning::{inquiry::InquiryId, plan::chapter::ChapterId},
+    server::application_error::ApplicationResult,
 };
 
 const HEADING_WEIGHT: f32 = 1.0;
@@ -61,7 +63,7 @@ pub async fn search_lessons(
     database: &PgPool,
     user_id: UserId,
     words: &SearchWords,
-) -> sqlx::Result<Vec<FoundLesson>> {
+) -> ApplicationResult<Vec<FoundLesson>> {
     let lessons = sqlx::query_as!(
         StoredLesson,
         r#"
@@ -81,11 +83,17 @@ pub async fn search_lessons(
     )
     .fetch_all(database)
     .await?;
+    let words = words.clone();
+    let ranking = spawn_blocking(move || rank_lessons(lessons, &words));
+    Ok(ranking.await.map_err(anyhow::Error::from)?)
+}
+
+fn rank_lessons(lessons: Vec<StoredLesson>, words: &SearchWords) -> Vec<FoundLesson> {
     let scored_lessons = lessons
         .into_iter()
         .filter_map(|lesson| Some((score_lesson(&lesson, words)?, lesson)));
     let best_lessons = take_best(scored_lessons.collect(), MAXIMUM_LESSONS);
-    Ok(best_lessons
+    best_lessons
         .into_iter()
         .map(|lesson| FoundLesson {
             excerpt: find_excerpt(&lesson.explanation, words),
@@ -95,7 +103,7 @@ pub async fn search_lessons(
             subject_title: lesson.subject_title,
             question: lesson.question,
         })
-        .collect())
+        .collect()
 }
 
 fn score_lesson(lesson: &StoredLesson, words: &SearchWords) -> Option<f32> {
@@ -130,15 +138,21 @@ fn take_best<Item>(mut scored_items: Vec<(f32, Item)>, maximum_count: usize) -> 
         .collect()
 }
 
+fn split_sentences(text: &str) -> impl Iterator<Item = &str> {
+    text.lines().flat_map(|line| {
+        line.split_inclusive(['。', '！', '？'])
+            .flat_map(|part| part.split_inclusive(". "))
+    })
+}
+
 fn find_excerpt(explanation: &str, words: &SearchWords) -> String {
-    let scored_lines = explanation
-        .lines()
-        .filter(|line| line.contains(char::is_alphanumeric))
-        .map(|line| {
-            let text = line.trim_start_matches(['#', '>', '-', ' ']);
-            (words.score_each(line).iter().sum(), text.to_owned())
+    let scored_sentences = split_sentences(explanation)
+        .filter(|sentence| sentence.contains(char::is_alphanumeric))
+        .map(|sentence| {
+            let text = sentence.trim().trim_start_matches(['#', '>', '-', ' ']);
+            (words.score_each(sentence).iter().sum(), text.to_owned())
         });
-    take_best(scored_lines.collect(), 1)
+    take_best(scored_sentences.collect(), 1)
         .pop()
         .unwrap_or_default()
 }

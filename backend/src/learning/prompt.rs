@@ -1,8 +1,18 @@
 use super::{inquiry::Inquiry, plan::plan_position::PlanPosition, question::Question};
 use crate::{
-    knowledge_graph::subject::SubjectTitle, language_models::providers::LanguageModelPrompt,
-    sources::passage::Passage,
+    exercises::exercise_draft::EXERCISE_INSTRUCTIONS, knowledge_graph::subject::SubjectTitle,
+    language_models::providers::LanguageModelPrompt, sources::passage::Passage,
 };
+
+const ADDED_INSTRUCTIONS: &str = "\
+category of a practice card: The kind of card in \
+one or two words, in the plural and in the language of the lesson, such as Characters, Words or \
+Phrases. Never mix kinds, and reuse the categories of the cards the learner already has.
+
+exercises: One to three exercises that let the learner use what this answer just taught, or none \
+when there is nothing to try. The application shows them below the explanation with fields to \
+answer in, and checks the answers. Never put a question or exercise for the learner in the \
+explanation itself. Choose the kinds that suit the subject, and leave the other lists empty.";
 
 pub struct LessonContext<'a> {
     pub instructions: String,
@@ -60,7 +70,10 @@ pub fn build_lesson_prompt(context: LessonContext) -> LanguageModelPrompt {
     );
 
     LanguageModelPrompt {
-        instructions: context.instructions,
+        instructions: format!(
+            "{}\n\n{ADDED_INSTRUCTIONS}\n\n{EXERCISE_INSTRUCTIONS}",
+            context.instructions
+        ),
         message,
     }
 }

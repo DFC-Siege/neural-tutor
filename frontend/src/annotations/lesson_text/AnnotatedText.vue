@@ -11,7 +11,13 @@ import {
   type Annotation,
   type PassageMark,
 } from '../passages/passage_marks'
-import { extendOverOverlaps, trimRange, type Passage, type TextRange } from '../passages/text_range'
+import {
+  extendOverOverlaps,
+  locatePassage,
+  trimRange,
+  type Passage,
+  type TextRange,
+} from '../passages/text_range'
 import PassageNoteEditor, { type NoteDraft } from './PassageNoteEditor.vue'
 import SelectedAnnotation from './SelectedAnnotation.vue'
 import SelectionToolbar from './SelectionToolbar.vue'
@@ -125,7 +131,9 @@ function hidePopup() {
 }
 
 function highlight(passage: Passage) {
-  const range = extendOverOverlaps(passage, inquiryBookmarks.value)
+  const text = textContainer.value?.textContent ?? ''
+  const highlightedRanges = inquiryBookmarks.value.map((bookmark) => locatePassage(text, bookmark))
+  const range = extendOverOverlaps(passage, highlightedRanges)
   return runAction(async () => {
     await addBookmark(props.inquiryId, quotePassage(range))
     window.getSelection()?.removeAllRanges()

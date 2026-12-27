@@ -79,7 +79,7 @@ async fn video_searches_need_a_searching_model_and_may_find_nothing(database: Pg
 
     let refusal = client.send(Method::POST, &path, json!(null)).await;
     assert_eq!(refusal.status, StatusCode::UNPROCESSABLE_ENTITY);
-    let selection_path = format!("/api/language-models/{connection_id}/web-search");
+    let selection_path = format!("/api/language-models/{connection_id}/purposes/web_search");
     client.send(Method::PUT, &selection_path, json!(null)).await;
     let result = client.send(Method::POST, &path, json!(null)).await;
     assert_eq!(result.body, json!({ "found_count": 0 }));

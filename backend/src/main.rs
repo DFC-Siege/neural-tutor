@@ -2,6 +2,7 @@ use anyhow::Context;
 use clap::Parser;
 use graph_learning::{
     administration::command::{create_administrator, reset_administrator_password},
+    lesson_review::reviewer::review_lessons_continuously,
     router::{build_administration_router, build_router},
     server::{
         application_state::ApplicationState,
@@ -46,6 +47,7 @@ async fn main() -> anyhow::Result<()> {
     );
 
     let state = ApplicationState::new(database, configuration);
+    tokio::spawn(review_lessons_continuously(state.clone()));
     let application = axum::serve(listener, build_router(state.clone()))
         .with_graceful_shutdown(wait_for_shutdown_signal());
     let administration = axum::serve(administration_listener, build_administration_router(state))

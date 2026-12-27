@@ -12,7 +12,7 @@ function createInquiry(id: string, parentInquiryId: string | null): Inquiry {
     depth: 'goes_deeper',
     citations: [],
     exercises: [],
-  tools: [],
+    tools: [],
   }
 }
 

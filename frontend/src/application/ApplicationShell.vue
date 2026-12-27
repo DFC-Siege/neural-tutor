@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { accountState } from '../accounts/account'
+import CorrectionNotification from '../lesson_review/CorrectionNotification.vue'
 import SearchBar from '../search/SearchBar.vue'
 
 const isLoggedIn = computed(() => accountState.value.status === 'logged_in')
@@ -33,5 +34,6 @@ const destinations = [
     <RouterView v-slot="{ Component, route }">
       <component :is="Component" :key="route.path" class="min-h-0 flex-1 overflow-y-auto" />
     </RouterView>
+    <CorrectionNotification v-if="isLoggedIn" />
   </div>
 </template>

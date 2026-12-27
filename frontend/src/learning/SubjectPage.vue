@@ -15,6 +15,7 @@ import {
   knowledgeOverview,
   reloadKnowledgeOverview,
 } from '../knowledge_graph/knowledge_overview'
+import { lessonCorrections } from '../lesson_review/lesson_correction'
 import { reloadPracticeCards } from '../practice/practice_card'
 import { useServerAction } from '../server/server_action'
 import SourceList from '../sources/SourceList.vue'
@@ -62,6 +63,12 @@ const hiddenViews = computed<Partial<Record<SubjectView, boolean>>>(() => ({
   tools: subject.value?.useful_tools.length === 0,
 }))
 const inquiryIds = computed(() => subject.value?.inquiries.map(({ id }) => id) ?? [])
+const correctedInquiryIds = computed(() =>
+  lessonCorrections.value
+    .filter(({ subject_id }) => subject_id === props.subjectId)
+    .map(({ inquiry_id }) => inquiry_id)
+    .join(),
+)
 const visibleViews = computed(() =>
   (Object.keys(viewLabels) as SubjectView[]).filter((view) => !hiddenViews.value[view]),
 )
@@ -82,6 +89,8 @@ watch(
     }
   },
 )
+
+watch(correctedInquiryIds, () => runAction(reload))
 
 async function reload() {
   const [loadedSubject] = await Promise.all([

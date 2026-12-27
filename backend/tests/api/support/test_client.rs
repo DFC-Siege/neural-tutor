@@ -50,7 +50,7 @@ impl TestClient {
         }
     }
 
-    fn create_state(database: PgPool, network_access: &str) -> ApplicationState {
+    pub fn create_state(database: PgPool, network_access: &str) -> ApplicationState {
         ApplicationState::new(database, Self::create_configuration(network_access))
     }
 

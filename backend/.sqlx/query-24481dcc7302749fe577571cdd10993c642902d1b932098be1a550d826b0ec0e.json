@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH undone AS (\n            DELETE FROM lesson_corrections\n            WHERE user_id = $1 AND inquiry_id = $2\n            RETURNING inquiry_id, previous_explanation\n        )\n        UPDATE inquiries\n        SET explanation = undone.previous_explanation\n        FROM undone\n        WHERE inquiries.id = undone.inquiry_id\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "24481dcc7302749fe577571cdd10993c642902d1b932098be1a550d826b0ec0e"
+}
