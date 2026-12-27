@@ -68,6 +68,7 @@ async function introduce(cancellation: AbortSignal) {
       :subject-id="subject.id"
       :inquiries="inquiriesOutsidePlan"
       :is-visible="isVisible"
+      :opens-at-last-part="subject.plan === null"
       :reload-subject="reloadSubject"
       start-label="Just explain it"
       :start="introduce"

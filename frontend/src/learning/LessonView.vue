@@ -10,7 +10,7 @@ import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import { useKeyboardShortcuts } from '../user_interface/keyboard_shortcuts'
 import InquiryItem from './inquiries/InquiryItem.vue'
 import { WHY_QUESTION, type Inquiry } from './inquiries/inquiry'
-import { findInquiryPath, orderVisibleInquiries } from './inquiries/inquiry_tree'
+import { listLessonParts } from './inquiries/lesson_parts'
 import QuestionForm from './inquiries/QuestionForm.vue'
 import { askAboutSubject } from './subject'
 
@@ -18,6 +18,7 @@ const props = defineProps<{
   subjectId: string
   inquiries: Inquiry[]
   isVisible: boolean
+  opensAtLastPart: boolean
   reloadSubject: () => Promise<void>
   startLabel: string
   start: (cancellation: AbortSignal) => Promise<void>
@@ -29,21 +30,24 @@ const { state, runAction, cancelAction } = useServerAction()
 const { state: mediaState, runAction: runMediaAction } = useServerAction()
 const media = ref<MediaItem[]>([])
 const questionForm = useTemplateRef('questionForm')
-const lastMainInquiryId = computed(
-  () => props.inquiries.findLast(({ parent_inquiry_id }) => parent_inquiry_id === null)?.id ?? null,
+const lessonParts = computed(() => listLessonParts(props.inquiries))
+const lastInquiryId = computed(() => props.inquiries.at(-1)?.id ?? null)
+const chosenInquiryId = ref(lastInquiryId.value)
+const selectedInquiryId = computed(() => chosenInquiryId.value ?? lastInquiryId.value)
+const selectedInquiry = computed(() =>
+  props.inquiries.find(({ id }) => id === selectedInquiryId.value),
 )
-const selectedInquiryId = ref(lastMainInquiryId.value)
-const openInquiryIds = ref(
-  new Set(lastMainInquiryId.value === null ? [] : [lastMainInquiryId.value]),
-)
+const openInquiryIds = ref(new Set(lastInquiryId.value === null ? [] : [lastInquiryId.value]))
 const finishedVideoSearches = computed(
   () => props.inquiries.filter(({ id }) => videoSearches.value[id]?.status === 'finished').length,
 )
-const visibleInquiries = computed(() =>
-  orderVisibleInquiries(props.inquiries, openInquiryIds.value),
-)
 
 onMounted(async () => {
+  if (props.isVisible) {
+    scrollToLastPart()
+  } else {
+    watch(() => props.isVisible, scrollToLastPart, { once: true })
+  }
   await runMediaAction(reloadMedia)
   await openLinkedPassage()
 })
@@ -63,6 +67,14 @@ function whenVisible(action: () => void) {
     if (props.isVisible) {
       action()
     }
+  }
+}
+
+async function scrollToLastPart() {
+  const hasEarlierParts = props.inquiries.length > 1
+  if (props.opensAtLastPart && hasEarlierParts && route.hash === '' && lastInquiryId.value) {
+    await nextTick()
+    document.getElementById(lastInquiryId.value)?.scrollIntoView({ block: 'start' })
   }
 }
 
@@ -105,37 +117,33 @@ function startLesson() {
   return runAction(async (cancellation) => {
     await props.start(cancellation)
     await props.reloadSubject()
-    if (lastMainInquiryId.value !== null) {
-      openInquiry(lastMainInquiryId.value)
-      searchVideosForNewLesson(lastMainInquiryId.value)
+    if (lastInquiryId.value !== null) {
+      openInquiry(lastInquiryId.value)
+      searchVideosForNewLesson(lastInquiryId.value)
     }
   })
 }
 
 function selectNeighbor(offset: number) {
-  const currentIndex = visibleInquiries.value.findIndex(
-    ({ inquiry }) => inquiry.id === selectedInquiryId.value,
-  )
-  const neighbor = visibleInquiries.value[currentIndex + offset]
+  const currentIndex = props.inquiries.findIndex(({ id }) => id === selectedInquiryId.value)
+  const neighbor = props.inquiries[currentIndex + offset]
   if (neighbor !== undefined) {
-    showInquiry(neighbor.inquiry.id)
+    showInquiry(neighbor.id)
   }
 }
 
 function openInquiry(inquiryId: string) {
-  for (const id of findInquiryPath(props.inquiries, inquiryId)) {
-    openInquiryIds.value.add(id)
-  }
-  selectedInquiryId.value = inquiryId
+  openInquiryIds.value.add(inquiryId)
+  chosenInquiryId.value = inquiryId
 }
 
-function toggleInquiry({ id, parent_inquiry_id }: Inquiry) {
-  if (id !== selectedInquiryId.value || !openInquiryIds.value.has(id)) {
-    openInquiry(id)
+function toggleInquiry(inquiryId: string) {
+  if (inquiryId !== selectedInquiryId.value || !openInquiryIds.value.has(inquiryId)) {
+    openInquiry(inquiryId)
     return
   }
-  openInquiryIds.value.delete(id)
-  selectedInquiryId.value = parent_inquiry_id ?? id
+  openInquiryIds.value.delete(inquiryId)
+  chosenInquiryId.value = lastInquiryId.value
 }
 
 async function showInquiry(inquiryId: string) {
@@ -159,14 +167,15 @@ async function scrollTo(elementId: string, block: ScrollLogicalPosition) {
       />
       <slot name="introduction"></slot>
       <InquiryItem
-        v-for="{ inquiry, level } in visibleInquiries"
+        v-for="{ inquiry, earlierInquiry } in lessonParts"
         :key="inquiry.id"
         :subject-id="subjectId"
         :inquiry="inquiry"
-        :level="level"
+        :earlier-inquiry="earlierInquiry"
         :is-open="openInquiryIds.has(inquiry.id)"
         :is-selected="inquiry.id === selectedInquiryId"
-        @select="toggleInquiry(inquiry)"
+        @select="toggleInquiry(inquiry.id)"
+        @show-earlier="showInquiry"
       >
         <MediaGallery
           :inquiry-id="inquiry.id"
@@ -181,8 +190,9 @@ async function scrollTo(elementId: string, block: ScrollLogicalPosition) {
       <div class="mx-auto grid max-w-reading gap-2 px-content py-bar-y">
         <ActionFeedback :state="state" running-message="Thinking…" :cancel="cancelAction" />
         <QuestionForm
-          v-if="inquiries.length > 0"
+          v-if="selectedInquiry"
           ref="questionForm"
+          :answered-question="selectedInquiry.question"
           :is-disabled="state.status === 'running'"
           :ask-question="askQuestion"
         />

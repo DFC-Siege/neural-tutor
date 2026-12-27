@@ -2,9 +2,11 @@
 import { ref, useTemplateRef, watch } from 'vue'
 import LanguageModelPicker from '../../language_models/LanguageModelPicker.vue'
 import type { ActionOutcome } from '../../server/server_action'
+import InlineMarkdown from '../../user_interface/InlineMarkdown.vue'
 import { WHY_QUESTION } from './inquiry'
 
 const props = defineProps<{
+  answeredQuestion: string
   isDisabled: boolean
   askQuestion: (question: string) => Promise<ActionOutcome>
 }>()
@@ -40,6 +42,9 @@ defineExpose({ focus: () => input.value?.focus() })
 
 <template>
   <form class="grid gap-2" @submit.prevent="submit">
+    <p class="truncate text-sm text-muted">
+      Asking about: <InlineMarkdown :text="answeredQuestion" />
+    </p>
     <div class="flex min-w-0 items-end gap-2">
       <button
         type="button"

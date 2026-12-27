@@ -54,6 +54,7 @@ function finishTest(questions: string[]) {
     :subject-id="subject.id"
     :inquiries="inquiries"
     :is-visible="isVisible"
+    opens-at-last-part
     :reload-subject="reloadSubject"
     start-label="Teach me this chapter"
     :start="(cancellation) => openChapter(subject.id, chapter.id, cancellation)"

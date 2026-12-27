@@ -12,13 +12,11 @@ import type { Inquiry, InquiryDepth } from './inquiry'
 const props = defineProps<{
   subjectId: string
   inquiry: Inquiry
-  level: number
+  earlierInquiry: Inquiry | undefined
   isOpen: boolean
   isSelected: boolean
 }>()
-defineEmits<{ select: [] }>()
-
-const deepestVisibleLevel = 4
+defineEmits<{ select: []; showEarlier: [inquiryId: string] }>()
 
 const depthDescriptions: Record<InquiryDepth, string> = {
   goes_deeper: 'Goes deeper',
@@ -36,10 +34,6 @@ watch(
 )
 
 const explanation = computed(() => renderMarkdown(props.inquiry.explanation))
-const indentation = computed(() => {
-  const visibleLevel = Math.min(props.level, deepestVisibleLevel)
-  return `calc(var(--spacing-inquiry-indentation) * ${visibleLevel})`
-})
 </script>
 
 <template>
@@ -47,13 +41,20 @@ const indentation = computed(() => {
     :id="inquiry.id"
     class="scroll-mt-4 border-l-3 pl-4"
     :class="[isSelected ? 'border-accent' : 'border-border', isOpen ? 'pb-6' : 'pb-2']"
-    :style="{ marginLeft: indentation }"
   >
+    <button
+      v-if="earlierInquiry"
+      type="button"
+      class="text-link block max-w-full truncate text-left text-sm"
+      @click="$emit('showEarlier', earlierInquiry.id)"
+    >
+      Follows from: <InlineMarkdown :text="earlierInquiry.question" />
+    </button>
     <h2>
       <button
         type="button"
         class="cursor-pointer py-1 text-left font-semibold wrap-anywhere"
-        :class="level === 0 ? 'text-2xl' : 'text-lg'"
+        :class="inquiry.parent_inquiry_id === null ? 'text-2xl' : 'text-lg'"
         :title="isOpen ? 'Continue from this answer' : 'Open this answer'"
         :aria-expanded="isOpen"
         @click="$emit('select')"
