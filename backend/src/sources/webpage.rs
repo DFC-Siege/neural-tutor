@@ -55,7 +55,7 @@ async fn download_page(url: &Url) -> ApplicationResult<String> {
         .map_err(|_| ApplicationError::InvalidInput("Only public pages can be added"))?;
     let response = client
         .get(url.clone())
-        .header("User-Agent", "graph-learning")
+        .header("User-Agent", "learning-application")
         .send()
         .await
         .and_then(|response| response.error_for_status())

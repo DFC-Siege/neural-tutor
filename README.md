@@ -1,4 +1,4 @@
-# Graph Learning
+# Neural Tutor
 
 Learn any subject by asking why. Every subject you meet becomes a node in your own private knowledge graph, taught by the language model you choose.
 
@@ -31,7 +31,7 @@ When Claude Code is installed, you can choose it as a language model in the sett
 
 - Application: http://localhost:5173
 - Administration: http://localhost:5174
-- Database viewer: http://localhost:8081 (user, password and database: `graph_learning`)
+- Database viewer: http://localhost:8081 (user, password and database: `neural_tutor`)
 
 Create an administrator:
 

@@ -1,5 +1,5 @@
 use axum::http::{Method, StatusCode};
-use graph_learning::lesson_review::reviewer::{ReviewProgress, review_next_lesson};
+use neural_tutor::lesson_review::reviewer::{ReviewProgress, review_next_lesson};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 

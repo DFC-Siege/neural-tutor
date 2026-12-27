@@ -49,7 +49,7 @@ pub async fn find_wikipedia_article(
     let response: SearchResponse =
         create_http_client(&url, NetworkAccess::PublicOnly, REQUEST_TIMEOUT)?
             .get(url)
-            .header("User-Agent", "graph-learning")
+            .header("User-Agent", "learning-application")
             .send()
             .await?
             .error_for_status()?

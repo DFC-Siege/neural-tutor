@@ -24,7 +24,7 @@ pub struct AccessToken(String);
 impl AccessToken {
     pub fn generate() -> Self {
         let random_part = hex::encode(rand::random::<[u8; 32]>());
-        Self(format!("graph_learning_{random_part}"))
+        Self(format!("neural_tutor_{random_part}"))
     }
 
     pub fn from_header_value(value: &str) -> Option<Self> {

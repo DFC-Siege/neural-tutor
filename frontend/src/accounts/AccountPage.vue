@@ -50,7 +50,7 @@ function submit() {
 
 <template>
   <main class="form-page">
-    <h1 class="page-title">Graph Learning</h1>
+    <h1 class="page-title">Neural Tutor</h1>
     <p class="my-4">Pick a subject, keep asking why, and watch your knowledge grow.</p>
     <form class="grid gap-4" @submit.prevent="submit">
       <label class="field-label">

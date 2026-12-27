@@ -14,11 +14,11 @@ RUN cargo build --release --locked
 
 FROM docker.io/library/debian:trixie-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
-COPY --from=backend /backend/target/release/graph_learning /usr/local/bin/graph_learning
+COPY --from=backend /backend/target/release/neural_tutor /usr/local/bin/neural_tutor
 COPY --from=frontend /frontend/dist /frontend
 COPY --from=frontend /frontend/dist-administration /frontend-administration
 ENV FRONTEND_DIRECTORY=/frontend LISTEN_ADDRESS=0.0.0.0:3000 RUST_LOG=info
 ENV ADMINISTRATION_FRONTEND_DIRECTORY=/frontend-administration ADMINISTRATION_LISTEN_ADDRESS=0.0.0.0:3001
 USER nobody
 EXPOSE 3000 3001
-CMD ["graph_learning"]
+CMD ["neural_tutor"]

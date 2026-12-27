@@ -30,7 +30,7 @@ pub async fn find_video_details(video_id: &YoutubeVideoId) -> Option<VideoDetail
     let client = create_http_client(&url, NetworkAccess::PublicOnly, REQUEST_TIMEOUT).ok()?;
     let response = client
         .get(url)
-        .header("User-Agent", "graph-learning")
+        .header("User-Agent", "learning-application")
         .send()
         .await
         .ok()?

@@ -1,18 +1,18 @@
-name: graph-learning
+name: neural-tutor
 
 services:
   database:
     image: docker.io/library/postgres:18-alpine
     environment:
-      POSTGRES_USER: graph_learning
-      POSTGRES_PASSWORD: graph_learning
-      POSTGRES_DB: graph_learning
+      POSTGRES_USER: neural_tutor
+      POSTGRES_PASSWORD: neural_tutor
+      POSTGRES_DB: neural_tutor
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
       - database_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U graph_learning"]
+      test: ["CMD-SHELL", "pg_isready -U neural_tutor"]
       interval: 2s
       timeout: 3s
       retries: 20

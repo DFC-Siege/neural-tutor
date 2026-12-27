@@ -1,5 +1,5 @@
 use axum::http::{Method, StatusCode};
-use graph_learning::{
+use neural_tutor::{
     accounts::{
         credentials::{EmailAddress, Password},
         password::hash_password,

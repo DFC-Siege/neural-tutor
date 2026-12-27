@@ -1,17 +1,17 @@
-name: graph-learning-production
+name: neural-tutor-production
 
 services:
   database:
     image: docker.io/library/postgres:18-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: graph_learning
+      POSTGRES_USER: neural_tutor
       POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in .env}
-      POSTGRES_DB: graph_learning
+      POSTGRES_DB: neural_tutor
     volumes:
       - database_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U graph_learning"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U neural_tutor"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -20,7 +20,7 @@ services:
     build: .
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgres://graph_learning:${DATABASE_PASSWORD}@database:5432/graph_learning
+      DATABASE_URL: postgres://neural_tutor:${DATABASE_PASSWORD}@database:5432/neural_tutor
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY in .env}
       LANGUAGE_MODEL_NETWORK_ACCESS: ${LANGUAGE_MODEL_NETWORK_ACCESS:-public-only}
       AUTOMATIC_SOURCES: ${AUTOMATIC_SOURCES:-wikipedia}

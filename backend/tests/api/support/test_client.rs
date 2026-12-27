@@ -4,11 +4,11 @@ use axum::{
     http::{Method, Request, StatusCode, header},
 };
 use clap::Parser;
-use graph_learning::{
+use http_body_util::BodyExt;
+use neural_tutor::{
     router::{build_administration_router, build_router},
     server::{application_state::ApplicationState, configuration::Configuration},
 };
-use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tower::ServiceExt;
@@ -57,7 +57,7 @@ impl TestClient {
     fn create_configuration(network_access: &str) -> Configuration {
         let encryption_key = "ab".repeat(32);
         Configuration::parse_from([
-            "graph_learning",
+            "neural_tutor",
             "--database-url=unused",
             &format!("--encryption-key={encryption_key}"),
             "--automatic-sources=disabled",

@@ -1,6 +1,6 @@
 use anyhow::Context;
 use clap::Parser;
-use graph_learning::{
+use neural_tutor::{
     administration::command::{create_administrator, reset_administrator_password},
     lesson_review::reviewer::review_lessons_continuously,
     router::{build_administration_router, build_router},

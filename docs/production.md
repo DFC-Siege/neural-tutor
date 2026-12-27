@@ -7,7 +7,7 @@ The application listens on `127.0.0.1:3000`. Put a reverse proxy with HTTPS in f
 The administration panel listens on `127.0.0.1:3001`, with its own accounts. Create the first administrator:
 
 ```sh
-docker compose -f compose.production.yml exec application graph_learning create-administrator you@example.com
+docker compose -f compose.production.yml exec application neural_tutor create-administrator you@example.com
 ```
 
 Use `reset-administrator-password` the same way when someone forgets their password.
