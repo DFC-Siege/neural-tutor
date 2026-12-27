@@ -1,9 +1,8 @@
+pub mod answer_length;
 mod anthropic;
 mod claude_code;
 mod openai_compatible;
 pub mod web_search;
-
-use std::time::Duration;
 
 use base64::{Engine, prelude::BASE64_STANDARD};
 use schemars::JsonSchema;
@@ -11,6 +10,7 @@ use serde::de::DeserializeOwned;
 use thiserror::Error;
 
 use self::{
+    answer_length::AnswerLength,
     claude_code::ClaudeCodeTools,
     openai_compatible::{ChatCompletionEndpoint, Thinking},
 };
@@ -20,9 +20,6 @@ use crate::server::{
     configuration::{ClaudeCodeAccess, Configuration, NetworkAccess},
     public_network::HttpClientError,
 };
-
-const MAXIMUM_ANSWER_TOKENS: i64 = 16_000;
-const REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
 
 #[derive(Clone, Copy)]
 pub struct ProviderAccess {
@@ -89,18 +86,19 @@ pub async fn request_structured_answer<Answer: DeserializeOwned + JsonSchema>(
     connection: &LanguageModelConnection,
     access: ProviderAccess,
     prompt: LanguageModelPrompt,
+    length: AnswerLength,
 ) -> Result<Answer, LanguageModelError> {
     match connection {
         LanguageModelConnection::Anthropic {
             api_key,
             model_name,
         } => {
-            let client = anthropic::create_client(api_key.as_str())?;
-            anthropic::request_answer(&client, model_name.as_str(), prompt).await
+            let client = anthropic::create_client(api_key.as_str(), length)?;
+            anthropic::request_answer(&client, model_name.as_str(), prompt, length).await
         }
         LanguageModelConnection::ClaudeCode { model_name } => {
             access.require_claude_code()?;
-            claude_code::request_answer(model_name, prompt, ClaudeCodeTools::None).await
+            claude_code::request_answer(model_name, prompt, ClaudeCodeTools::None, length).await
         }
         LanguageModelConnection::Ollama {
             base_url,
@@ -112,7 +110,7 @@ pub async fn request_structured_answer<Answer: DeserializeOwned + JsonSchema>(
                 model_name,
                 thinking: Thinking::Disabled,
             };
-            openai_compatible::request_answer(endpoint, access.network, prompt).await
+            openai_compatible::request_answer(endpoint, access.network, prompt, length).await
         }
         LanguageModelConnection::OpenAiCompatible {
             base_url,
@@ -125,7 +123,7 @@ pub async fn request_structured_answer<Answer: DeserializeOwned + JsonSchema>(
                 model_name,
                 thinking: Thinking::ProviderDefault,
             };
-            openai_compatible::request_answer(endpoint, access.network, prompt).await
+            openai_compatible::request_answer(endpoint, access.network, prompt, length).await
         }
     }
 }

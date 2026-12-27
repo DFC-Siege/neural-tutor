@@ -6,7 +6,9 @@ use super::{
     connection::LanguageModelConnection,
     model_purpose::{ModelPurpose, find_connection_id_for},
     providers::{
-        LanguageModelPrompt, ProviderAccess, request_structured_answer,
+        LanguageModelPrompt, ProviderAccess,
+        answer_length::AnswerLength,
+        request_structured_answer,
         web_search::{SearchTarget, search_web},
     },
     saved_connection::{SavedConnection, find_connection, find_selected_connection},
@@ -69,7 +71,22 @@ impl LanguageModel {
         &self,
         prompt: LanguageModelPrompt,
     ) -> ApplicationResult<Answer> {
-        Ok(request_structured_answer(&self.connection, self.access, prompt).await?)
+        self.request_answer_of(prompt, AnswerLength::Normal).await
+    }
+
+    pub async fn request_long_answer<Answer: DeserializeOwned + JsonSchema>(
+        &self,
+        prompt: LanguageModelPrompt,
+    ) -> ApplicationResult<Answer> {
+        self.request_answer_of(prompt, AnswerLength::Long).await
+    }
+
+    async fn request_answer_of<Answer: DeserializeOwned + JsonSchema>(
+        &self,
+        prompt: LanguageModelPrompt,
+        length: AnswerLength,
+    ) -> ApplicationResult<Answer> {
+        Ok(request_structured_answer(&self.connection, self.access, prompt, length).await?)
     }
 
     pub async fn search_web(

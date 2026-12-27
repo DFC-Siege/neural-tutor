@@ -5,7 +5,7 @@ use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use tokio::{io::AsyncWriteExt, process::Command, time::timeout};
 
-use super::{LanguageModelError, LanguageModelPrompt, REQUEST_TIMEOUT};
+use super::{LanguageModelError, LanguageModelPrompt, answer_length::AnswerLength};
 use crate::language_models::connection::ModelName;
 
 const SEARCH_TOOL: &str = "WebSearch";
@@ -29,6 +29,7 @@ pub async fn request_answer<Answer: DeserializeOwned + JsonSchema>(
     model_name: &ModelName,
     prompt: LanguageModelPrompt,
     tools: ClaudeCodeTools,
+    length: AnswerLength,
 ) -> Result<Answer, LanguageModelError> {
     let mut schema = schema_for!(Answer);
     schema.remove("$schema");
@@ -56,7 +57,7 @@ pub async fn request_answer<Answer: DeserializeOwned + JsonSchema>(
         command.env_remove(variable);
     }
     let output = timeout(
-        REQUEST_TIMEOUT,
+        length.maximum_duration(),
         run_command(command, &describe_message(&prompt)),
     )
     .await

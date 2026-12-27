@@ -159,7 +159,9 @@ async fn request_content(
         LanguageModel::for_purpose(state, tool.user_id, ModelPurpose::ToolBuilding)
             .await?
             .ok_or(ApplicationError::LanguageModelNotConnected)?;
-    let built_tool: BuiltTool = language_model.request_answer(build_prompt(tool)).await?;
+    let built_tool: BuiltTool = language_model
+        .request_long_answer(build_prompt(tool))
+        .await?;
     built_tool.into_content().ok_or_else(|| {
         ApplicationError::LanguageModelFailed("The tool was empty or too long".to_owned())
     })

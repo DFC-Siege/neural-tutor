@@ -1,22 +1,23 @@
 use anthropic::{
-    CallError, Client,
+    CallError, Client, StreamError,
     types::messages::{
         Base64ImageSource, Base64ImageSourceMediaType, ContentBlock, ContentBlockParam,
-        ImageBlockParam, MessageCreateParams, MessageParam, WebSearchTool20250305,
-        WebSearchToolResultBlockContent,
+        ImageBlockParam, JsonOutputFormat, MessageCreateParams, MessageParam, OutputConfig,
+        WebSearchTool20250305, WebSearchToolResultBlockContent,
     },
 };
 use schemars::JsonSchema;
 use serde::de::DeserializeOwned;
+use tokio::time::timeout;
 
-use super::{LanguageModelError, LanguageModelPrompt, MAXIMUM_ANSWER_TOKENS, REQUEST_TIMEOUT};
+use super::{LanguageModelError, LanguageModelPrompt, answer_length::AnswerLength};
 
 const MAXIMUM_SEARCHES: i64 = 2;
 
-pub fn create_client(api_key: &str) -> Result<Client, LanguageModelError> {
+pub fn create_client(api_key: &str, length: AnswerLength) -> Result<Client, LanguageModelError> {
     Client::builder()
         .api_key(api_key)
-        .timeout(REQUEST_TIMEOUT)
+        .timeout(length.maximum_duration())
         .build()
         .map_err(|error| LanguageModelError::Rejected(error.to_string()))
 }
@@ -45,17 +46,28 @@ pub async fn request_answer<Answer: DeserializeOwned + JsonSchema>(
     client: &Client,
     model_name: &str,
     prompt: LanguageModelPrompt,
+    length: AnswerLength,
 ) -> Result<Answer, LanguageModelError> {
     let parameters = MessageCreateParams::new(
         model_name,
         [MessageParam::user(describe_message(&prompt))],
-        MAXIMUM_ANSWER_TOKENS,
+        length.maximum_tokens(),
     )
-    .system(prompt.instructions);
+    .system(prompt.instructions)
+    .output_config(OutputConfig::new().format(JsonOutputFormat::for_type::<Answer>()));
 
-    let reply = client.messages().parse::<Answer>(parameters).await?;
-    reply
-        .parsed_output
+    let receive_reply = async {
+        let stream = client
+            .messages()
+            .create_stream(parameters)
+            .accumulate()
+            .await?;
+        Ok::<_, LanguageModelError>(stream.final_message().await?)
+    };
+    timeout(length.maximum_duration(), receive_reply)
+        .await
+        .map_err(|_| LanguageModelError::TimedOut)??
+        .parse_output()
         .map_err(|error| LanguageModelError::UnusableAnswer(error.to_string()))
 }
 
@@ -67,7 +79,7 @@ pub async fn search_web(
     let parameters = MessageCreateParams::new(
         model_name,
         [MessageParam::user(prompt.message)],
-        MAXIMUM_ANSWER_TOKENS,
+        AnswerLength::Normal.maximum_tokens(),
     )
     .system(prompt.instructions)
     .add_tool(WebSearchTool20250305::new().max_uses(MAXIMUM_SEARCHES));
@@ -108,6 +120,17 @@ impl From<CallError> for LanguageModelError {
     }
 }
 
+impl From<StreamError> for LanguageModelError {
+    fn from(error: StreamError) -> Self {
+        match error {
+            StreamError::Timeout(_) => Self::TimedOut,
+            StreamError::Connection(_) => Self::Unreachable(error.to_string()),
+            StreamError::Decode(_) => Self::UnusableAnswer(error.to_string()),
+            _ => Self::Rejected(error.to_string()),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use anthropic::{transport::mock::MockHttpClient, types::messages::Message};
@@ -132,11 +155,33 @@ mod tests {
     #[tokio::test]
     async fn structured_answer_is_parsed() {
         let api = MockHttpClient::new();
-        api.push_message(Message::mock(r#"{"name":"Paris"}"#));
-        let capital: Capital = request_answer(&api.client(), "test-model", example_prompt())
-            .await
-            .unwrap();
+        api.push_message_stream(Message::mock(r#"{"name":"Paris"}"#));
+        let capital: Capital = request_answer(
+            &api.client(),
+            "test-model",
+            example_prompt(),
+            AnswerLength::Normal,
+        )
+        .await
+        .unwrap();
         assert_eq!(capital.name, "Paris");
+    }
+
+    #[tokio::test]
+    async fn only_long_answers_get_more_room() {
+        for (length, maximum_tokens) in
+            [(AnswerLength::Normal, 16_000), (AnswerLength::Long, 32_000)]
+        {
+            let api = MockHttpClient::new();
+            api.push_message_stream(Message::mock(r#"{"name":"Paris"}"#));
+            request_answer::<Capital>(&api.client(), "test-model", example_prompt(), length)
+                .await
+                .unwrap();
+            let request = api.last_request().json();
+            assert_eq!(request["max_tokens"], maximum_tokens);
+            assert_eq!(request["stream"], true);
+            assert_eq!(request["output_config"]["format"]["type"], "json_schema");
+        }
     }
 
     #[tokio::test]
@@ -155,8 +200,14 @@ mod tests {
     #[tokio::test]
     async fn answer_in_the_wrong_format_is_unusable() {
         let api = MockHttpClient::new();
-        api.push_message(Message::mock("Paris"));
-        let result = request_answer::<Capital>(&api.client(), "test-model", example_prompt()).await;
+        api.push_message_stream(Message::mock("Paris"));
+        let result = request_answer::<Capital>(
+            &api.client(),
+            "test-model",
+            example_prompt(),
+            AnswerLength::Normal,
+        )
+        .await;
         assert!(matches!(result, Err(LanguageModelError::UnusableAnswer(_))));
     }
 }

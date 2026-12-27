@@ -3,7 +3,9 @@ use serde::Deserialize;
 use url::Url;
 
 use super::{
-    LanguageModelError, LanguageModelPrompt, ProviderAccess, anthropic,
+    LanguageModelError, LanguageModelPrompt, ProviderAccess,
+    answer_length::AnswerLength,
+    anthropic,
     claude_code::{self, ClaudeCodeTools},
     request_structured_answer,
 };
@@ -55,13 +57,15 @@ pub async fn search_web(
             api_key,
             model_name,
         } => {
-            let client = anthropic::create_client(api_key.as_str())?;
+            let client = anthropic::create_client(api_key.as_str(), AnswerLength::Normal)?;
             anthropic::search_web(&client, model_name.as_str(), prompt).await?
         }
         LanguageModelConnection::ClaudeCode { model_name } => {
             access.require_claude_code()?;
             let tools = ClaudeCodeTools::WebSearch;
-            let answer: FoundPages = claude_code::request_answer(model_name, prompt, tools).await?;
+            let answer: FoundPages =
+                claude_code::request_answer(model_name, prompt, tools, AnswerLength::Normal)
+                    .await?;
             answer.urls
         }
         LanguageModelConnection::Ollama { .. } => {
@@ -70,7 +74,8 @@ pub async fn search_web(
             ));
         }
         LanguageModelConnection::OpenAiCompatible { .. } => {
-            let answer: FoundPages = request_structured_answer(connection, access, prompt).await?;
+            let answer: FoundPages =
+                request_structured_answer(connection, access, prompt, AnswerLength::Normal).await?;
             answer.urls
         }
     };
