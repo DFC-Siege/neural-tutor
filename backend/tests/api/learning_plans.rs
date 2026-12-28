@@ -218,6 +218,12 @@ async fn passing_the_test_of_a_chapter_marks_it_understood(database: PgPool) {
     let result = client.send(Method::POST, &answers_path, answers).await;
     assert_eq!(result.status, StatusCode::OK, "{}", result.body);
     assert_eq!(result.body["mastery"], json!(null));
+    let chapter_overview = client.get(&first_path).await.body;
+    assert_eq!(chapter_overview["completed"][0]["id"], quiz_id);
+    let subject_quizzes_path =
+        first_path.split("/chapters").next().unwrap().to_owned() + "/quizzes";
+    let subject_overview = client.get(&subject_quizzes_path).await.body;
+    assert_eq!(subject_overview["completed"], json!([]));
 
     let states: Vec<Value> = learner
         .load_chapters()

@@ -157,7 +157,7 @@ async fn answers_and_results_of_a_quiz_are_kept(database: PgPool) {
     let unfinished = json!({ "answers": [
         null, { "kind": "short_answer", "answer": "J" }, null, null, null, null,
     ]});
-    let mut stranger = TestClient::registered(database, "stranger@example.com").await;
+    let mut stranger = TestClient::registered(database.clone(), "stranger@example.com").await;
     let response = stranger
         .send(Method::PUT, &answers_path, unfinished.clone())
         .await;
@@ -182,6 +182,13 @@ async fn answers_and_results_of_a_quiz_are_kept(database: PgPool) {
     assert_eq!(overview["unfinished"], Value::Null);
     assert_eq!(overview["completed"][0]["answers"], answers["answers"]);
     assert_eq!(overview["completed"][0]["grades"], result.body["grades"]);
+    sqlx::query("UPDATE quizzes SET answers = NULL")
+        .execute(&database)
+        .await
+        .unwrap();
+    let older_quiz = client.get(&quizzes_path).await.body["completed"][0].clone();
+    assert_eq!(older_quiz["answers"], Value::Null);
+    assert_eq!(older_quiz["grades"], result.body["grades"]);
     assert_eq!(
         stranger.get(&quizzes_path).await.body,
         json!({ "unfinished": null, "completed": [] })

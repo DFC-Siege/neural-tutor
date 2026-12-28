@@ -23,8 +23,8 @@ const ADDED_INSTRUCTIONS: &str = "\
 practice_cards of an answer that teaches words or characters of a language: One card for every one \
 of them, without skipping any, up to fifty. This replaces any lower limit above. Also add a card \
 for each one that an earlier answer taught and that has no card yet. A character and a word that \
-look the same, such as the character は (ha) and the particle は (wa), each get their own card in \
-their own category.
+look the same, such as the character は (ha) and the particle は (wa), each get their own card, \
+in their own category. Never add a card again with other words on the back.
 
 category of a practice card: The kind of card in \
 one or two words, in the plural and in the language of the lesson, such as Characters, Words or \
@@ -91,7 +91,7 @@ pub fn build_lesson_prompt(context: LessonContext) -> LanguageModelPrompt {
         .collect();
 
     let message = format!(
-        "Known subjects:\n{}\n\nPlaces where the learner learns something already:\n{}\nKnown categories:\n{}\n\nCards the learner already has, with their category:\n{}\n\n\
+        "Known subjects:\n{}\n\nPlaces where the learner learns something already:\n{}\nKnown categories:\n{}\n\nCards the learner already has, as front = back (category):\n{}\n\n\
          Custom tools:\n{}\n\
          Previous inquiries:\n{}\n\
          Source passages:\n{}\n\

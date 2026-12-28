@@ -25,21 +25,17 @@ export type QuizOverview = { unfinished: Quiz | null; completed: CompletedQuiz[]
 
 export type QuizResult = { grades: Grade[]; mastery: Mastery | null }
 
-function describePath(subjectId: string, chapterId: string | undefined) {
+export function describeQuizzesPath(subjectId: string, chapterId: string | undefined) {
   const chapterPath = chapterId === undefined ? '' : `/chapters/${chapterId}`
   return `/subjects/${subjectId}${chapterPath}/quizzes`
 }
 
-export function loadQuizOverview(subjectId: string, chapterId: string | undefined) {
-  return sendRequest<QuizOverview>('GET', describePath(subjectId, chapterId))
+export function loadQuizOverview(quizzesPath: string) {
+  return sendRequest<QuizOverview>('GET', quizzesPath)
 }
 
-export function startQuiz(
-  subjectId: string,
-  chapterId: string | undefined,
-  cancellation: AbortSignal,
-) {
-  return sendRequest<Quiz>('POST', describePath(subjectId, chapterId), undefined, cancellation)
+export function startQuiz(quizzesPath: string, cancellation: AbortSignal) {
+  return sendRequest<Quiz>('POST', quizzesPath, undefined, cancellation)
 }
 
 export function submitAnswers(

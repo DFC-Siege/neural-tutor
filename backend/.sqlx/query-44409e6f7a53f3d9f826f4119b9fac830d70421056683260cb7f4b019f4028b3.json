@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT category AS \"category: Private<String>\", front AS \"front: Private<String>\"\n        FROM practice_cards\n        WHERE user_id = $1 AND subject_id = $2\n        ORDER BY created_at\n        ",
+  "query": "\n        SELECT\n            category AS \"category: Private<String>\",\n            front AS \"front: Private<String>\",\n            back AS \"back: Private<String>\"\n        FROM practice_cards\n        WHERE user_id = $1 AND subject_id = $2\n        ORDER BY created_at\n        ",
   "describe": {
     "columns": [
       {
@@ -24,6 +24,17 @@
             "name": "front"
           }
         }
+      },
+      {
+        "ordinal": 2,
+        "name": "back: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "practice_cards",
+            "name": "back"
+          }
+        }
       }
     ],
     "parameters": {
@@ -34,8 +45,9 @@
     },
     "nullable": [
       false,
+      false,
       false
     ]
   },
-  "hash": "0d4e4bea1489ea10ed47f227235b8a3c3b7254359ad3fbc8635385e40610dfa6"
+  "hash": "44409e6f7a53f3d9f826f4119b9fac830d70421056683260cb7f4b019f4028b3"
 }

@@ -28,7 +28,7 @@ const subjectCards = computed(() =>
     </section>
     <section class="grid gap-4">
       <h2 class="section-title">{{ translate('Test yourself') }}</h2>
-      <QuizPanel :key="subjectId" :subject-id="subjectId" @completed="$emit('tested')" />
+      <QuizPanel :subject-id="subjectId" @completed="$emit('tested')" />
     </section>
   </div>
 </template>

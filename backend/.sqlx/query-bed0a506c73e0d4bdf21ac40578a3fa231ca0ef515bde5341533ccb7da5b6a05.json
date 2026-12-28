@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT\n            id,\n            language_code AS \"language_code: Private<Option<String>>\",\n            category AS \"category: Private<String>\",\n            front AS \"front: Private<String>\"\n        FROM practice_cards\n        WHERE user_id = $1\n        ",
+  "query": "\n        SELECT\n            id,\n            language_code AS \"language_code: Private<Option<String>>\",\n            front AS \"front: Private<String>\",\n            back AS \"back: Private<String>\"\n        FROM practice_cards\n        WHERE user_id = $1\n        ",
   "describe": {
     "columns": [
       {
@@ -27,23 +27,23 @@
       },
       {
         "ordinal": 2,
-        "name": "category: Private<String>",
-        "type_info": "Bytea",
-        "origin": {
-          "Table": {
-            "table": "practice_cards",
-            "name": "category"
-          }
-        }
-      },
-      {
-        "ordinal": 3,
         "name": "front: Private<String>",
         "type_info": "Bytea",
         "origin": {
           "Table": {
             "table": "practice_cards",
             "name": "front"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "back: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "practice_cards",
+            "name": "back"
           }
         }
       }
@@ -60,5 +60,5 @@
       false
     ]
   },
-  "hash": "2075bff092093f260f0fbadde5d371463ededef5d23e746c77e7d1760c9df5dc"
+  "hash": "bed0a506c73e0d4bdf21ac40578a3fa231ca0ef515bde5341533ccb7da5b6a05"
 }

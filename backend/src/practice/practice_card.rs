@@ -57,16 +57,16 @@ pub async fn insert_cards(
     subject_id: SubjectId,
     cards: &[NewPracticeCard],
 ) -> sqlx::Result<()> {
-    let known_cards = describe_cards_of_subject(&mut *database, user_id, subject_id).await?;
-    let known_cards: HashSet<String> = known_cards
+    let known_cards: HashSet<String> = find_known_cards(&mut *database, user_id, subject_id)
+        .await?
         .iter()
-        .map(|description| description.to_lowercase())
+        .map(|card| identify_card(&card.front.0, &card.back.0))
         .collect();
     let complete_cards = cards.iter().filter(|card| {
-        let description = describe_card(card.front.trim(), card.category.trim());
+        let identity = identify_card(card.front.trim(), card.back.trim());
         !card.front.trim().is_empty()
             && !card.back.trim().is_empty()
-            && !known_cards.contains(&description.to_lowercase())
+            && !known_cards.contains(&identity)
     });
     for card in complete_cards {
         let language_code = Some(card.language_code.trim()).filter(|code| !code.is_empty());
@@ -89,7 +89,7 @@ pub async fn insert_cards(
             Private(card.pronunciation.trim()) as _,
             Private(card.example.trim()) as _,
             Private(card.example_translation.trim()) as _,
-            fingerprint_card(language_code, card.category.trim(), card.front.trim())?,
+            fingerprint_card(language_code, card.front.trim(), card.back.trim())?,
         )
         .execute(&mut *database)
         .await?;
@@ -123,18 +123,28 @@ pub async fn find_cards(database: &PgPool, user_id: UserId) -> sqlx::Result<Vec<
     .await
 }
 
-fn describe_card(front: &str, category: &str) -> String {
-    format!("{front} ({category})")
+struct KnownCard {
+    category: Private<String>,
+    front: Private<String>,
+    back: Private<String>,
 }
 
-pub async fn describe_cards_of_subject(
+fn identify_card(front: &str, back: &str) -> String {
+    format!("{front}\0{back}").to_lowercase()
+}
+
+async fn find_known_cards(
     database: impl PgExecutor<'_>,
     user_id: UserId,
     subject_id: SubjectId,
-) -> sqlx::Result<Vec<String>> {
-    let cards = sqlx::query!(
+) -> sqlx::Result<Vec<KnownCard>> {
+    sqlx::query_as!(
+        KnownCard,
         r#"
-        SELECT category AS "category: Private<String>", front AS "front: Private<String>"
+        SELECT
+            category AS "category: Private<String>",
+            front AS "front: Private<String>",
+            back AS "back: Private<String>"
         FROM practice_cards
         WHERE user_id = $1 AND subject_id = $2
         ORDER BY created_at
@@ -143,10 +153,18 @@ pub async fn describe_cards_of_subject(
         subject_id.0,
     )
     .fetch_all(database)
-    .await?;
+    .await
+}
+
+pub async fn describe_cards_of_subject(
+    database: &PgPool,
+    user_id: UserId,
+    subject_id: SubjectId,
+) -> sqlx::Result<Vec<String>> {
+    let cards = find_known_cards(database, user_id, subject_id).await?;
     Ok(cards
         .into_iter()
-        .map(|card| describe_card(&card.front.0, &card.category.0))
+        .map(|card| format!("{} = {} ({})", card.front.0, card.back.0, card.category.0))
         .collect())
 }
 

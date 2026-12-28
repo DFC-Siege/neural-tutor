@@ -64,19 +64,23 @@ async fn a_character_and_a_word_that_look_the_same_both_get_a_card(database: PgP
         })
     };
     let mut first_lesson = entropy_lesson();
-    first_lesson["practice_cards"] = json!([create_card("Words", "topic marker")]);
+    first_lesson["practice_cards"] = json!([create_card("Characters", "topic marker")]);
     let mut second_lesson = entropy_lesson();
     second_lesson["practice_cards"] = json!([
         create_card("Characters", "ha"),
-        create_card("words", "topic particle"),
+        create_card("Words", "Topic marker"),
     ]);
     let answers = [first_lesson, second_lesson].map(|lesson| lesson.to_string());
     let language_model = FakeLanguageModel::answering_in_turn(answers.to_vec()).await;
-    let mut client = TestClient::registered(database, "learner@example.com").await;
+    let mut client = TestClient::registered(database.clone(), "learner@example.com").await;
     client
         .connect_language_model(&language_model.base_url)
         .await;
     let subject_id = client.introduce_entropy().await;
+    sqlx::query("UPDATE practice_cards SET fingerprint = 'made by an older version'")
+        .execute(&database)
+        .await
+        .unwrap();
     let path = format!("/api/subjects/{subject_id}/inquiries");
     let question = json!({ "question": "Which characters are there?" });
     let response = client.send(Method::POST, &path, question).await;

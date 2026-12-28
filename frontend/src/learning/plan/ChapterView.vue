@@ -83,12 +83,7 @@ function finishTest(questions: string[]) {
 
     <section v-if="inquiries.length > 0" class="mt-4 grid gap-4 border-t border-border pt-6">
       <h2 class="section-title">{{ translate('Do you understand it?') }}</h2>
-      <QuizPanel
-        :key="chapter.id"
-        :subject-id="subject.id"
-        :chapter-id="chapter.id"
-        @completed="finishTest"
-      />
+      <QuizPanel :subject-id="subject.id" :chapter-id="chapter.id" @completed="finishTest" />
       <template v-if="difficultQuestions.length > 0">
         <PlanForm
           v-if="isChangingPlan"

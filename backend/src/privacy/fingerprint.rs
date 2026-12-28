@@ -18,11 +18,11 @@ pub fn fingerprint_file(name: &str, text: &str) -> sqlx::Result<Vec<u8>> {
 
 pub fn fingerprint_card(
     language_code: Option<&str>,
-    category: &str,
     front: &str,
+    back: &str,
 ) -> sqlx::Result<Vec<u8>> {
     let language_code = language_code.unwrap_or_default();
-    let card = format!("{language_code}\0{category}\0{front}").to_lowercase();
+    let card = format!("{language_code}\0{front}\0{back}").to_lowercase();
     calculate_fingerprint("card", &card)
 }
 

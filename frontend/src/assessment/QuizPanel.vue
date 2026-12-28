@@ -1,101 +1,49 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
-import { translate } from '../localization/translate'
-import {
-  completeAnswer,
-  createAnswerDraft,
-  restoreAnswerDraft,
-  type AnswerDraft,
-} from '../exercises/answer_draft'
+import { onBeforeUnmount, onMounted, watch } from 'vue'
 import ExerciseField from '../exercises/ExerciseField.vue'
 import { masteryDescriptions } from '../knowledge_graph/mastery'
-import { ReadableError } from '../server/request'
-import { useServerAction } from '../server/server_action'
+import { translate } from '../localization/translate'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import { mentionsJapanese } from '../user_interface/kana/kana'
-import { useAnswerSaving } from './answer_saving'
 import CompletedQuizList from './CompletedQuizList.vue'
-import {
-  loadQuizOverview,
-  startQuiz,
-  submitAnswers,
-  type CompletedQuiz,
-  type Quiz,
-  type QuizResult,
-} from './quiz'
+import { describeQuizzesPath } from './quiz'
+import { openQuizSession } from './quiz_session'
 import QuizQuestion from './QuizQuestion.vue'
 
 const props = defineProps<{ subjectId: string; chapterId?: string }>()
 const emit = defineEmits<{ completed: [difficultQuestions: string[]] }>()
 
-type AnsweredQuiz = { quiz: Quiz; drafts: AnswerDraft[] }
+const {
+  state,
+  loadingState,
+  progress,
+  completedQuizzes,
+  answerSaving,
+  start,
+  submit,
+  cancelAction,
+  saveBeforeLeaving,
+} = openQuizSession(describeQuizzesPath(props.subjectId, props.chapterId))
 
-type QuizProgress =
-  | { status: 'not_started' }
-  | { status: 'answering'; answeredQuiz: AnsweredQuiz }
-  | { status: 'graded'; answeredQuiz: AnsweredQuiz; result: QuizResult }
-
-const { state, runAction, cancelAction } = useServerAction()
-const { state: loadingState, runAction: runLoading } = useServerAction()
-const { saveSoon, saveNow, discardUnsavedAnswers } = useAnswerSaving()
-const progress = ref<QuizProgress>({ status: 'not_started' })
-const completedQuizzes = ref<CompletedQuiz[]>([])
-
-onMounted(() =>
-  runLoading(async () => {
-    const { unfinished, completed } = await loadQuizOverview(props.subjectId, props.chapterId)
-    completedQuizzes.value = completed
-    if (unfinished !== null) {
-      showQuiz(unfinished)
-    }
-  }),
-)
-
-function showQuiz(quiz: Quiz) {
-  const drafts = quiz.questions.map((question, index) => {
-    const answer = quiz.answers?.[index]
-    return answer ? restoreAnswerDraft(answer) : createAnswerDraft(question)
-  })
-  progress.value = { status: 'answering', answeredQuiz: { quiz, drafts } }
-}
-
-function start() {
-  return runAction(async (cancellation) => {
-    showQuiz(await startQuiz(props.subjectId, props.chapterId, cancellation))
-    const { completed } = await loadQuizOverview(props.subjectId, props.chapterId)
-    completedQuizzes.value = completed
-  })
-}
+onMounted(() => window.addEventListener('pagehide', saveBeforeLeaving))
+onBeforeUnmount(() => {
+  window.removeEventListener('pagehide', saveBeforeLeaving)
+  saveBeforeLeaving()
+})
 
 watch(
   () => (progress.value.status === 'answering' ? progress.value.answeredQuiz : undefined),
   (answeredQuiz, previousQuiz) => {
     if (answeredQuiz !== undefined && answeredQuiz === previousQuiz) {
-      saveSoon(answeredQuiz.quiz.id, answeredQuiz.drafts)
+      answerSaving.value?.schedule()
     }
   },
   { deep: true },
 )
 
-function completeAnswers({ drafts }: AnsweredQuiz) {
-  return drafts.map((draft, index) => {
-    const answer = completeAnswer(draft)
-    if (answer === undefined) {
-      throw new ReadableError(
-        translate('Question {number} has no complete answer', { number: index + 1 }),
-      )
-    }
-    return answer
-  })
-}
-
-function submit(answeredQuiz: AnsweredQuiz) {
-  return runAction(async (cancellation) => {
-    const answers = completeAnswers(answeredQuiz)
-    saveNow()
-    const result = await submitAnswers(answeredQuiz.quiz.id, answers, cancellation)
-    discardUnsavedAnswers()
-    progress.value = { status: 'graded', answeredQuiz, result }
+watch(progress, (newProgress) => {
+  if (newProgress.status === 'graded') {
+    const { answeredQuiz, result } = newProgress
     const difficultQuestions = answeredQuiz.quiz.questions.filter(
       (_, index) => result.grades[index]?.verdict !== 'correct',
     )
@@ -103,8 +51,8 @@ function submit(answeredQuiz: AnsweredQuiz) {
       'completed',
       difficultQuestions.map(({ question }) => question),
     )
-  })
-}
+  }
+})
 </script>
 
 <template>
@@ -167,6 +115,9 @@ function submit(answeredQuiz: AnsweredQuiz) {
       "
       :cancel="cancelAction"
     />
+    <p v-if="answerSaving?.problem.value" class="text-error" role="alert">
+      {{ answerSaving.problem.value }}
+    </p>
     <ActionFeedback :state="loadingState" :running-message="translate('One moment…')" />
     <button
       v-if="
