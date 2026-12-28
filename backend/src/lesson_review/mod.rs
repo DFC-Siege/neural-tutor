@@ -1,3 +1,4 @@
+mod comparison;
 pub mod correction;
 pub mod mistake;
 pub mod review_outcome;

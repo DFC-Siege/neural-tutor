@@ -6,9 +6,9 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Mistake {
+    pub reason: String,
     pub quote: String,
     pub replacement: String,
-    pub reason: String,
 }
 
 pub fn correct_mistakes(text: &str, mistakes: &[Mistake]) -> Option<String> {

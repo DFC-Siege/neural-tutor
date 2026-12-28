@@ -103,3 +103,19 @@ async fn lessons_without_mistakes_and_failed_reviews_stay_unchanged(database: Pg
     assert_eq!(progress, ReviewProgress::LessonReviewed);
     assert!(language_model.received_requests().len() > request_count);
 }
+
+#[sqlx::test]
+async fn a_correction_that_is_not_confirmed_changes_nothing(database: PgPool) {
+    let review = json!({ "mistakes": [{
+        "reason": "This is not true.",
+        "quote": "possible arrangements",
+        "replacement": "impossible arrangements",
+    }]});
+    let (mut client, _language_model) = learn_with_review(&database, review).await;
+    assert_eq!(client.get("/api/lesson-corrections").await.body, json!([]));
+    let outcome: String = sqlx::query_scalar("SELECT outcome::text FROM lesson_reviews")
+        .fetch_one(&database)
+        .await
+        .unwrap();
+    assert_eq!(outcome, "no_mistakes");
+}
