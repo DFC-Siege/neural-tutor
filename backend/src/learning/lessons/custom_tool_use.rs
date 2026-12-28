@@ -75,7 +75,11 @@ pub async fn insert_custom_tools(
     lesson: &Lesson,
 ) -> sqlx::Result<()> {
     let catalog = find_catalog(&mut *database, user_id).await?;
-    let reused_tools = lesson.tools.iter().filter_map(|draft| {
+    let custom_drafts = lesson
+        .tools
+        .iter()
+        .filter(|draft| draft.built_in_kind().is_none());
+    let reused_tools = custom_drafts.filter_map(|draft| {
         let tool = catalog
             .iter()
             .find(|tool| tool.name == draft.name && tool.inputs.len() == draft.inputs.len())?;

@@ -9,7 +9,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     accounts::user::UserId,
-    knowledge_graph::subject::{SubjectId, SubjectTitle, find_subject_by_title},
+    exercises::exercise_draft::EXERCISE_INSTRUCTIONS,
+    knowledge_graph::{
+        classification::CLASSIFICATION_INSTRUCTIONS,
+        subject::{SubjectId, SubjectTitle, find_subject_by_title},
+    },
     learning::{
         inquiry::InquiryId,
         inquiry_history::find_previous_inquiries,
@@ -33,6 +37,15 @@ use crate::{
 };
 
 const MAXIMUM_SEARCH_RESULTS: usize = 10;
+
+const SAVING_INSTRUCTIONS: &str = "\
+Save an explanation you gave the learner into their knowledge graph. Set parent_inquiry_id when the \
+question continues an earlier one. Citations refer to positions in passage_ids, starting at 1, and \
+their quotes must be copied word for word. Leave new_custom_tools empty, and \
+video_would_help false. The name of a tool is function_plot with one to three expressions in x as \
+inputs, matrix_multiplication with two matrices such as 1, 2; 3, 4, formula with an equation and \
+then known values such as R = 8.314, or chemical_equation with one equation. Set taught_at_places of a related subject to [0] when this explanation \
+itself teaches it, and leave it empty otherwise.";
 
 #[derive(Clone)]
 pub struct LearningTools {
@@ -128,12 +141,7 @@ impl LearningTools {
     }
 
     #[tool(
-        description = "Save an explanation you gave the learner into their knowledge graph. Set \
-        parent_inquiry_id when the question continues an earlier one. Citations refer to positions \
-        in passage_ids, starting at 1, and their quotes must be copied word for word. Leave \
-        new_custom_tools empty, and video_would_help false. Set \
-        taught_at_places of a related subject to [0] when this explanation itself teaches it, and \
-        leave it empty otherwise."
+        description = describe_lesson_saving()
     )]
     async fn save_lesson(
         &self,
@@ -145,6 +153,10 @@ impl LearningTools {
         let saving = self.store_lesson(key.owner, &parameters);
         describe_result(key.while_unlocked(saving).await)
     }
+}
+
+fn describe_lesson_saving() -> String {
+    format!("{SAVING_INSTRUCTIONS}\n\n{CLASSIFICATION_INSTRUCTIONS}\n\n{EXERCISE_INSTRUCTIONS}")
 }
 
 impl LearningTools {

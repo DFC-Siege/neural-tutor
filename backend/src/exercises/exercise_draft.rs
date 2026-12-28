@@ -3,6 +3,7 @@ use std::collections::HashSet;
 use rand::seq::SliceRandom;
 use schemars::JsonSchema;
 use serde::Deserialize;
+use tracing::warn;
 
 use super::exercise::{Exercise, MatchingPair};
 
@@ -15,7 +16,8 @@ the reading of a Japanese character or a balanced equation. answers lists every 
 write it in plain text without LaTeX, the best one first.
 - calculation: For subjects with numbers, such as physics, chemistry or economics. Use new numbers \
 instead of those in the material. First work out the solution step by step in explanation, then \
-give the result in answers as one plain number, such as 12.5, and its unit in unit.
+give the result in answers as one plain number with a point for decimals, such as 1250.5, and its \
+unit in unit.
 - ordering: For steps, events or sentences that have exactly one right order. answers has three to \
 six items in the right order.
 - matching: For linking terms to meanings, characters to sounds or people to work. other_texts has \
@@ -24,8 +26,8 @@ answer belongs to one item only.
 - open: When the learner should explain a reason in their own words. answers has one expected \
 answer of one or two sentences.
 
-Leave other_texts and unit empty for the kinds that do not mention them. Every explanation says in \
-one or two sentences why the answer is right. A \
+Leave other_texts and unit empty for the kinds that do not mention them. Except for a calculation, every \
+explanation says in one or two sentences why the answer is right. A \
 question never gives away its own answer or that of another question. Write formulas as LaTeX \
 between dollar signs, like $E = mc^2$, and chemistry like $\\ce{2H2 + O2 -> 2H2O}$, and leave words \
 of a foreign language that is being taught in their own script.";
@@ -60,10 +62,16 @@ enum ExerciseKind {
 
 pub fn create_exercises(mut drafts: Vec<ExerciseDraft>) -> Vec<Exercise> {
     drafts.sort_by_key(|draft| draft.kind);
-    drafts
+    let draft_count = drafts.len();
+    let exercises: Vec<_> = drafts
         .into_iter()
         .filter_map(ExerciseDraft::into_exercise)
-        .collect()
+        .collect();
+    if exercises.len() < draft_count {
+        let count = draft_count - exercises.len();
+        warn!(count, "left out exercises that cannot be used");
+    }
+    exercises
 }
 
 impl ExerciseDraft {
@@ -111,8 +119,8 @@ impl ExerciseDraft {
     }
 
     fn into_calculation(self) -> Option<Exercise> {
-        let correct_value: f64 = self.answers.first()?.trim().parse().ok()?;
-        correct_value.is_finite().then_some(Exercise::Calculation {
+        let correct_value = read_number(self.answers.first()?)?;
+        Some(Exercise::Calculation {
             question: self.question,
             solution: self.explanation,
             correct_value,
@@ -154,6 +162,16 @@ impl ExerciseDraft {
     }
 }
 
+fn read_number(text: &str) -> Option<f64> {
+    let text = text.replace('$', " ").replace('−', "-");
+    let number = text.split_whitespace().next()?;
+    let number = match number.split_once(',') {
+        Some((_, decimals)) if decimals.len() == 3 => return None,
+        _ => number.replace(',', "."),
+    };
+    number.parse().ok().filter(|value: &f64| value.is_finite())
+}
+
 fn mentions(question: &str, answer: &str) -> bool {
     let is_boundary =
         |character: Option<char>| character.is_none_or(|character| !character.is_alphanumeric());
@@ -186,6 +204,48 @@ fn shuffled(mut texts: Vec<String>) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn draft(kind: ExerciseKind, other_texts: &[&str], answers: &[&str]) -> ExerciseDraft {
+        let to_texts = |texts: &[&str]| texts.iter().map(|text| (*text).to_owned()).collect();
+        ExerciseDraft {
+            kind,
+            question: "Question".to_owned(),
+            other_texts: to_texts(other_texts),
+            explanation: String::new(),
+            answers: to_texts(answers),
+            unit: String::new(),
+        }
+    }
+
+    #[test]
+    fn numbers_are_read_unless_they_are_ambiguous() {
+        for (text, number) in [
+            ("12.5", Some(12.5)),
+            ("12,5", Some(12.5)),
+            ("$−3$", Some(-3.0)),
+            ("12 m/s", Some(12.0)),
+            ("1,000", None),
+            ("1/3", None),
+            ("inf", None),
+        ] {
+            assert_eq!(read_number(text), number, "{text}");
+        }
+    }
+
+    #[test]
+    fn unusable_exercises_are_left_out() {
+        let exercises = create_exercises(vec![
+            draft(ExerciseKind::Open, &[], &["Because"]),
+            draft(ExerciseKind::Calculation, &[], &["many"]),
+            draft(ExerciseKind::Matching, &["a", "b", "c"], &["1", "2"]),
+            draft(ExerciseKind::Matching, &["a", "b"], &["1", "2"]),
+        ]);
+        assert!(matches!(
+            exercises.as_slice(),
+            [Exercise::Matching { pairs, .. }, Exercise::Open { .. }]
+                if pairs[0].item == "a" && pairs[0].matching == "1"
+        ));
+    }
 
     #[test]
     fn questions_that_mention_their_answer_are_recognized() {

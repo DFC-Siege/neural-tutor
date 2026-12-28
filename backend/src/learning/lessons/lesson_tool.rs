@@ -1,7 +1,10 @@
 use std::collections::HashMap;
 
 use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+use serde::{
+    Deserialize, Serialize,
+    de::{IntoDeserializer, value::StrDeserializer},
+};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
@@ -15,6 +18,7 @@ const MAXIMUM_TOOLS: usize = 2;
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LessonToolDraft {
+    #[serde(alias = "kind")]
     pub name: String,
     pub inputs: Vec<String>,
     pub task: String,
@@ -58,13 +62,9 @@ pub enum ToolSettings {
 
 impl LessonToolDraft {
     pub fn built_in_kind(&self) -> Option<LessonToolKind> {
-        match self.name.as_str() {
-            "function_plot" => Some(LessonToolKind::FunctionPlot),
-            "matrix_multiplication" => Some(LessonToolKind::MatrixMultiplication),
-            "formula" => Some(LessonToolKind::Formula),
-            "chemical_equation" => Some(LessonToolKind::ChemicalEquation),
-            _ => None,
-        }
+        let name: StrDeserializer<'_, serde::de::value::Error> =
+            self.name.as_str().into_deserializer();
+        LessonToolKind::deserialize(name).ok()
     }
 
     fn to_tool(&self) -> Option<LessonTool> {

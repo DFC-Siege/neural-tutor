@@ -3,7 +3,7 @@ use crate::language_models::saved_connection::ConnectionId;
 
 const REUSE_INSTRUCTIONS: &str = "\
 name of a tool in tools: Either a built-in kind such as function_plot, or the name of a tool listed \
-under 'Custom tools', copied exactly. Add at most two custom tools, only when trying one out makes \
+under 'Custom tools', copied exactly. Besides the built-in tools, add at most two custom tools, only when trying one out makes \
 this answer clearer and its language fits the lesson. Its inputs have one value for every input of \
 the tool, in the same order. The task tells the learner in one sentence what to \
 try and notice. When the learner wants an existing tool to be different, say that the Change button \

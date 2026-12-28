@@ -63,7 +63,7 @@ pub fn describe_path(category: &Category, categories: &[Category]) -> String {
 pub async fn find_or_insert_category_path(
     database: &mut PgConnection,
     user_id: UserId,
-    category_path: &[String],
+    category_path: &str,
 ) -> sqlx::Result<Option<CategoryId>> {
     let mut deepest_category_id = None;
     for name in split_into_names(category_path) {
@@ -74,16 +74,9 @@ pub async fn find_or_insert_category_path(
     Ok(deepest_category_id)
 }
 
-fn split_into_names(category_path: &[String]) -> Vec<&str> {
-    let relevant_path = match category_path {
-        [first, .., last] if starts_with_name(last, first) => std::slice::from_ref(last),
-        _ => category_path,
-    };
+fn split_into_names(category_path: &str) -> Vec<&str> {
     let mut names: Vec<&str> = Vec::new();
-    for name in relevant_path
-        .iter()
-        .flat_map(|name| name.split(PATH_SEPARATORS))
-    {
+    for name in category_path.split(PATH_SEPARATORS) {
         let name = name.trim();
         if !name.is_empty() && !names.contains(&name) {
             names.push(name);
@@ -91,11 +84,6 @@ fn split_into_names(category_path: &[String]) -> Vec<&str> {
     }
     names.truncate(MAXIMUM_CATEGORY_LEVELS);
     names
-}
-
-fn starts_with_name(path: &str, name: &str) -> bool {
-    let first_name = path.split(PATH_SEPARATORS).next().unwrap_or_default();
-    first_name.trim().eq_ignore_ascii_case(name.trim())
 }
 
 async fn find_or_insert_category(
@@ -127,29 +115,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn categories_written_as_paths_are_split() {
-        for (written, expected) in [
-            (vec!["Science", "Physics"], vec!["Science", "Physics"]),
-            (
-                vec![
-                    "Science",
-                    "Science > Physics",
-                    "Science > Chemistry > Metals",
-                ],
-                vec!["Science", "Chemistry", "Metals"],
-            ),
-            (
-                vec!["Science > Physics", "Quantum mechanics"],
-                vec!["Science", "Physics", "Quantum mechanics"],
-            ),
-            (
-                vec!["Science", "Physics > Quantum mechanics"],
-                vec!["Science", "Physics", "Quantum mechanics"],
-            ),
-            (vec![" "], vec![]),
-        ] {
-            let written: Vec<String> = written.into_iter().map(str::to_owned).collect();
-            assert_eq!(split_into_names(&written), expected);
-        }
+    fn category_paths_are_split_into_names() {
+        assert_eq!(
+            split_into_names("Science > Physics"),
+            ["Science", "Physics"]
+        );
+        assert_eq!(split_into_names(" Science ›› Science"), ["Science"]);
+        assert!(split_into_names(" ").is_empty());
     }
 }

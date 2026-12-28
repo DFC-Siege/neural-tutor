@@ -1,5 +1,3 @@
-use std::slice;
-
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
@@ -50,8 +48,7 @@ pub async fn find_or_insert_categories(
             break;
         }
         let category_id =
-            find_or_insert_category_path(&mut *database, user_id, slice::from_ref(category_path))
-                .await?;
+            find_or_insert_category_path(&mut *database, user_id, category_path).await?;
         if let Some(category_id) = category_id
             && !category_ids.contains(&category_id)
         {
