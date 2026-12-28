@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Neural Tutor</title>
+    <style>
+      body {
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 1.25rem;
+        min-height: 100dvh;
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        color: #e0def4;
+        background: #191724;
+      }
+
+      a {
+        padding: 0.75rem 1.25rem;
+        border-radius: 1.25rem;
+        color: #191724;
+        background: #c4a7e7;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <p id="message">The server could not be reached</p>
+    <a id="retry" href="/">Try again</a>
+    <script>
+      const translations = {
+        nl: ['De server is niet bereikbaar', 'Opnieuw proberen'],
+        de: ['Der Server ist nicht erreichbar', 'Erneut versuchen'],
+        fr: ['Le serveur est injoignable', 'Réessayer'],
+        es: ['No se pudo contactar con el servidor', 'Reintentar'],
+      }
+      const language = navigator.language.split('-')[0]
+      if (Object.hasOwn(translations, language)) {
+        const [message, retry] = translations[language]
+        document.documentElement.lang = language
+        document.getElementById('message').textContent = message
+        document.getElementById('retry').textContent = retry
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "neural-tutor-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^6.0.3"
+  },
+  "scripts": {
+    "synchronize": "cap sync android",
+    "build": "cap sync android && cd android && ./gradlew assembleDebug",
+    "check": "tsc --noEmit --strict --module nodenext --types node --skipLibCheck capacitor.config.ts"
+  }
+}

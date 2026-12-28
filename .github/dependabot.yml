@@ -10,6 +10,11 @@ updates:
     schedule: { interval: monthly }
     groups:
       frontend: { patterns: ["*"] }
+  - package-ecosystem: npm
+    directory: /mobile
+    schedule: { interval: monthly }
+    groups:
+      mobile: { patterns: ["*"] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }

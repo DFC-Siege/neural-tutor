@@ -5,6 +5,7 @@ Learn any subject by asking why. Every subject you meet becomes a node in your o
 - [Architecture](docs/architecture.md)
 - [Code style](docs/code-style.md)
 - [Production](docs/production.md)
+- [Android app](docs/android.md)
 
 ## Development
 

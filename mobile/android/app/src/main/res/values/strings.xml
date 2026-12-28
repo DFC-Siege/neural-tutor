@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Neural Tutor</string>
+    <string name="title_activity_main">Neural Tutor</string>
+    <string name="package_name">observer.siege.neuraltutor</string>
+    <string name="custom_url_scheme">observer.siege.neuraltutor</string>
+</resources>
