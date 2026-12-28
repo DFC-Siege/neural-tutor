@@ -1,5 +1,5 @@
 use axum::http::{Method, StatusCode};
-use serde_json::json;
+use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use crate::support::{
@@ -95,4 +95,65 @@ async fn a_character_and_a_word_that_look_the_same_both_get_a_card(database: PgP
         .collect();
     backs.sort();
     assert_eq!(backs, ["ha", "topic marker"]);
+}
+
+#[sqlx::test]
+async fn cards_are_sorted_into_groups_and_the_choice_is_remembered(database: PgPool) {
+    let cards: Vec<Value> = [("か", "ka"), ("き", "ki"), ("あ", "a")]
+        .map(|(front, back)| {
+            json!({
+                "language_code": "ja-JP",
+                "category": "Characters",
+                "front": front,
+                "back": back,
+                "pronunciation": "",
+                "example": "",
+                "example_translation": "",
+            })
+        })
+        .to_vec();
+    let mut lesson = entropy_lesson();
+    lesson["practice_cards"] = json!(cards);
+    let groups = json!({ "cards": [
+        { "number": 1, "category": "Characters>K-row" },
+        { "number": 2, "category": "Characters > K-row" },
+        { "number": 3, "category": "Characters" },
+        { "number": 9, "category": "Characters > Vowels" },
+    ]});
+    let answers = [lesson, groups].map(|answer| answer.to_string());
+    let language_model = FakeLanguageModel::answering_in_turn(answers.to_vec()).await;
+    let mut client = TestClient::registered(database.clone(), "learner@example.com").await;
+    client
+        .connect_language_model(&language_model.base_url)
+        .await;
+    let subject_path = format!("/api/subjects/{}", client.introduce_entropy().await);
+    let groups_path = format!("{subject_path}/practice-card-groups");
+    let choice_path = format!("{subject_path}/practice-choice");
+
+    let mut stranger = TestClient::registered(database, "stranger@example.com").await;
+    let response = stranger.send(Method::POST, &groups_path, json!(null)).await;
+    assert_eq!(response.status, StatusCode::NOT_FOUND);
+    let response = client.send(Method::POST, &groups_path, json!(null)).await;
+    assert_eq!(response.status, StatusCode::NO_CONTENT, "{}", response.body);
+    let cards = client.get("/api/practice-cards").await.body;
+    let categories: Vec<&Value> = cards
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|card| &card["category"])
+        .collect();
+    assert_eq!(
+        categories,
+        ["Characters > K-row", "Characters > K-row", "Characters"]
+    );
+
+    let first_choice = json!({ "way": "recognize", "categories": [] });
+    assert_eq!(client.get(&choice_path).await.body, first_choice);
+    let choice = json!({ "way": "type", "categories": ["Characters > K-row"] });
+    client.send(Method::PUT, &choice_path, choice.clone()).await;
+    stranger
+        .send(Method::PUT, &choice_path, first_choice.clone())
+        .await;
+    assert_eq!(client.get(&choice_path).await.body, choice);
+    assert_eq!(stranger.get(&choice_path).await.body, first_choice);
 }

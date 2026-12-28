@@ -17,7 +17,7 @@ const subjectCards = computed(() =>
   <div class="grid gap-10">
     <section class="grid gap-4">
       <h2 class="section-title">{{ translate('Cards') }}</h2>
-      <CardPractice v-if="subjectCards.length > 0" :cards="subjectCards" />
+      <CardPractice v-if="subjectCards.length > 0" :subject-id="subjectId" :cards="subjectCards" />
       <p v-else class="text-muted">
         {{
           translate(

@@ -16,6 +16,7 @@ use crate::{
         question_image::QuestionImage,
         related_subjects::known_place::{KnownPlace, describe_known_places},
     },
+    practice::card_category::CATEGORY_INSTRUCTIONS,
     sources::passage::Passage,
 };
 
@@ -24,11 +25,7 @@ practice_cards of an answer that teaches words or characters of a language: One 
 of them, without skipping any, up to fifty. This replaces any lower limit above. Also add a card \
 for each one that an earlier answer taught and that has no card yet. A character and a word that \
 look the same, such as the character は (ha) and the particle は (wa), each get their own card, \
-in their own category. Never add a card again with other words on the back.
-
-category of a practice card: The kind of card in \
-one or two words, in the plural and in the language of the lesson, such as Characters, Words or \
-Phrases. Never mix kinds, and reuse the categories of the cards the learner already has.
+of their own kind. Never add a card again with other words on the back.
 
 taught_at_places of a related subject: Where the learner learns this concept already, as at most \
 one number. Use 0 when this answer itself teaches it, such as Hiragana when the answer teaches the \
@@ -120,7 +117,7 @@ pub fn build_lesson_prompt(context: LessonContext) -> LanguageModelPrompt {
     LanguageModelPrompt {
         instructions: format!(
             "{}\n\n{CLASSIFICATION_INSTRUCTIONS} It applies to the subject and to each related \
-             subject, and replaces any category_path asked for above.\n\n{ADDED_INSTRUCTIONS}\n\n{EXERCISE_INSTRUCTIONS}\n\n{}{}",
+             subject, and replaces any category_path asked for above.\n\n{CATEGORY_INSTRUCTIONS}\n\n{ADDED_INSTRUCTIONS}\n\n{EXERCISE_INSTRUCTIONS}\n\n{}{}",
             context.instructions,
             describe_custom_tool_instructions(context.tool_builder),
             context.writing_instructions,

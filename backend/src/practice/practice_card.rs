@@ -6,6 +6,7 @@ use sqlx::{PgConnection, PgExecutor, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+use super::card_category::normalize_category;
 use crate::{
     accounts::user::UserId,
     knowledge_graph::{mastery_level::MasteryLevel, subject::SubjectId},
@@ -83,7 +84,7 @@ pub async fn insert_cards(
             user_id.0,
             subject_id.0,
             Private(language_code) as _,
-            Private(card.category.trim()) as _,
+            Private(normalize_category(&card.category)) as _,
             Private(card.front.trim()) as _,
             Private(card.back.trim()) as _,
             Private(card.pronunciation.trim()) as _,
@@ -115,7 +116,7 @@ pub async fn find_cards(database: &PgPool, user_id: UserId) -> sqlx::Result<Vec<
             next_review_at
         FROM practice_cards
         WHERE user_id = $1
-        ORDER BY next_review_at, created_at
+        ORDER BY next_review_at, created_at, id
         "#,
         user_id.0,
     )
@@ -198,6 +199,23 @@ pub async fn update_card_level(
         card_id.0,
         level as MasteryLevel,
         level.next_review_at(),
+    )
+    .execute(database)
+    .await?;
+    Ok(())
+}
+
+pub async fn update_card_category(
+    database: &PgPool,
+    user_id: UserId,
+    card_id: PracticeCardId,
+    category: &str,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "UPDATE practice_cards SET category = $3 WHERE user_id = $1 AND id = $2",
+        user_id.0,
+        card_id.0,
+        Private(category) as _,
     )
     .execute(database)
     .await?;

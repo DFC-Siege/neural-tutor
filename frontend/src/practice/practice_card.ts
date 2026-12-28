@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import type { MasteryLevel } from '../knowledge_graph/mastery'
 import { sendRequest } from '../server/request'
+import { shuffle } from './shuffle'
 
 export type PracticeCard = {
   id: string
@@ -34,17 +35,15 @@ const levelsFromWeakToStrong: MasteryLevel[] = [
   'mastered',
 ]
 
-export function chooseExtraRound(cards: PracticeCard[]): string[] {
-  return levelsFromWeakToStrong
-    .flatMap((level) => shuffle(cards.filter((card) => card.level === level)))
-    .map(({ id }) => id)
+export function orderExtraCards(cards: PracticeCard[]): PracticeCard[] {
+  return levelsFromWeakToStrong.flatMap((level) =>
+    shuffle(cards.filter((card) => card.level === level)),
+  )
 }
 
-function shuffle(cards: PracticeCard[]): PracticeCard[] {
-  return cards
-    .map((card) => ({ card, position: Math.random() }))
-    .sort((first, second) => first.position - second.position)
-    .map(({ card }) => card)
+export function splitCategory(category: string): { kind: string; group: string | undefined } {
+  const [kind = '', group] = category.split(' > ')
+  return { kind, group }
 }
 
 export function groupCards(cards: PracticeCard[]): Map<string, PracticeCard[]> {
@@ -77,5 +76,11 @@ export async function reviewCard(cardId: string, recall: Recall) {
 
 export async function deleteCard(cardId: string) {
   await sendRequest<void>('DELETE', `/practice-cards/${cardId}`)
+  await reloadPracticeCards()
+}
+
+export async function makeGroups(subjectId: string, cancellation: AbortSignal) {
+  const path = `/subjects/${subjectId}/practice-card-groups`
+  await sendRequest<void>('POST', path, undefined, cancellation)
   await reloadPracticeCards()
 }

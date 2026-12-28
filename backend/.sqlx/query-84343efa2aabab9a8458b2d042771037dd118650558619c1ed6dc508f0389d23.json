@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO practice_choices (subject_id, user_id, choice)\n        SELECT id, user_id, $3 FROM subjects WHERE user_id = $1 AND id = $2\n        ON CONFLICT (subject_id) DO UPDATE SET choice = excluded.choice\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "84343efa2aabab9a8458b2d042771037dd118650558619c1ed6dc508f0389d23"
+}

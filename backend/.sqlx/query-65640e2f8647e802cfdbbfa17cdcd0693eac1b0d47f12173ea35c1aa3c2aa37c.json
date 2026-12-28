@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT choice AS \"choice: Private<PracticeChoice>\"\n        FROM practice_choices\n        WHERE user_id = $1 AND subject_id = $2\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "choice: Private<PracticeChoice>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "practice_choices",
+            "name": "choice"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "65640e2f8647e802cfdbbfa17cdcd0693eac1b0d47f12173ea35c1aa3c2aa37c"
+}

@@ -45,7 +45,8 @@ their quotes must be copied word for word. Leave new_custom_tools empty, and \
 video_would_help false. The name of a tool is function_plot with one to three expressions in x as \
 inputs, matrix_multiplication with two matrices such as 1, 2; 3, 4, formula with an equation and \
 then known values such as R = 8.314, or chemical_equation with one equation. Set taught_at_places of a related subject to [0] when this explanation \
-itself teaches it, and leave it empty otherwise.";
+itself teaches it, and leave it empty otherwise. The category of a practice card is its kind and \
+group, such as Words > Food.";
 
 #[derive(Clone)]
 pub struct LearningTools {
