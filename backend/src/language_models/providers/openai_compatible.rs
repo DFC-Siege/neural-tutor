@@ -101,7 +101,10 @@ pub async fn request_answer<Answer: DeserializeOwned + JsonSchema>(
             .chars()
             .take(MAXIMUM_REPORTED_ERROR_CHARACTERS)
             .collect();
-        return Err(LanguageModelError::Rejected(format!("{status} {details}")));
+        return Err(LanguageModelError::RejectedWithStatus {
+            status,
+            message: format!("{status} {details}"),
+        });
     }
 
     let response_body = read_limited_body(response, MAXIMUM_ANSWER_BYTES).await?;

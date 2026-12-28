@@ -4,6 +4,7 @@ mod claude_code;
 mod openai_compatible;
 pub mod web_search;
 
+use axum::http::StatusCode;
 use base64::{Engine, prelude::BASE64_STANDARD};
 use schemars::JsonSchema;
 use serde::de::DeserializeOwned;
@@ -70,6 +71,8 @@ pub enum LanguageModelError {
     TimedOut,
     #[error("The language model rejected the request: {0}")]
     Rejected(String),
+    #[error("The language model rejected the request: {message}")]
+    RejectedWithStatus { status: StatusCode, message: String },
     #[error("The language model gave an unusable answer: {0}")]
     UnusableAnswer(String),
     #[error(transparent)]
@@ -78,7 +81,12 @@ pub enum LanguageModelError {
 
 impl From<LanguageModelError> for ApplicationError {
     fn from(error: LanguageModelError) -> Self {
-        Self::LanguageModelFailed(error.to_string())
+        match error {
+            LanguageModelError::RejectedWithStatus { status, message } => {
+                Self::LanguageModelRejected { status, message }
+            }
+            _ => Self::LanguageModelFailed(error.to_string()),
+        }
     }
 }
 

@@ -112,6 +112,10 @@ pub async fn search_web(
 impl From<CallError> for LanguageModelError {
     fn from(error: CallError) -> Self {
         match error {
+            CallError::Api(rejection) => Self::RejectedWithStatus {
+                status: rejection.status(),
+                message: rejection.to_string(),
+            },
             CallError::Timeout(_) => Self::TimedOut,
             CallError::Connection(_) => Self::Unreachable(error.to_string()),
             CallError::Decode(_) => Self::UnusableAnswer(error.to_string()),
@@ -135,8 +139,10 @@ impl From<StreamError> for LanguageModelError {
 mod tests {
     use anthropic::{transport::mock::MockHttpClient, types::messages::Message};
     use serde::Deserialize;
+    use serde_json::json;
 
     use super::{super::PromptImage, *};
+    use crate::server::application_error::ApplicationError;
 
     #[derive(Deserialize, JsonSchema)]
     #[serde(deny_unknown_fields)]
@@ -195,6 +201,37 @@ mod tests {
         assert_eq!(content[0]["source"]["media_type"], "image/png");
         assert_eq!(content[0]["source"]["data"], "cGl4ZWxz");
         assert_eq!(content[1]["text"], "What is the capital of France?");
+    }
+
+    #[tokio::test]
+    async fn rejection_is_logged_without_the_message_of_the_provider() {
+        for (message, reason) in [
+            (
+                "Schema is too complex for compilation.",
+                "the answer format is too complex",
+            ),
+            ("A private question", "no known reason"),
+        ] {
+            let api = MockHttpClient::new();
+            let body = json!({
+                "type": "error",
+                "error": { "type": "invalid_request_error", "message": message },
+            });
+            api.push_json(400, body.to_string());
+            let result = request_answer::<Capital>(
+                &api.client(),
+                "test-model",
+                example_prompt(),
+                AnswerLength::Normal,
+            )
+            .await;
+            let error = ApplicationError::from(result.err().unwrap());
+            assert!(error.to_string().contains(message));
+            assert_eq!(
+                error.describe_for_log(),
+                format!("the language model rejected the request: 400 Bad Request, {reason}"),
+            );
+        }
     }
 
     #[tokio::test]

@@ -36,13 +36,13 @@ fn list_category_names(overview: &Value) -> Vec<&str> {
 async fn a_lesson_sorts_its_subject_into_several_categories(database: PgPool) {
     let mut lesson = entropy_lesson();
     lesson["classification"] = json!({
-        "category_paths": [
-            ["Science", "Physics"],
-            ["Mathematics", "Statistics"],
-            ["Science", "Physics"],
-            [],
-            ["Science", "Chemistry"],
-            ["Philosophy"],
+        "categories": [
+            "Science > Physics",
+            "Mathematics > Statistics",
+            "Science > Physics",
+            "",
+            "Science > Chemistry",
+            "Philosophy",
         ],
         "scope": "broad",
     });
@@ -63,13 +63,13 @@ async fn subjects_from_before_scopes_are_sorted_once(database: PgPool) {
             {
                 "number": 1,
                 "classification": {
-                    "category_paths": [["Science", "Physics"], ["Mathematics"]],
+                    "categories": ["Science > Physics", "Mathematics"],
                     "scope": "narrow",
                 },
             },
             {
                 "number": 9,
-                "classification": { "category_paths": [["Nowhere"]], "scope": "narrow" },
+                "classification": { "categories": ["Nowhere"], "scope": "narrow" },
             },
         ],
     });

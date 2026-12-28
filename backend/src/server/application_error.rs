@@ -9,6 +9,8 @@ use tracing::error;
 
 pub type ApplicationResult<T> = Result<T, ApplicationError>;
 
+const SCHEMA_TOO_COMPLEX: &str = "too complex";
+
 #[derive(Debug, Error)]
 pub enum ApplicationError {
     #[error("{0}")]
@@ -41,6 +43,8 @@ pub enum ApplicationError {
     SharedModelFailed,
     #[error("{0}")]
     LanguageModelFailed(String),
+    #[error("The language model rejected the request: {message}")]
+    LanguageModelRejected { status: StatusCode, message: String },
     #[error("The voice could not be reached")]
     SpeechFailed,
     #[error("Something went wrong")]
@@ -54,6 +58,13 @@ impl ApplicationError {
         match self {
             Self::LanguageModelFailed(message) => {
                 message.split(": ").next().unwrap_or_default().to_owned()
+            }
+            Self::LanguageModelRejected { status, message } => {
+                let reason = match message.contains(SCHEMA_TOO_COMPLEX) {
+                    true => "the answer format is too complex",
+                    false => "no known reason",
+                };
+                format!("the language model rejected the request: {status}, {reason}")
             }
             Self::Database(error) => format!("{error:?}"),
             Self::Unexpected(error) => describe_without_address(error),
@@ -74,9 +85,10 @@ impl ApplicationError {
             Self::SharedModelLimitReached => StatusCode::TOO_MANY_REQUESTS,
             Self::RegistrationClosed => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
-            Self::LanguageModelFailed(_) | Self::SharedModelFailed | Self::SpeechFailed => {
-                StatusCode::BAD_GATEWAY
-            }
+            Self::LanguageModelFailed(_)
+            | Self::LanguageModelRejected { .. }
+            | Self::SharedModelFailed
+            | Self::SpeechFailed => StatusCode::BAD_GATEWAY,
             Self::Database(_) | Self::Unexpected(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
