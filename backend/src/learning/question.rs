@@ -30,4 +30,28 @@ impl Question {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    pub fn is_same_question_as(&self, other: &str) -> bool {
+        normalize(&self.0) == normalize(other)
+    }
+}
+
+fn normalize(question: &str) -> String {
+    let words: Vec<&str> = question.split_whitespace().collect();
+    words
+        .join(" ")
+        .trim_matches(|character: char| "¿¡?!.？！。 ".contains(character))
+        .to_lowercase()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn questions_are_the_same_regardless_of_notation() {
+        let question = Question("Explain how magnets work".to_owned());
+        assert!(question.is_same_question_as(" explain how  magnets work? "));
+        assert!(!question.is_same_question_as("Explain how electromagnets work"));
+    }
 }

@@ -72,6 +72,25 @@ async fn introducing_a_known_subject_does_not_ask_again(database: PgPool) {
 }
 
 #[sqlx::test]
+async fn repeating_a_question_opens_the_lesson_that_answers_it(database: PgPool) {
+    let language_model = FakeLanguageModel::teaching_entropy().await;
+    let mut client = TestClient::registered(database, "learner@example.com").await;
+    client
+        .connect_language_model(&language_model.base_url)
+        .await;
+    for (question, lesson_count) in [
+        ("Explain to me how entropy works", 1),
+        (" explain to me how entropy works? ", 1),
+        ("Explain to me why entropy grows", 2),
+    ] {
+        let request = json!({ "title": question });
+        let response = client.send(Method::POST, "/api/subjects", request).await;
+        assert_eq!(response.status, StatusCode::OK, "{}", response.body);
+        assert_eq!(language_model.received_requests().len(), lesson_count);
+    }
+}
+
+#[sqlx::test]
 async fn asking_why_continues_the_chain(database: PgPool) {
     let language_model = FakeLanguageModel::teaching_entropy().await;
     let mut client = TestClient::registered(database, "learner@example.com").await;

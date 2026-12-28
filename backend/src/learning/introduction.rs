@@ -57,16 +57,18 @@ pub async fn introduce_subject(
         attachments,
     )
     .await?;
+    let question = Question::from_request(requested_title, &subject_title);
     if attachments.is_empty()
         && let Some(subject) = &subject
-        && is_taught_elsewhere(database, user_id, subject.id, approach).await?
+        && (is_taught_elsewhere(database, user_id, subject.id, approach).await?
+            || is_answered(database, user_id, subject.id, &question).await?)
     {
         return Ok(Introduction::AlreadyTaught(subject.id));
     }
     let request = LessonRequest {
         subject_title: &subject_title,
         subject: subject.as_ref(),
-        question: &Question::from_request(requested_title, &subject_title),
+        question: &question,
         previous_inquiries: &[],
         plan: None,
         attachments,
@@ -117,4 +119,16 @@ async fn has_lessons(
 ) -> sqlx::Result<bool> {
     let inquiries = find_inquiries_of_subject(database, user_id, subject_id).await?;
     Ok(!inquiries.is_empty())
+}
+
+async fn is_answered(
+    database: &PgPool,
+    user_id: UserId,
+    subject_id: SubjectId,
+    question: &Question,
+) -> sqlx::Result<bool> {
+    let inquiries = find_inquiries_of_subject(database, user_id, subject_id).await?;
+    Ok(inquiries
+        .iter()
+        .any(|inquiry| question.is_same_question_as(&inquiry.question)))
 }
