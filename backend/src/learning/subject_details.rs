@@ -8,6 +8,7 @@ use super::{
     lessons::lesson_tool::{LessonTool, LessonToolKind, find_tools_of_subject},
     lessons::useful_tool::find_useful_tools,
     plan::learning_plan::{LearningPlan, find_learning_plan},
+    related_subjects::subject_suggestion::{SubjectSuggestion, find_suggestions_of_subject},
 };
 use crate::{
     accounts::user::UserId,
@@ -22,6 +23,7 @@ pub struct SubjectDetails {
     plan: Option<LearningPlan>,
     useful_tools: Vec<LessonToolKind>,
     inquiries: Vec<InquiryDetails>,
+    suggestions: Vec<SubjectSuggestion>,
 }
 
 #[derive(Serialize)]
@@ -59,5 +61,6 @@ pub async fn load_subject_details(
         plan: find_learning_plan(database, user_id, subject_id).await?,
         useful_tools: find_useful_tools(database, user_id, subject_id).await?,
         inquiries,
+        suggestions: find_suggestions_of_subject(database, user_id, subject_id).await?,
     })
 }

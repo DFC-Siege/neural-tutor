@@ -1,0 +1,78 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            inquiries.id AS \"inquiry_id: InquiryId\",\n            inquiries.chapter_id AS \"chapter_id: ChapterId\",\n            inquiries.subject_id AS \"subject_id: SubjectId\",\n            inquiries.question AS \"question: Private<String>\",\n            subjects.title AS \"subject_title: Private<String>\"\n        FROM inquiries\n        JOIN subjects ON subjects.id = inquiries.subject_id\n        WHERE inquiries.user_id = $1\n            AND (inquiries.chapter_id IS NULL OR inquiries.parent_inquiry_id IS NOT NULL)\n        ORDER BY inquiries.subject_id IS NOT DISTINCT FROM $2 DESC, inquiries.created_at DESC\n        LIMIT $3\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "inquiry_id: InquiryId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inquiries",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "chapter_id: ChapterId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inquiries",
+            "name": "chapter_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "subject_id: SubjectId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inquiries",
+            "name": "subject_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "question: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "inquiries",
+            "name": "question"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "subject_title: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "subjects",
+            "name": "title"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "00072d8666c7f69487c1b98d7c96b99c232a23d1881e1afab4d4d6026bc2f177"
+}

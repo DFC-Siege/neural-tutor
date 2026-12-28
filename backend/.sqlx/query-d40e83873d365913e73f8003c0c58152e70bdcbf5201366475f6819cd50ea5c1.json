@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE teaching_places\n        SET chapter_id = NULL, inquiry_id = lessons.id\n        FROM inquiries AS lessons\n        WHERE teaching_places.user_id = $1\n            AND lessons.user_id = $1\n            AND lessons.subject_id = $2\n            AND lessons.parent_inquiry_id IS NULL\n            AND lessons.chapter_id = teaching_places.chapter_id\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d40e83873d365913e73f8003c0c58152e70bdcbf5201366475f6819cd50ea5c1"
+}

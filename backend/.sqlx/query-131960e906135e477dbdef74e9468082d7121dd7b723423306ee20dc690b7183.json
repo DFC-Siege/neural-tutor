@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT EXISTS (\n            SELECT FROM subject_connections\n            WHERE user_id = $1\n                AND (from_subject_id, to_subject_id) IN (($2, $3), ($3, $2))\n        ) AS \"are_connected!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "are_connected!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "131960e906135e477dbdef74e9468082d7121dd7b723423306ee20dc690b7183"
+}

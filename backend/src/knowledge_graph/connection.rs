@@ -62,3 +62,25 @@ pub async fn insert_subject_connection(
     .await?;
     Ok(())
 }
+
+pub async fn are_connected(
+    database: &mut PgConnection,
+    user_id: UserId,
+    first_subject_id: SubjectId,
+    second_subject_id: SubjectId,
+) -> sqlx::Result<bool> {
+    sqlx::query_scalar!(
+        r#"
+        SELECT EXISTS (
+            SELECT FROM subject_connections
+            WHERE user_id = $1
+                AND (from_subject_id, to_subject_id) IN (($2, $3), ($3, $2))
+        ) AS "are_connected!"
+        "#,
+        user_id.0,
+        first_subject_id.0,
+        second_subject_id.0,
+    )
+    .fetch_one(database)
+    .await
+}

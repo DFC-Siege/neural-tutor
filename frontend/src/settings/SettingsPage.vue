@@ -11,6 +11,7 @@ import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import LanguageSettings from '../localization/LanguageSettings.vue'
 import AccessTokenSettings from './AccessTokenSettings.vue'
 import PasswordSettings from './PasswordSettings.vue'
+import SuggestionSettings from './SuggestionSettings.vue'
 import TutorInstructionSettings from './TutorInstructionSettings.vue'
 
 const { state, runAction } = useServerAction()
@@ -40,6 +41,10 @@ const { state, runAction } = useServerAction()
       <section class="grid gap-4">
         <h2 class="section-title">{{ translate('Checking lessons') }}</h2>
         <LessonReviewSettings />
+      </section>
+      <section class="grid gap-4">
+        <h2 class="section-title">{{ translate('Suggested subjects') }}</h2>
+        <SuggestionSettings />
       </section>
       <section class="grid gap-4">
         <h2 class="section-title">{{ translate('New tools') }}</h2>

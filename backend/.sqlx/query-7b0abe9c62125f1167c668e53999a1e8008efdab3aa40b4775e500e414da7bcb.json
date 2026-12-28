@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT DISTINCT ON (fingerprint)\n            id AS \"id: SubjectSuggestionId\",\n            title AS \"title: Private<String>\",\n            summary AS \"summary: Private<String>\"\n        FROM subject_suggestions\n        WHERE user_id = $1\n        ORDER BY fingerprint, created_at\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: SubjectSuggestionId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "subject_suggestions",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "subject_suggestions",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "summary: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "subject_suggestions",
+            "name": "summary"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "7b0abe9c62125f1167c668e53999a1e8008efdab3aa40b4775e500e414da7bcb"
+}

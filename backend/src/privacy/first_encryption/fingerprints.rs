@@ -36,6 +36,16 @@ pub async fn insert_fingerprints(
         let fingerprint = fingerprint_title(&row.title.0)?;
         insert_unless_taken(database, "subjects", row.id, fingerprint).await?;
     }
+    let suggestions = sqlx::query!(
+        r#"SELECT id, title AS "title: Private<String>" FROM subject_suggestions WHERE user_id = $1"#,
+        user_id.0,
+    )
+    .fetch_all(&mut *database)
+    .await?;
+    for row in suggestions {
+        let fingerprint = fingerprint_title(&row.title.0)?;
+        insert_unless_taken(database, "subject_suggestions", row.id, fingerprint).await?;
+    }
     let sources = sqlx::query!(
         r#"SELECT id, origin AS "origin: Private<Value>" FROM sources WHERE user_id = $1"#,
         user_id.0,

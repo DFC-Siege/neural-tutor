@@ -9,7 +9,10 @@ use crate::{
         connection::{SubjectConnection, find_subject_connections},
         subject::{Subject, find_subjects},
     },
-    learning::inquiry::count_inquiries_by_subject,
+    learning::{
+        inquiry::count_inquiries_by_subject,
+        related_subjects::teaching_place::{TeachingPlace, find_subjects_taught_elsewhere},
+    },
 };
 
 #[derive(Serialize)]
@@ -30,6 +33,9 @@ pub struct SubjectOverview {
 #[serde(tag = "status", rename_all = "snake_case")]
 pub enum SubjectProgress {
     Discovered,
+    TaughtElsewhere {
+        place: TeachingPlace,
+    },
     Explored {
         inquiry_count: i64,
         mastery: Option<Mastery>,
@@ -53,6 +59,7 @@ async fn find_subject_overviews(
 ) -> sqlx::Result<Vec<SubjectOverview>> {
     let subjects = find_subjects(database, user_id).await?;
     let inquiry_counts = count_inquiries_by_subject(database, user_id).await?;
+    let teaching_places = find_subjects_taught_elsewhere(database, user_id).await?;
     let mut masteries = find_masteries(database, user_id).await?;
 
     Ok(subjects
@@ -63,7 +70,11 @@ async fn find_subject_overviews(
                     inquiry_count,
                     mastery: masteries.remove(&subject.id),
                 },
-                None => SubjectProgress::Discovered,
+                None => teaching_places
+                    .get(&subject.id)
+                    .map_or(SubjectProgress::Discovered, |&place| {
+                        SubjectProgress::TaughtElsewhere { place }
+                    }),
             },
             subject,
         })

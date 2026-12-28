@@ -54,7 +54,9 @@ The frontend uses Tailwind. The default theme and the presets users can pick are
 4. The tutor receives the passages, the why chain so far, the known subjects and the known categories.
 5. It answers with a lesson: an explanation, how deep it goes, a summary, a category path, related subjects, cards to practice, exercises and tools to try out. The request decides how it teaches, so languages work like any other subject.
 6. Citations are kept only when their quote is literally in the source.
-7. The lesson is saved in one transaction. Related subjects appear in the graph as discovered.
+7. The lesson is saved in one transaction. A related concept the learner learns already points to the chapter or lesson that teaches it. A new one stays a suggestion below the lesson, and becomes a subject in the graph when the learner opens it.
+
+A subject that points to another place opens there, until the learner chooses to learn it separately. The tutor decides with a numbered list of chapters and lessons. In the settings the learner can let the model compare all suggestions with that list again.
 
 The tools (graphs, matrices, formulas, chemical equations) calculate in the browser, in `frontend/src/tools`. The language model only chooses the inputs, and which tools are useful for the subject. The others stay hidden.
 

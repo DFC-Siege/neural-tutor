@@ -37,7 +37,7 @@ function isExpanded(categoryId: string) {
     <li v-for="subject in tree.subjects" :key="subject.id">
       <RouterLink
         class="flex items-center gap-2 rounded-control px-2 py-1 hover:bg-background"
-        :class="{ 'text-muted': subject.progress.status === 'discovered' }"
+        :class="{ 'text-muted': subject.progress.status !== 'explored' }"
         :to="{ name: 'subject', params: { subjectId: subject.id } }"
         :title="subject.summary"
         @mouseenter="$emit('focusSubject', subject.id)"

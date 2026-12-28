@@ -41,7 +41,7 @@ async fn other_assistants_can_save_and_read_lessons(database: PgPool) {
     let overview = response.body["result"]["content"][0]["text"]
         .as_str()
         .unwrap();
-    assert!(overview.contains("Entropy") && overview.contains("Probability"));
+    assert!(overview.contains("Entropy"));
 
     let mut stranger = TestClient::registered(database, "stranger@example.com").await;
     let request = json!({ "name": "Assistant" });

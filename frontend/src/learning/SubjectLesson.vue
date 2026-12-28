@@ -32,7 +32,12 @@ async function finishPlanning() {
 }
 
 async function introduce(cancellation: AbortSignal) {
-  const { new_lesson } = await introduceSubject(props.subject.title, [], cancellation)
+  const { new_lesson } = await introduceSubject(
+    props.subject.title,
+    'teach_separately',
+    [],
+    cancellation,
+  )
   return new_lesson
 }
 </script>
@@ -79,13 +84,13 @@ async function introduce(cancellation: AbortSignal) {
         <h2 v-if="subject.plan" class="section-title mb-4">{{ translate('Outside the plan') }}</h2>
         <p v-else-if="inquiriesOutsidePlan.length === 0">{{ subject.summary }}</p>
       </template>
-      <RelatedSubjectList :related-subjects="relatedSubjects" />
+      <RelatedSubjectList :related-subjects="relatedSubjects" :suggestions="subject.suggestions" />
       <button type="button" class="icon-button text-sm" @click="$emit('delete')">
         {{ translate('Delete this subject') }}
       </button>
     </LessonView>
     <div v-else class="page">
-      <RelatedSubjectList :related-subjects="relatedSubjects" />
+      <RelatedSubjectList :related-subjects="relatedSubjects" :suggestions="subject.suggestions" />
       <button type="button" class="icon-button text-sm" @click="$emit('delete')">
         {{ translate('Delete this subject') }}
       </button>

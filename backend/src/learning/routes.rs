@@ -7,8 +7,9 @@ use axum::{
 use serde::{Deserialize, Serialize};
 
 use super::{
-    exploration::{ask_about_subject, introduce_subject},
-    inquiry::{InquiryId, find_inquiries_of_subject},
+    exploration::ask_about_subject,
+    inquiry::InquiryId,
+    introduction::{Introduction, IntroductionApproach, introduce_subject},
     lessons::custom_tool_use::{CustomToolUse, ToolUseSelection, find_custom_tool_uses},
     lessons::lesson_exercise::{LessonExerciseId, attempt_exercise},
     lessons::saved_lesson::SavedLesson,
@@ -20,7 +21,7 @@ use crate::{
     accounts::authenticated_user::AuthenticatedUser,
     custom_tools::custom_tool::CustomToolId,
     exercises::{answer_checking::ExerciseAnswer, grading::Grade},
-    knowledge_graph::subject::{SubjectId, SubjectTitle, find_subject_by_title},
+    knowledge_graph::subject::{SubjectId, SubjectTitle},
     learning::question_attachments::{
         AttachmentRequest, MAXIMUM_QUESTION_BYTES, QuestionAttachments,
     },
@@ -31,6 +32,8 @@ use crate::{
 #[derive(Deserialize)]
 struct IntroductionRequest {
     title: String,
+    #[serde(default)]
+    approach: IntroductionApproach,
     #[serde(flatten)]
     attachments: AttachmentRequest,
 }
@@ -159,29 +162,20 @@ async fn introduce_new_subject(
     let title = SubjectTitle::parse(&request.title)?;
     let database = &state.database;
     let attachments = QuestionAttachments::receive(database, user_id, &request.attachments).await?;
-    if attachments.is_empty()
-        && let Some(subject) = find_subject_by_title(&state.database, user_id, &title).await?
-    {
-        let inquiries = find_inquiries_of_subject(&state.database, user_id, subject.id).await?;
-        if !inquiries.is_empty() {
-            return Ok(Json(IntroducedSubject {
-                subject_id: subject.id,
-                new_lesson: None,
-            }));
-        }
-    }
-
-    let SavedLesson {
-        subject_id,
-        inquiry_id,
-        video_would_help,
-    } = introduce_subject(&state, user_id, &title, &attachments).await?;
-    Ok(Json(IntroducedSubject {
-        subject_id,
-        new_lesson: Some(NewLesson {
-            inquiry_id,
-            video_would_help,
-        }),
+    let introduction =
+        introduce_subject(&state, user_id, &title, request.approach, &attachments).await?;
+    Ok(Json(match introduction {
+        Introduction::AlreadyTaught(subject_id) => IntroducedSubject {
+            subject_id,
+            new_lesson: None,
+        },
+        Introduction::NewLesson(saved_lesson) => IntroducedSubject {
+            subject_id: saved_lesson.subject_id,
+            new_lesson: Some(NewLesson {
+                inquiry_id: saved_lesson.inquiry_id,
+                video_would_help: saved_lesson.video_would_help,
+            }),
+        },
     }))
 }
 

@@ -545,5 +545,13 @@
   "✓ equal": "✓ gelijk",
   "✓ Understood": "✓ Begrepen",
   "✗ different": "✗ verschillend",
-  "✗ Not quite": "✗ Niet helemaal"
+  "✗ Not quite": "✗ Niet helemaal",
+  "new": "nieuw",
+  "You learn “{title}” here.": "Je leert “{title}” hier.",
+  "Learn this separately": "Dit apart leren",
+  "Suggested subjects": "Voorgestelde onderwerpen",
+  "Your model compares the suggested subjects with your chapters and lessons, and links the ones you learn there already. New lessons do this by themselves.": "Je model vergelijkt de voorgestelde onderwerpen met je hoofdstukken en lessen, en koppelt wat je daar al leert. Nieuwe lessen doen dit vanzelf.",
+  "Link suggestions to my lessons": "Voorstellen aan mijn lessen koppelen",
+  "Comparing with your lessons…": "Vergelijken met je lessen…",
+  "Linked suggestions: {count}": "Gekoppelde voorstellen: {count}"
 }

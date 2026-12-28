@@ -17,6 +17,7 @@ use crate::{
     learning::{
         lessons::saved_lesson::{lock_knowledge_graph, save_category},
         question_attachments::QuestionAttachments,
+        related_subjects::subject_suggestion::connect_suggesting_subjects,
         requested_subject::{RequestedSubject, find_requested_subject},
     },
     server::{
@@ -132,6 +133,7 @@ async fn save_plan(
     lock_knowledge_graph(&mut transaction, user_id).await?;
     let subject =
         find_or_insert_subject(&mut transaction, user_id, title, &draft.subject_summary).await?;
+    connect_suggesting_subjects(&mut transaction, user_id, &subject).await?;
     if subject.category_id.is_none() {
         save_category(&mut transaction, user_id, subject.id, &draft.category_path).await?;
     }

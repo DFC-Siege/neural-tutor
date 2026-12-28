@@ -5,7 +5,7 @@ use sqlx::{PgConnection, PgPool};
 use super::{
     citation::{insert_citations, remove_unverified_markers, verify_citations},
     custom_tool_use::insert_custom_tools,
-    lesson::{Lesson, RelatedSubject},
+    lesson::Lesson,
     lesson_exercise::insert_exercises,
     lesson_tool::insert_tools,
     useful_tool::insert_useful_tools,
@@ -14,11 +14,7 @@ use crate::{
     accounts::user::UserId,
     knowledge_graph::{
         category::find_or_insert_category_path,
-        connection::{SubjectConnection, insert_subject_connection},
-        subject::{
-            SubjectId, SubjectTitle, assign_category, find_or_insert_subject,
-            insert_or_update_subject,
-        },
+        subject::{SubjectId, SubjectTitle, assign_category, insert_or_update_subject},
     },
     learning::{
         inquiry::{InquiryId, InquiryPlacement, NewInquiry, find_chapter_lesson, insert_inquiry},
@@ -26,6 +22,11 @@ use crate::{
         question_attachments::QuestionAttachments,
         question_file::insert_question_files,
         question_image::insert_question_images,
+        related_subjects::{
+            saved_relation::{TeachingPlaces, save_related_subject},
+            subject_suggestion::connect_suggesting_subjects,
+            teaching_place::TeachingPlace,
+        },
     },
     practice::practice_card::insert_cards,
     sources::{
@@ -42,6 +43,7 @@ pub struct AnsweredQuestion<'a> {
     pub placement: InquiryPlacement,
     pub passages: &'a [Passage],
     pub lesson: &'a Lesson,
+    pub known_places: &'a [TeachingPlace],
     pub attachments: &'a QuestionAttachments,
 }
 
@@ -62,6 +64,7 @@ pub async fn save_lesson(
         placement,
         passages,
         lesson,
+        known_places,
         attachments,
     } = answered_question;
     let mut transaction = database.begin().await?;
@@ -81,6 +84,7 @@ pub async fn save_lesson(
     )
     .await?;
     let subject_id = subject.id;
+    connect_suggesting_subjects(&mut transaction, user_id, &subject).await?;
     if let InquiryPlacement::Chapter(chapter_id) = placement
         && let Some(inquiry_id) = find_chapter_lesson(&mut transaction, user_id, chapter_id).await?
     {
@@ -92,9 +96,6 @@ pub async fn save_lesson(
     }
     if subject.category_id.is_none() || placement == InquiryPlacement::Introduction {
         save_category(&mut transaction, user_id, subject_id, &lesson.category_path).await?;
-    }
-    for related_subject in &lesson.related_subjects {
-        save_related_subject(&mut transaction, user_id, subject_id, related_subject).await?;
     }
     insert_cards(
         &mut transaction,
@@ -111,6 +112,24 @@ pub async fn save_lesson(
         depth: lesson.depth,
     };
     let inquiry_id = insert_inquiry(&mut transaction, user_id, new_inquiry).await?;
+    let places = TeachingPlaces {
+        this_lesson: TeachingPlace::Lesson {
+            subject_id,
+            chapter_id: None,
+            inquiry_id,
+        },
+        known: known_places,
+    };
+    for related_subject in &lesson.related_subjects {
+        save_related_subject(
+            &mut transaction,
+            user_id,
+            subject_id,
+            related_subject,
+            &places,
+        )
+        .await?;
+    }
     insert_question_images(&mut transaction, user_id, inquiry_id, &attachments.images).await?;
     let files = &attachments.files;
     insert_question_files(
@@ -180,30 +199,4 @@ pub async fn save_category(
         Some(category_id) => assign_category(database, user_id, subject_id, category_id).await,
         None => Ok(()),
     }
-}
-
-async fn save_related_subject(
-    database: &mut PgConnection,
-    user_id: UserId,
-    subject_id: SubjectId,
-    related_subject: &RelatedSubject,
-) -> sqlx::Result<()> {
-    let Ok(title) = SubjectTitle::parse(&related_subject.title) else {
-        return Ok(());
-    };
-    let summary = &related_subject.summary;
-    let known_subject = find_or_insert_subject(&mut *database, user_id, &title, summary).await?;
-    if known_subject.id == subject_id {
-        return Ok(());
-    }
-    if known_subject.category_id.is_none() {
-        let category_path = &related_subject.category_path;
-        save_category(&mut *database, user_id, known_subject.id, category_path).await?;
-    }
-    let connection = SubjectConnection {
-        from_subject_id: subject_id,
-        to_subject_id: known_subject.id,
-        kind: related_subject.connection_kind,
-    };
-    insert_subject_connection(database, user_id, &connection).await
 }

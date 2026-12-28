@@ -6,6 +6,7 @@ use super::plan_draft::ChapterDraft;
 use crate::{
     accounts::user::UserId,
     knowledge_graph::subject::SubjectId,
+    learning::related_subjects::teaching_place::refer_to_lessons_instead_of_chapters,
     privacy::private::Private,
     server::application_error::{ApplicationError, ApplicationResult},
 };
@@ -129,6 +130,7 @@ pub async fn save_edited_chapters(
         .filter_map(|chapter| chapter.id)
         .map(|id| id.0)
         .collect();
+    refer_to_lessons_instead_of_chapters(&mut transaction, user_id, subject_id).await?;
     sqlx::query!(
         "DELETE FROM chapters WHERE user_id = $1 AND subject_id = $2 AND id <> ALL($3)",
         user_id.0,

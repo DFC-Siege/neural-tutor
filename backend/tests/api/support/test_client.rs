@@ -111,6 +111,14 @@ impl TestClient {
         response.body["subject_id"].as_str().unwrap().to_owned()
     }
 
+    pub async fn open_suggestion(&mut self, subject_id: &str) -> String {
+        let subject = self.get(&format!("/api/subjects/{subject_id}")).await.body;
+        let suggestion_id = subject["suggestions"][0]["id"].as_str().unwrap();
+        let path = format!("/api/subject-suggestions/{suggestion_id}/subject");
+        let response = self.send(Method::POST, &path, Value::Null).await;
+        response.body["subject_id"].as_str().unwrap().to_owned()
+    }
+
     pub async fn send(&mut self, method: Method, path: &str, body: Value) -> TestResponse {
         let request = Request::builder()
             .method(method)

@@ -288,6 +288,17 @@ async fn readable_content_is_encrypted_at_the_first_login(database: PgPool) {
         .await
         .unwrap();
     }
+    sqlx::query(
+        r#"
+        INSERT INTO subject_suggestions
+            (id, user_id, from_subject_id, kind, title, summary, fingerprint)
+        SELECT gen_random_uuid(), user_id, id, 'explained_by', title, summary, uuid_send(id)
+        FROM subjects
+        "#,
+    )
+    .execute(&database)
+    .await
+    .unwrap();
     assert!(contains(&read_whole_database(&database).await, "secrets"));
 
     let mut client = TestClient::new(database.clone(), "unrestricted");

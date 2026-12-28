@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            title AS \"title: Private<SubjectTitle>\",\n            summary AS \"summary: Private<String>\",\n            category_id AS \"category_id: CategoryId\"\n        FROM subject_suggestions\n        WHERE user_id = $1 AND id = $2\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "title: Private<SubjectTitle>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "subject_suggestions",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "summary: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "subject_suggestions",
+            "name": "summary"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "category_id: CategoryId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "subject_suggestions",
+            "name": "category_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "4d228d432143c1f4f903ac5187e4a3127c55646d668fec3756a1a4686e27cb5f"
+}

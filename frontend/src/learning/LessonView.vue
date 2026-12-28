@@ -97,7 +97,7 @@ async function openLinkedPassage() {
     const { inquiryId, markId } = linkedPassage
     openInquiry(inquiryId)
     await scrollTo(markId, markId === inquiryId ? 'start' : 'center')
-    await router.replace({ hash: '' })
+    await router.replace({ hash: '', query: route.query })
   }
 }
 

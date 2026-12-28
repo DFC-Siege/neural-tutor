@@ -79,7 +79,8 @@ impl LearningTools {
 
     #[tool(
         description = "List every subject in the learner's knowledge graph with its categories, \
-        connections, progress and next review. Discovered subjects have not been explored yet."
+        connections, progress and next review. Discovered subjects have not been explored yet, and \
+        subjects taught elsewhere are part of a chapter or lesson of another subject."
     )]
     async fn show_knowledge_graph(
         &self,
@@ -130,7 +131,9 @@ impl LearningTools {
         description = "Save an explanation you gave the learner into their knowledge graph. Set \
         parent_inquiry_id when the question continues an earlier one. Citations refer to positions \
         in passage_ids, starting at 1, and their quotes must be copied word for word. Leave reused_custom_tools \
-        and new_custom_tools empty, and video_would_help false."
+        and new_custom_tools empty, and video_would_help false. Set \
+        taught_at_places of a related subject to [0] when this explanation itself teaches it, and \
+        leave it empty otherwise."
     )]
     async fn save_lesson(
         &self,
@@ -188,6 +191,7 @@ impl LearningTools {
             placement: parameters.parent_inquiry_id.into(),
             passages: &passages,
             lesson: &parameters.lesson,
+            known_places: &[],
             attachments: &QuestionAttachments::default(),
         };
         let saved_lesson = save_lesson(database, user_id, answered_question).await?;

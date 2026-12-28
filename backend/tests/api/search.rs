@@ -22,7 +22,8 @@ async fn lessons_are_found_despite_typing_mistakes(database: PgPool) {
     client
         .connect_language_model(&language_model.base_url)
         .await;
-    client.introduce_entropy().await;
+    let subject_id = client.introduce_entropy().await;
+    client.open_suggestion(&subject_id).await;
     let mut stranger = TestClient::registered(database, "stranger@example.com").await;
 
     for (text, excerpt) in [

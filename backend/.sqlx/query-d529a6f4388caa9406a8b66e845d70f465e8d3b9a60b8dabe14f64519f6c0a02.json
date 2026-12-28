@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            teaching_places.subject_id AS \"subject_id: SubjectId\",\n            lessons.subject_id AS \"teaching_subject_id: SubjectId\",\n            lessons.chapter_id AS \"chapter_id: ChapterId\",\n            lessons.id AS \"inquiry_id: InquiryId\"\n        FROM teaching_places\n        JOIN inquiries AS lessons ON lessons.id = teaching_places.inquiry_id\n        WHERE teaching_places.user_id = $1\n            AND NOT EXISTS (\n                SELECT FROM inquiries WHERE inquiries.subject_id = teaching_places.subject_id\n            )\n            AND NOT EXISTS (\n                SELECT FROM learning_plans\n                WHERE learning_plans.subject_id = teaching_places.subject_id\n            )\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "subject_id: SubjectId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "teaching_places",
+            "name": "subject_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "teaching_subject_id: SubjectId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inquiries",
+            "name": "subject_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "chapter_id: ChapterId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inquiries",
+            "name": "chapter_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "inquiry_id: InquiryId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inquiries",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "d529a6f4388caa9406a8b66e845d70f465e8d3b9a60b8dabe14f64519f6c0a02"
+}

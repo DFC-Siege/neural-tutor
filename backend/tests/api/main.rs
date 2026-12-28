@@ -14,6 +14,7 @@ mod media;
 mod own_tools;
 mod practice;
 mod privacy;
+mod related_subjects;
 mod search;
 mod shared_language_model;
 mod sources;

@@ -1,6 +1,6 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use sqlx::{PgConnection, PgPool};
+use sqlx::{PgConnection, PgExecutor, PgPool};
 use uuid::Uuid;
 
 use super::category::CategoryId;
@@ -76,7 +76,7 @@ pub async fn find_subjects(database: &PgPool, user_id: UserId) -> sqlx::Result<V
 }
 
 pub async fn find_subject_by_id(
-    database: &PgPool,
+    database: impl PgExecutor<'_>,
     user_id: UserId,
     subject_id: SubjectId,
 ) -> sqlx::Result<Option<Subject>> {
@@ -99,7 +99,7 @@ pub async fn find_subject_by_id(
 }
 
 pub async fn find_subject_by_title(
-    database: &PgPool,
+    database: impl PgExecutor<'_>,
     user_id: UserId,
     title: &SubjectTitle,
 ) -> sqlx::Result<Option<Subject>> {
@@ -128,9 +128,16 @@ pub async fn find_recent_subject_titles(
 ) -> sqlx::Result<Vec<String>> {
     let titles = sqlx::query_scalar!(
         r#"
-        SELECT title AS "title: Private<String>"
-        FROM subjects
-        WHERE user_id = $1
+        SELECT title AS "title!: Private<String>"
+        FROM (
+            SELECT DISTINCT ON (fingerprint) title, created_at
+            FROM (
+                SELECT fingerprint, title, created_at FROM subjects WHERE user_id = $1
+                UNION ALL
+                SELECT fingerprint, title, created_at FROM subject_suggestions WHERE user_id = $1
+            ) AS all_titles
+            ORDER BY fingerprint, created_at DESC
+        ) AS titles
         ORDER BY created_at DESC
         LIMIT $2
         "#,

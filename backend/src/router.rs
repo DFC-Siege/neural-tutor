@@ -25,6 +25,7 @@ pub fn build_router(state: ApplicationState) -> Router {
         .merge(language_models::routes::language_model_routes())
         .merge(learning::routes::learning_routes())
         .merge(learning::plan::routes::learning_plan_routes())
+        .merge(learning::related_subjects::routes::related_subject_routes())
         .merge(learning::tutor_instructions::routes::tutor_instruction_routes())
         .merge(lesson_review::routes::lesson_review_routes())
         .merge(media::routes::media_routes())

@@ -16,6 +16,7 @@ import {
   knowledgeOverview,
   reloadKnowledgeOverview,
 } from '../knowledge_graph/knowledge_overview'
+import { locateTeachingPlace } from '../knowledge_graph/lesson_location'
 import { lessonCorrections } from '../lesson_review/lesson_correction'
 import { reloadPracticeCards } from '../practice/practice_card'
 import { useServerAction } from '../server/server_action'
@@ -25,6 +26,7 @@ import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import PracticePanel from './PracticePanel.vue'
 import { deleteSubject, loadSubject, type SubjectDetails } from './subject'
 import SubjectLesson from './SubjectLesson.vue'
+import TaughtHereNotice from './TaughtHereNotice.vue'
 
 const props = defineProps<{ subjectId: string; chapterId?: string }>()
 
@@ -78,7 +80,9 @@ const visibleViews = computed(() =>
 onMounted(() =>
   runAction(async () => {
     await reload()
-    await openLinkedChapter()
+    if (route.params.subjectId === props.subjectId) {
+      await (openTeachingPlace() ?? openLinkedChapter())
+    }
   }),
 )
 
@@ -112,10 +116,24 @@ async function reload() {
   subject.value = loadedSubject
 }
 
+function openTeachingPlace() {
+  const progress = overviewOfSubject.value?.progress
+  if (progress?.status === 'taught_elsewhere' && route.query.approach !== 'separate') {
+    return router.replace({
+      ...locateTeachingPlace(progress.place),
+      query: { taught: props.subjectId },
+    })
+  }
+}
+
 async function openLinkedChapter() {
   const linkedPassage = findLinkedPassage(route.hash, inquiryIds.value)
   if (linkedPassage !== undefined) {
-    await router.replace({ ...locateInquiry(linkedPassage.inquiryId), hash: route.hash })
+    await router.replace({
+      ...locateInquiry(linkedPassage.inquiryId),
+      hash: route.hash,
+      query: route.query,
+    })
   }
 }
 
@@ -150,6 +168,10 @@ function confirmDeletion(title: string) {
 
 <template>
   <main class="flex flex-col">
+    <TaughtHereNotice
+      v-if="typeof route.query.taught === 'string'"
+      :taught-subject-id="route.query.taught"
+    />
     <div class="mx-auto w-full max-w-reading px-content pt-8">
       <p v-if="categoryPath.length > 0" class="text-sm text-muted">
         {{ describeCategoryPath(categoryPath) }}

@@ -20,9 +20,10 @@ const fn owned_table(
     }
 }
 
-pub const PRIVATE_TABLES: [PrivateTable; 19] = [
+pub const PRIVATE_TABLES: [PrivateTable; 20] = [
     owned_table("categories", "id", &["name"]),
     owned_table("subjects", "id", &["title", "summary"]),
+    owned_table("subject_suggestions", "id", &["title", "summary"]),
     owned_table("inquiries", "id", &["question", "explanation"]),
     owned_table("sources", "id", &["title", "origin"]),
     PrivateTable {

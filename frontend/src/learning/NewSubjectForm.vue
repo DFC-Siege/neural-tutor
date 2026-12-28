@@ -49,6 +49,7 @@ async function submit() {
     }
     const { subject_id, new_lesson } = await introduceSubject(
       title.value,
+      'open_known_lessons',
       attachments.value,
       cancellation,
     )

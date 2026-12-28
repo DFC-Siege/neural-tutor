@@ -37,4 +37,5 @@ pub struct RelatedSubject {
     pub summary: String,
     pub category_path: Vec<String>,
     pub connection_kind: SubjectConnectionKind,
+    pub taught_at_places: Vec<usize>,
 }

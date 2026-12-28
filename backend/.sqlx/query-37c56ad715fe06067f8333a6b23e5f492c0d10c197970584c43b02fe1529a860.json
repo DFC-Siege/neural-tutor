@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        DELETE FROM subject_suggestions\n        WHERE user_id = $1 AND fingerprint = $2\n        RETURNING\n            from_subject_id AS \"from_subject_id: SubjectId\",\n            kind AS \"kind: SubjectConnectionKind\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "from_subject_id: SubjectId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "subject_suggestions",
+            "name": "from_subject_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "kind: SubjectConnectionKind",
+        "type_info": {
+          "Custom": {
+            "name": "subject_connection_kind",
+            "kind": {
+              "Enum": [
+                "prerequisite",
+                "explained_by",
+                "part_of",
+                "related_to"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "subject_suggestions",
+            "name": "kind"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bytea"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "37c56ad715fe06067f8333a6b23e5f492c0d10c197970584c43b02fe1529a860"
+}

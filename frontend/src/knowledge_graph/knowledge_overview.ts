@@ -1,12 +1,15 @@
 import { ref } from 'vue'
 import { sendRequest } from '../server/request'
 import type { TranslationKey } from '../localization/translate'
+import type { TeachingPlace } from './lesson_location'
 import type { Mastery } from './mastery'
 
 export type SubjectConnectionKind = 'prerequisite' | 'explained_by' | 'part_of' | 'related_to'
 
 export type SubjectProgress =
-  { status: 'discovered' } | { status: 'explored'; inquiry_count: number; mastery: Mastery | null }
+  | { status: 'discovered' }
+  | { status: 'taught_elsewhere'; place: TeachingPlace }
+  | { status: 'explored'; inquiry_count: number; mastery: Mastery | null }
 
 export type SubjectOverview = {
   id: string
@@ -32,7 +35,7 @@ export type KnowledgeOverview = {
 
 export type RelatedSubject = { subject: SubjectOverview; relation: TranslationKey }
 
-const outgoingRelations: Record<SubjectConnectionKind, TranslationKey> = {
+export const outgoingRelations: Record<SubjectConnectionKind, TranslationKey> = {
   prerequisite: 'Understand first',
   explained_by: 'Explained by',
   part_of: 'Part of',

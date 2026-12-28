@@ -11,8 +11,10 @@ use crate::{
         saved_connection::ConnectionId,
     },
     learning::{
-        question_attachments::QuestionAttachments, question_file::FileExcerpts,
+        question_attachments::QuestionAttachments,
+        question_file::FileExcerpts,
         question_image::QuestionImage,
+        related_subjects::known_place::{KnownPlace, describe_known_places},
     },
     sources::passage::Passage,
 };
@@ -21,6 +23,12 @@ const ADDED_INSTRUCTIONS: &str = "\
 category of a practice card: The kind of card in \
 one or two words, in the plural and in the language of the lesson, such as Characters, Words or \
 Phrases. Never mix kinds, and reuse the categories of the cards the learner already has.
+
+taught_at_places of a related subject: Where the learner learns this concept already, as at most \
+one number. Use 0 when this answer itself teaches it, such as Hiragana when the answer teaches the \
+first hiragana. Use the number of a known place when that chapter or lesson teaches the concept \
+itself, even under another name. Leave it empty for a concept that is only mentioned there, for \
+one that is new, and when in doubt.
 
 exercises: One to three exercises that let the learner use what this answer just taught, or none \
 when there is nothing to try. The application shows them below the explanation with fields to \
@@ -40,6 +48,7 @@ pub struct LessonContext<'a> {
     pub previous_inquiries: &'a [Inquiry],
     pub plan: Option<PlanPosition<'a>>,
     pub known_subject_titles: &'a [String],
+    pub known_places: &'a [KnownPlace],
     pub known_category_paths: &'a [String],
     pub known_cards: &'a [String],
     pub passages: &'a [Passage],
@@ -76,13 +85,14 @@ pub fn build_lesson_prompt(context: LessonContext) -> LanguageModelPrompt {
         .collect();
 
     let message = format!(
-        "Known subjects:\n{}\n\nKnown categories:\n{}\n\nCards the learner already has, with their category:\n{}\n\n\
+        "Known subjects:\n{}\n\nPlaces where the learner learns something already:\n{}\nKnown categories:\n{}\n\nCards the learner already has, with their category:\n{}\n\n\
          Custom tools:\n{}\n\
          Previous inquiries:\n{}\n\
          Source passages:\n{}\n\
          {}\
          Subject: {}\nQuestion: {}{}{}",
         context.known_subject_titles.join("\n"),
+        describe_known_places(context.known_places),
         context.known_category_paths.join("\n"),
         context.known_cards.join("\n"),
         describe_catalog(context.custom_tools),

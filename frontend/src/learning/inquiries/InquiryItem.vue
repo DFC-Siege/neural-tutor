@@ -44,7 +44,7 @@ const explanation = computed(() => renderMarkdown(props.inquiry.explanation))
 <template>
   <article
     :id="inquiry.id"
-    class="scroll-mt-4 border-l-3 pl-4"
+    class="scroll-mt-14 border-l-3 pl-4"
     :class="[isSelected ? 'border-accent' : 'border-border', isOpen ? 'pb-6' : 'pb-2']"
   >
     <button

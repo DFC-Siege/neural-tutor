@@ -1,0 +1,66 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            chapters.id AS \"chapter_id: ChapterId\",\n            chapters.subject_id AS \"subject_id: SubjectId\",\n            chapters.title AS \"chapter_title: Private<String>\",\n            subjects.title AS \"subject_title: Private<String>\"\n        FROM chapters\n        JOIN subjects ON subjects.id = chapters.subject_id\n        WHERE chapters.user_id = $1\n        ORDER BY chapters.subject_id IS NOT DISTINCT FROM $2 DESC,\n            subjects.created_at DESC, chapters.position\n        LIMIT $3\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "chapter_id: ChapterId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "chapters",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "subject_id: SubjectId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "chapters",
+            "name": "subject_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "chapter_title: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "chapters",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "subject_title: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "subjects",
+            "name": "title"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "20c38e982f64e47a6cacd714599ac4e45377c05871f1d083bac841973ab868ac"
+}

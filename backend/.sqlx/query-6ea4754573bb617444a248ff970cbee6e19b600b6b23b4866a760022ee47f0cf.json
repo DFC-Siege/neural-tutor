@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT title AS \"title!: Private<String>\"\n        FROM (\n            SELECT DISTINCT ON (fingerprint) title, created_at\n            FROM (\n                SELECT fingerprint, title, created_at FROM subjects WHERE user_id = $1\n                UNION ALL\n                SELECT fingerprint, title, created_at FROM subject_suggestions WHERE user_id = $1\n            ) AS all_titles\n            ORDER BY fingerprint, created_at DESC\n        ) AS titles\n        ORDER BY created_at DESC\n        LIMIT $2\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "title!: Private<String>",
+        "type_info": "Bytea",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "6ea4754573bb617444a248ff970cbee6e19b600b6b23b4866a760022ee47f0cf"
+}

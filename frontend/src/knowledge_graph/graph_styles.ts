@@ -27,7 +27,7 @@ export function buildGraphStyles(): StylesheetJson {
       },
     },
     {
-      selector: 'node.discovered',
+      selector: 'node.discovered, node.taught_elsewhere',
       style: {
         width: 18,
         height: 18,

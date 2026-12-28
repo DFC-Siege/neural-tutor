@@ -5,6 +5,7 @@ use super::chapter::{Chapter, ChapterId, find_chapters};
 use crate::{
     accounts::user::UserId,
     knowledge_graph::subject::SubjectId,
+    learning::related_subjects::teaching_place::refer_to_lessons_instead_of_chapters,
     privacy::private::Private,
     server::application_error::{ApplicationError, ApplicationResult},
 };
@@ -98,13 +99,16 @@ pub async fn delete_learning_plan(
     user_id: UserId,
     subject_id: SubjectId,
 ) -> ApplicationResult<()> {
+    let mut transaction = database.begin().await?;
+    refer_to_lessons_instead_of_chapters(&mut transaction, user_id, subject_id).await?;
     let result = sqlx::query!(
         "DELETE FROM learning_plans WHERE user_id = $1 AND subject_id = $2",
         user_id.0,
         subject_id.0,
     )
-    .execute(database)
+    .execute(&mut *transaction)
     .await?;
+    transaction.commit().await?;
     match result.rows_affected() {
         0 => Err(ApplicationError::NotFound),
         _ => Ok(()),

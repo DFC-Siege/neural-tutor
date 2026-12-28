@@ -23,7 +23,8 @@ async fn introducing_a_subject_builds_the_graph(database: PgPool) {
     client
         .connect_language_model(&language_model.base_url)
         .await;
-    client.introduce_entropy().await;
+    let subject_id = client.introduce_entropy().await;
+    client.open_suggestion(&subject_id).await;
 
     let overview = client.get("/api/knowledge-overview").await.body;
     assert_eq!(overview["subjects"].as_array().unwrap().len(), 2);
@@ -118,13 +119,14 @@ async fn deleting_a_subject_removes_it_from_the_graph(database: PgPool) {
 }
 
 #[sqlx::test]
-async fn related_subjects_are_categorized_immediately(database: PgPool) {
+async fn opened_suggestions_are_categorized(database: PgPool) {
     let language_model = FakeLanguageModel::teaching_entropy().await;
     let mut client = TestClient::registered(database, "learner@example.com").await;
     client
         .connect_language_model(&language_model.base_url)
         .await;
-    client.introduce_entropy().await;
+    let subject_id = client.introduce_entropy().await;
+    client.open_suggestion(&subject_id).await;
 
     let overview = client.get("/api/knowledge-overview").await.body;
     let mathematics = overview["categories"]
@@ -169,7 +171,8 @@ async fn a_known_subject_with_a_long_title_keeps_its_lessons(database: PgPool) {
     client
         .connect_language_model(&language_model.base_url)
         .await;
-    client.introduce_entropy().await;
+    let subject_id = client.introduce_entropy().await;
+    client.open_suggestion(&subject_id).await;
 
     let overview = client.get("/api/knowledge-overview").await.body;
     let known_subject = find_subject(&overview, long_title)["id"].clone();

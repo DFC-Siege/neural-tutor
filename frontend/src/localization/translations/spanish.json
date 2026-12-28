@@ -545,5 +545,13 @@
   "✓ equal": "✓ igual",
   "✓ Understood": "✓ Entendido",
   "✗ different": "✗ diferente",
-  "✗ Not quite": "✗ No del todo"
+  "✗ Not quite": "✗ No del todo",
+  "new": "nuevo",
+  "You learn “{title}” here.": "Aprendes «{title}» aquí.",
+  "Learn this separately": "Aprenderlo por separado",
+  "Suggested subjects": "Temas sugeridos",
+  "Your model compares the suggested subjects with your chapters and lessons, and links the ones you learn there already. New lessons do this by themselves.": "Tu modelo compara los temas sugeridos con tus capítulos y lecciones, y enlaza los que ya aprendes allí. Las lecciones nuevas lo hacen solas.",
+  "Link suggestions to my lessons": "Enlazar las sugerencias con mis lecciones",
+  "Comparing with your lessons…": "Comparando con tus lecciones…",
+  "Linked suggestions: {count}": "Sugerencias enlazadas: {count}"
 }

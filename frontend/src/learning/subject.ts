@@ -3,6 +3,7 @@ import { sendRequest } from '../server/request'
 import type { Inquiry, NewLesson } from './inquiries/inquiry'
 import type { ToolKind } from '../tools/lesson_tool'
 import type { LearningPlan } from './plan/learning_plan'
+import type { SubjectSuggestion } from './subject_suggestion'
 
 export type SubjectDetails = {
   id: string
@@ -11,6 +12,7 @@ export type SubjectDetails = {
   plan: LearningPlan | null
   useful_tools: ToolKind[]
   inquiries: Inquiry[]
+  suggestions: SubjectSuggestion[]
 }
 
 type IntroducedSubject = {
@@ -22,12 +24,15 @@ export function loadSubject(subjectId: string) {
   return sendRequest<SubjectDetails>('GET', `/subjects/${subjectId}`)
 }
 
+type IntroductionApproach = 'open_known_lessons' | 'teach_separately'
+
 export function introduceSubject(
   title: string,
+  approach: IntroductionApproach,
   attachments: QuestionAttachment[],
   cancellation: AbortSignal,
 ) {
-  const request = { title, ...encodeAttachments(attachments) }
+  const request = { title, approach, ...encodeAttachments(attachments) }
   return sendRequest<IntroducedSubject>('POST', '/subjects', request, cancellation)
 }
 
