@@ -8,6 +8,7 @@ use axum_extra::extract::{CookieJar, cookie::Cookie};
 use serde::{Deserialize, Serialize};
 
 use super::{
+    appearance::{Appearance, save_appearance},
     authenticated_user::{AuthenticatedUser, SESSION_COOKIE_NAME},
     content_access::{OpenedContent, open_content},
     credentials::{Credentials, CredentialsRequest},
@@ -32,6 +33,7 @@ pub fn account_routes() -> Router<ApplicationState> {
         .route("/registration", get(show_registration))
         .route("/account", get(show_account).post(register))
         .route("/account/language", put(choose_language))
+        .route("/account/appearance", put(choose_appearance))
         .route("/session", post(log_in).delete(log_out))
 }
 
@@ -75,6 +77,15 @@ async fn choose_language(
     Json(choice): Json<LanguageChoice>,
 ) -> ApplicationResult<StatusCode> {
     save_language(&state.database, authenticated_user.user_id, choice.language).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn choose_appearance(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+    Json(appearance): Json<Appearance>,
+) -> ApplicationResult<StatusCode> {
+    save_appearance(&state.database, authenticated_user.user_id, appearance).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

@@ -90,7 +90,7 @@
   }
 
   .navigation-link {
-    @apply border-b-2 border-transparent py-bar-y text-muted hover:text-content;
+    @apply border-b-2 border-transparent py-1 text-muted hover:text-content focus-visible:-outline-offset-2;
   }
 
   .text-link {

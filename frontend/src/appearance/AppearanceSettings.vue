@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { translate, translateIfKnown, type TranslationKey } from '../localization/translate'
 import {
   appearance,
@@ -8,6 +8,7 @@ import {
   readCurrentColors,
   type ColorChoice,
 } from './appearance'
+import { savingProblem, scheduleSaving } from './account_appearance'
 import { colorNames, themePresets, type ColorName } from './theme_presets'
 
 const colorLabels: Record<ColorName, TranslationKey> = {
@@ -21,6 +22,8 @@ const colorLabels: Record<ColorName, TranslationKey> = {
   error: 'Errors',
   highlight: 'Bookmarks',
 }
+
+watch(appearance, scheduleSaving, { deep: true })
 
 const currentColors = computed(() => {
   const choice = appearance.value.colorChoice
@@ -142,5 +145,6 @@ function changeColor(name: ColorName, event: Event) {
     >
       {{ translate('Reset appearance') }}
     </button>
+    <p v-if="savingProblem" class="text-error" role="alert">{{ savingProblem }}</p>
   </div>
 </template>

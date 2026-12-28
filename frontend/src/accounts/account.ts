@@ -1,4 +1,6 @@
 import { ref } from 'vue'
+import { forgetAppearance, type Appearance } from '../appearance/appearance'
+import { showAccountAppearance } from '../appearance/account_appearance'
 import { applyLanguage } from '../localization/language'
 import type { LanguageCode } from '../localization/translate'
 import { sendRequest, ServerError } from '../server/request'
@@ -7,6 +9,7 @@ export type User = {
   id: string
   email: string
   language: LanguageCode | null
+  appearance: Appearance | null
   has_saved_recovery_code: boolean
 }
 
@@ -45,11 +48,13 @@ export async function showAccount({ new_recovery_code: recoveryCode, ...user }: 
 
 async function showUser(user: User) {
   await applyLanguage(user.language).catch(() => undefined)
+  showAccountAppearance(user.appearance)
   accountState.value = { status: 'logged_in', user }
 }
 
 export async function logOut() {
   await sendRequest<void>('DELETE', '/session')
+  forgetAppearance()
   showLoginPage()
 }
 

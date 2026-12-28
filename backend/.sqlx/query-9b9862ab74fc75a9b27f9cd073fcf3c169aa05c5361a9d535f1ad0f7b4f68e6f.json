@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT id AS \"id: UserId\", email, language AS \"language: Language\", recovery_code_is_saved\n        FROM users\n        WHERE id = $1\n        ",
+  "query": "\n        SELECT id AS \"id: UserId\", email, language AS \"language: Language\",\n            appearance AS \"appearance: Json<Appearance>\", recovery_code_is_saved\n        FROM users\n        WHERE id = $1\n        ",
   "describe": {
     "columns": [
       {
@@ -51,6 +51,17 @@
       },
       {
         "ordinal": 3,
+        "name": "appearance: Json<Appearance>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "appearance"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
         "name": "recovery_code_is_saved",
         "type_info": "Bool",
         "origin": {
@@ -70,8 +81,9 @@
       false,
       false,
       true,
+      true,
       false
     ]
   },
-  "hash": "3ff595dfcf22dd0c6c53b490c019f26660f32ced09c85d136131c23be0b09000"
+  "hash": "9b9862ab74fc75a9b27f9cd073fcf3c169aa05c5361a9d535f1ad0f7b4f68e6f"
 }

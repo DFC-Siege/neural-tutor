@@ -99,3 +99,44 @@ async fn a_chosen_language_is_kept_and_used_for_lessons(database: PgPool) {
     assert!(!is_dutch(&requests[0]));
     assert!(requests.len() > 1 && requests[1..].iter().all(is_dutch));
 }
+
+#[sqlx::test]
+async fn a_chosen_appearance_is_kept(database: PgPool) {
+    let mut client = TestClient::registered(database, "learner@example.com").await;
+    let account = client.get("/api/account").await;
+    assert_eq!(account.body["appearance"], Value::Null);
+
+    let color = "#112233";
+    let colors = json!({
+        "background": color, "surface": color, "content": color, "muted": color, "border": color,
+        "accent": color, "on-accent": color, "error": color, "highlight": color,
+    });
+    for color_choice in [
+        json!({ "source": "system" }),
+        json!({ "source": "preset", "presetName": "Violet Night" }),
+        json!({ "source": "custom", "colors": colors }),
+    ] {
+        let appearance = json!({
+            "colorChoice": color_choice,
+            "roundingInRem": 1.25,
+            "spacingInRem": 0.25,
+            "fontFamily": "Serif",
+        });
+        let response = client
+            .send(Method::PUT, "/api/account/appearance", appearance.clone())
+            .await;
+        assert_eq!(response.status, StatusCode::NO_CONTENT);
+        let account = client.get("/api/account").await;
+        assert_eq!(account.body["appearance"], appearance);
+    }
+    let invalid_appearance = json!({
+        "colorChoice": { "source": "preset", "presetName": "\u{0}" },
+        "roundingInRem": 1.25,
+        "spacingInRem": 0.25,
+        "fontFamily": "Serif",
+    });
+    let response = client
+        .send(Method::PUT, "/api/account/appearance", invalid_appearance)
+        .await;
+    assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
+}

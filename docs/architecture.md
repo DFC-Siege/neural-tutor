@@ -44,7 +44,7 @@ The English text is the key of every translation, in `frontend/src/localization/
 
 ## Styling
 
-The frontend uses Tailwind. Change the defaults in `frontend/src/application/theme.css`, and the presets users can pick in `frontend/src/appearance`. `--spacing` scales the remaining distances. The graph uses the same colors.
+The frontend uses Tailwind. The default theme and the presets users can pick are in `frontend/src/appearance`, and the administration always uses the default. The colors of "Follow my system" are in `frontend/src/application/theme.css`. `--spacing` scales the remaining distances. The graph uses the same colors.
 
 ## Learning
 

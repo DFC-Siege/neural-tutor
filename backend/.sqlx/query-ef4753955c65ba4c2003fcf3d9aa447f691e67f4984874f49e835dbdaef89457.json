@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        INSERT INTO users (id, email, password_hash, password_is_temporary)\n        VALUES ($1, $2, $3, $4)\n        ON CONFLICT DO NOTHING\n        RETURNING id AS \"id: UserId\", email, language AS \"language: Language\", recovery_code_is_saved\n        ",
+  "query": "\n        INSERT INTO users (id, email, password_hash, password_is_temporary)\n        VALUES ($1, $2, $3, $4)\n        ON CONFLICT DO NOTHING\n        RETURNING id AS \"id: UserId\", email, language AS \"language: Language\",\n            appearance AS \"appearance: Json<Appearance>\", recovery_code_is_saved\n        ",
   "describe": {
     "columns": [
       {
@@ -51,6 +51,17 @@
       },
       {
         "ordinal": 3,
+        "name": "appearance: Json<Appearance>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "appearance"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
         "name": "recovery_code_is_saved",
         "type_info": "Bool",
         "origin": {
@@ -73,8 +84,9 @@
       false,
       false,
       true,
+      true,
       false
     ]
   },
-  "hash": "2f79f8ac29b8d02af6936cd1aa883fdccaedf4e0adb2d22041f8fbbf9cda7ed4"
+  "hash": "ef4753955c65ba4c2003fcf3d9aa447f691e67f4984874f49e835dbdaef89457"
 }

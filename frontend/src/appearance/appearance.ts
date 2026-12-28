@@ -26,9 +26,9 @@ const storageKey = 'appearance'
 const darkestLightBackground = 0.4
 
 export const defaultAppearance: Appearance = {
-  colorChoice: { source: 'system' },
-  roundingInRem: 0.375,
-  spacingInRem: 0.25,
+  colorChoice: { source: 'preset', presetName: 'Rosé Pine' },
+  roundingInRem: 1.25,
+  spacingInRem: 0.2625,
   fontFamily: 'System',
 }
 
@@ -45,10 +45,24 @@ watch(
 
 function loadAppearance(): Appearance {
   try {
-    return { ...defaultAppearance, ...JSON.parse(localStorage.getItem(storageKey) ?? '{}') }
+    return completeAppearance(JSON.parse(localStorage.getItem(storageKey) ?? '{}'))
   } catch {
     return { ...defaultAppearance }
   }
+}
+
+export function completeAppearance(savedAppearance: Partial<Appearance>): Appearance {
+  const completedAppearance = { ...defaultAppearance, ...savedAppearance }
+  const { colorChoice } = completedAppearance
+  if (colorChoice.source === 'custom') {
+    const colors = { ...findChosenColors(defaultAppearance.colorChoice), ...colorChoice.colors }
+    return { ...completedAppearance, colorChoice: { source: 'custom', colors } }
+  }
+  return completedAppearance
+}
+
+export function forgetAppearance() {
+  localStorage.removeItem(storageKey)
 }
 
 export function readCurrentColors(): ThemeColors {

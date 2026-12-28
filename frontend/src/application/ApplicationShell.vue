@@ -4,9 +4,12 @@ import { useRoute } from 'vue-router'
 import { translate } from '../localization/translate'
 import { accountState } from '../accounts/account'
 import RecoveryCodeReminder from '../accounts/RecoveryCodeReminder.vue'
+import { saveAppearanceBeforeLeaving } from '../appearance/account_appearance'
 import { saveBeforeLeaving } from '../custom_tools/progress/saved_progress'
 import CorrectionNotification from '../lesson_review/CorrectionNotification.vue'
 import SearchBar from '../search/SearchBar.vue'
+import GearIcon from '../user_interface/GearIcon.vue'
+import ScrollableRow from '../user_interface/ScrollableRow.vue'
 
 const route = useRoute()
 const isLearning = computed(
@@ -22,33 +25,40 @@ const destinations = [
   { name: 'tools', label: 'Tools' },
 ] as const
 
-onMounted(() => window.addEventListener('pagehide', saveBeforeLeaving))
+onMounted(() => {
+  window.addEventListener('pagehide', saveBeforeLeaving)
+  window.addEventListener('pagehide', saveAppearanceBeforeLeaving)
+})
 </script>
 
 <template>
   <div class="flex h-dvh flex-col">
     <header
       v-if="isLearning"
-      class="grid grid-cols-2 items-center gap-x-4 border-b border-border bg-surface px-bar-x sm:grid-cols-[1fr_minmax(0,var(--container-search))_1fr]"
+      class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-b border-border bg-surface px-bar-x pt-2 sm:py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,var(--container-search))_minmax(0,1fr)]"
     >
-      <nav class="flex gap-5" :aria-label="translate('Main')">
-        <RouterLink
-          v-for="{ name, label } in destinations"
-          :key="name"
-          :to="{ name }"
-          class="navigation-link"
-          exact-active-class="border-accent! text-content!"
-        >
-          {{ translate(label) }}
-        </RouterLink>
-      </nav>
-      <SearchBar class="order-last col-span-2 pb-2 sm:order-none sm:col-span-1 sm:pb-0" />
+      <ScrollableRow>
+        <nav class="flex gap-5 whitespace-nowrap" :aria-label="translate('Main')">
+          <RouterLink
+            v-for="{ name, label } in destinations"
+            :key="name"
+            :to="{ name }"
+            class="navigation-link"
+            exact-active-class="border-accent! text-content!"
+          >
+            {{ translate(label) }}
+          </RouterLink>
+        </nav>
+      </ScrollableRow>
+      <SearchBar class="order-last col-span-2 py-2 sm:order-none sm:col-span-1 sm:py-0" />
       <RouterLink
         :to="{ name: 'settings' }"
         class="navigation-link justify-self-end"
         exact-active-class="border-accent! text-content!"
+        :aria-label="translate('Settings')"
+        :title="translate('Settings')"
       >
-        {{ translate('Settings') }}
+        <GearIcon class="size-6" />
       </RouterLink>
     </header>
     <RecoveryCodeReminder v-if="isLearning && isCodeUnsaved" />

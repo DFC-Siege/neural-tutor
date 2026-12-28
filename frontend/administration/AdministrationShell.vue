@@ -36,7 +36,7 @@ async function prepareNavigation() {
 <template>
   <div v-if="session.status === 'logged_in'">
     <header
-      class="flex flex-wrap items-center justify-between gap-x-5 border-b border-border bg-surface px-bar-x"
+      class="flex flex-wrap items-center justify-between gap-x-5 border-b border-border bg-surface px-bar-x py-2"
     >
       <nav class="flex flex-wrap gap-x-5" :aria-label="translate('Main')">
         <RouterLink
