@@ -9,40 +9,56 @@ use crate::support::{
 
 async fn start_quiz(database: PgPool) -> (TestClient, String, Value) {
     let quiz = json!({
-        "multiple_choice_questions": [{
-            "question": "What does entropy count?",
-            "correct_option": "Arrangements",
-            "wrong_options": ["Heat", "Atoms"],
-            "explanation": "It counts arrangements.",
-        }],
-        "short_answer_questions": [{
-            "question": "Which unit does entropy have?",
-            "accepted_answers": ["J/K", "joule per kelvin"],
-            "explanation": "It is energy per temperature.",
-        }],
-        "calculations": [{
-            "question": "How much entropy do 600 J at 300 K add?",
-            "solution": "600 / 300 = 2",
-            "correct_value": 2.0,
-            "unit": "J/K",
-        }],
-        "orderings": [{
-            "question": "Order these from low to high entropy.",
-            "ordered_items": ["Ice", "Water", "Steam"],
-            "explanation": "Gases have the most arrangements.",
-        }],
-        "matchings": [{
-            "question": "Who did what?",
-            "pairs": [
-                { "item": "Clausius", "matching": "Named entropy" },
-                { "item": "Boltzmann", "matching": "Counted arrangements" },
-            ],
-            "explanation": "Boltzmann came later.",
-        }],
-        "open_questions": [{
-            "question": "Why does entropy grow?",
-            "expected_answer": "Mixed arrangements are more numerous.",
-        }],
+        "exercises": [
+            {
+                "kind": "open",
+                "question": "Why does entropy grow?",
+                "other_texts": [],
+                "explanation": "Mixing is likely.",
+                "answers": ["Mixed arrangements are more numerous."],
+                "unit": "",
+            },
+            {
+                "kind": "multiple_choice",
+                "question": "What does entropy count?",
+                "other_texts": ["Heat", "Atoms"],
+                "explanation": "It counts arrangements.",
+                "answers": ["Arrangements"],
+                "unit": "",
+            },
+            {
+                "kind": "short_answer",
+                "question": "Which unit does entropy have?",
+                "other_texts": [],
+                "explanation": "It is energy per temperature.",
+                "answers": ["J/K", "joule per kelvin"],
+                "unit": "",
+            },
+            {
+                "kind": "calculation",
+                "question": "How much entropy do 600 J at 300 K add?",
+                "other_texts": [],
+                "explanation": "600 / 300 = 2",
+                "answers": ["2.0"],
+                "unit": "J/K",
+            },
+            {
+                "kind": "ordering",
+                "question": "Order these from low to high entropy.",
+                "other_texts": [],
+                "explanation": "Gases have the most arrangements.",
+                "answers": ["Ice", "Water", "Steam"],
+                "unit": "",
+            },
+            {
+                "kind": "matching",
+                "question": "Who did what?",
+                "other_texts": ["Clausius", "Boltzmann"],
+                "explanation": "Boltzmann came later.",
+                "answers": ["Named entropy", "Counted arrangements"],
+                "unit": "",
+            },
+        ],
     });
     let grades = json!({ "grades": [{ "verdict": "partly_correct", "feedback": "Almost." }] });
     let answers = [entropy_lesson(), quiz, grades].map(|answer| answer.to_string());

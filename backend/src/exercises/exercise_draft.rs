@@ -7,135 +7,87 @@ use serde::Deserialize;
 use super::exercise::{Exercise, MatchingPair};
 
 pub const EXERCISE_INSTRUCTIONS: &str = "\
-multiple_choice_questions: For telling similar ideas apart. Each has one correct_option and three \
-wrong_options that are plausible but clearly wrong.
+Every exercise has a kind, which decides what goes into answers and other_texts:
+- multiple_choice: For telling similar ideas apart. answers has the one correct option, and \
+other_texts three wrong options that are plausible but clearly wrong.
+- short_answer: For one word, name, reading, translation or formula that the learner types, such as \
+the reading of a Japanese character or a balanced equation. answers lists every correct way to \
+write it in plain text without LaTeX, the best one first.
+- calculation: For subjects with numbers, such as physics, chemistry or economics. Use new numbers \
+instead of those in the material. First work out the solution step by step in explanation, then \
+give the result in answers as one plain number, such as 12.5, and its unit in unit.
+- ordering: For steps, events or sentences that have exactly one right order. answers has three to \
+six items in the right order.
+- matching: For linking terms to meanings, characters to sounds or people to work. other_texts has \
+three to six items, and answers the text that belongs to each of them, in the same order. Every \
+answer belongs to one item only.
+- open: When the learner should explain a reason in their own words. answers has one expected \
+answer of one or two sentences.
 
-short_answer_questions: For one word, name, reading, translation or formula that the learner types, \
-such as the reading of a Japanese character or a balanced equation. accepted_answers lists every \
-correct way to write it in plain text without LaTeX, the best one first.
-
-calculations: For subjects with numbers, such as physics, chemistry or economics. Use new numbers \
-instead of those in the material. First work out the solution step by step, then give \
-correct_value as a plain number, and the unit or an empty string.
-
-orderings: For steps, events or sentences that have exactly one right order. ordered_items has \
-three to six items in the right order.
-
-matchings: For linking terms to meanings, characters to sounds or people to work. Three to six \
-pairs, and every matching text belongs to one item only.
-
-open_questions: When the learner should explain a reason in their own words. The \
-expected_answer takes one or two sentences.
-
-Every explanation says in one or two sentences why the answer is right. A \
+Leave other_texts and unit empty for the kinds that do not mention them. Every explanation says in \
+one or two sentences why the answer is right. A \
 question never gives away its own answer or that of another question. Write formulas as LaTeX \
 between dollar signs, like $E = mc^2$, and chemistry like $\\ce{2H2 + O2 -> 2H2O}$, and leave words \
 of a foreign language that is being taught in their own script.";
 
-#[derive(Clone, Deserialize, JsonSchema)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ExerciseDrafts {
-    multiple_choice_questions: Vec<MultipleChoiceDraft>,
-    short_answer_questions: Vec<ShortAnswerDraft>,
-    calculations: Vec<CalculationDraft>,
-    orderings: Vec<OrderingDraft>,
-    matchings: Vec<MatchingDraft>,
-    open_questions: Vec<OpenDraft>,
+    pub exercises: Vec<ExerciseDraft>,
 }
 
 #[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct MultipleChoiceDraft {
+pub struct ExerciseDraft {
+    kind: ExerciseKind,
     question: String,
-    correct_option: String,
-    wrong_options: Vec<String>,
+    other_texts: Vec<String>,
     explanation: String,
-}
-
-#[derive(Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct ShortAnswerDraft {
-    question: String,
-    accepted_answers: Vec<String>,
-    explanation: String,
-}
-
-#[derive(Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct CalculationDraft {
-    question: String,
-    solution: String,
-    correct_value: f64,
+    answers: Vec<String>,
     unit: String,
 }
 
-#[derive(Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct OrderingDraft {
-    question: String,
-    ordered_items: Vec<String>,
-    explanation: String,
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+enum ExerciseKind {
+    MultipleChoice,
+    ShortAnswer,
+    Matching,
+    Ordering,
+    Calculation,
+    Open,
 }
 
-#[derive(Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct MatchingDraft {
-    question: String,
-    pairs: Vec<PairDraft>,
-    explanation: String,
+pub fn create_exercises(mut drafts: Vec<ExerciseDraft>) -> Vec<Exercise> {
+    drafts.sort_by_key(|draft| draft.kind);
+    drafts
+        .into_iter()
+        .filter_map(ExerciseDraft::into_exercise)
+        .collect()
 }
 
-#[derive(Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct PairDraft {
-    item: String,
-    matching: String,
-}
-
-#[derive(Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct OpenDraft {
-    question: String,
-    expected_answer: String,
-}
-
-impl ExerciseDrafts {
-    pub fn into_exercises(self) -> Vec<Exercise> {
-        let multiple_choice = self.multiple_choice_questions.into_iter();
-        let short_answers = self.short_answer_questions.into_iter();
-        let orderings = self.orderings.into_iter();
-        let matchings = self.matchings.into_iter();
-        multiple_choice
-            .filter_map(MultipleChoiceDraft::into_exercise)
-            .chain(short_answers.filter_map(ShortAnswerDraft::into_exercise))
-            .chain(matchings.filter_map(MatchingDraft::into_exercise))
-            .chain(orderings.filter_map(OrderingDraft::into_exercise))
-            .chain(
-                self.calculations
-                    .into_iter()
-                    .map(CalculationDraft::into_exercise),
-            )
-            .chain(
-                self.open_questions
-                    .into_iter()
-                    .map(OpenDraft::into_exercise),
-            )
-            .collect()
-    }
-}
-
-impl MultipleChoiceDraft {
+impl ExerciseDraft {
     fn into_exercise(self) -> Option<Exercise> {
-        let mut options = self.wrong_options;
-        options.retain(|option| *option != self.correct_option);
+        match self.kind {
+            ExerciseKind::MultipleChoice => self.into_multiple_choice(),
+            ExerciseKind::ShortAnswer => self.into_short_answer(),
+            ExerciseKind::Matching => self.into_matching(),
+            ExerciseKind::Ordering => self.into_ordering(),
+            ExerciseKind::Calculation => self.into_calculation(),
+            ExerciseKind::Open => self.into_open(),
+        }
+    }
+
+    fn into_multiple_choice(self) -> Option<Exercise> {
+        let correct_text = self.answers.into_iter().next()?;
+        let mut options = self.other_texts;
+        options.retain(|option| *option != correct_text);
         if options.is_empty() {
             return None;
         }
-        options.push(self.correct_option.clone());
+        options.push(correct_text.clone());
         let options = shuffled(options);
-        let correct_option = options
-            .iter()
-            .position(|option| *option == self.correct_option)?;
+        let correct_option = options.iter().position(|option| *option == correct_text)?;
         Some(Exercise::MultipleChoice {
             question: self.question,
             options,
@@ -143,73 +95,62 @@ impl MultipleChoiceDraft {
             explanation: self.explanation,
         })
     }
-}
 
-impl ShortAnswerDraft {
-    fn into_exercise(mut self) -> Option<Exercise> {
-        self.accepted_answers
-            .retain(|answer| !answer.trim().is_empty());
+    fn into_short_answer(mut self) -> Option<Exercise> {
+        self.answers.retain(|answer| !answer.trim().is_empty());
         let gives_answer_away = self
-            .accepted_answers
+            .answers
             .iter()
             .any(|answer| mentions(&self.question, answer.trim()));
-        let is_usable = !self.accepted_answers.is_empty() && !gives_answer_away;
+        let is_usable = !self.answers.is_empty() && !gives_answer_away;
         is_usable.then_some(Exercise::ShortAnswer {
             question: self.question,
-            accepted_answers: self.accepted_answers,
+            accepted_answers: self.answers,
             explanation: self.explanation,
         })
     }
-}
 
-impl CalculationDraft {
-    fn into_exercise(self) -> Exercise {
-        Exercise::Calculation {
+    fn into_calculation(self) -> Option<Exercise> {
+        let correct_value: f64 = self.answers.first()?.trim().parse().ok()?;
+        correct_value.is_finite().then_some(Exercise::Calculation {
             question: self.question,
-            solution: self.solution,
-            correct_value: self.correct_value,
+            solution: self.explanation,
+            correct_value,
             unit: self.unit,
-        }
+        })
     }
-}
 
-impl OrderingDraft {
-    fn into_exercise(self) -> Option<Exercise> {
-        has_distinct_texts(self.ordered_items.iter()).then(|| Exercise::Ordering {
+    fn into_ordering(self) -> Option<Exercise> {
+        has_distinct_texts(self.answers.iter()).then(|| Exercise::Ordering {
             question: self.question,
-            shuffled_items: shuffled_differently(&self.ordered_items),
-            ordered_items: self.ordered_items,
+            shuffled_items: shuffled_differently(&self.answers),
+            ordered_items: self.answers,
             explanation: self.explanation,
         })
     }
-}
 
-impl MatchingDraft {
-    fn into_exercise(self) -> Option<Exercise> {
-        let matches: Vec<String> = self
-            .pairs
-            .iter()
-            .map(|pair| pair.matching.clone())
-            .collect();
-        has_distinct_texts(matches.iter()).then(|| Exercise::Matching {
+    fn into_matching(self) -> Option<Exercise> {
+        let is_usable =
+            self.other_texts.len() == self.answers.len() && has_distinct_texts(self.answers.iter());
+        is_usable.then(|| Exercise::Matching {
             question: self.question,
+            shuffled_matches: shuffled(self.answers.clone()),
             pairs: self
-                .pairs
+                .other_texts
                 .into_iter()
-                .map(|PairDraft { item, matching }| MatchingPair { item, matching })
+                .zip(self.answers)
+                .map(|(item, matching)| MatchingPair { item, matching })
                 .collect(),
-            shuffled_matches: shuffled(matches),
             explanation: self.explanation,
         })
     }
-}
 
-impl OpenDraft {
-    fn into_exercise(self) -> Exercise {
-        Exercise::Open {
+    fn into_open(self) -> Option<Exercise> {
+        let expected_answer = self.answers.into_iter().next()?;
+        Some(Exercise::Open {
             question: self.question,
-            expected_answer: self.expected_answer,
-        }
+            expected_answer,
+        })
     }
 }
 

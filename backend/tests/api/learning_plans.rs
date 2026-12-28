@@ -185,16 +185,16 @@ async fn learners_shape_their_own_plan(database: PgPool) {
 #[sqlx::test]
 async fn passing_the_test_of_a_chapter_marks_it_understood(database: PgPool) {
     let quiz = json!({
-        "multiple_choice_questions": [],
-        "short_answer_questions": [{
-            "question": "Which way does it go?",
-            "accepted_answers": ["up"],
-            "explanation": "More arrangements.",
-        }],
-        "calculations": [],
-        "orderings": [],
-        "matchings": [],
-        "open_questions": [],
+        "exercises": [
+            {
+                "kind": "short_answer",
+                "question": "Which way does it go?",
+                "other_texts": [],
+                "explanation": "More arrangements.",
+                "answers": ["up"],
+                "unit": "",
+            },
+        ],
     });
     let mut learner = Learner::with_plan(database.clone(), &[entropy_lesson(), quiz]).await;
     let chapters = learner.load_chapters().await;

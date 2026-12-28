@@ -56,7 +56,7 @@ pronunciation is how to read it, language_code is a code such as ja-JP, and exam
 translates the example. Leave those three empty for everything else.
 
 tools: At most two interactive tools, only when trying it out makes the answer clearer, otherwise \
-empty. The task tells the learner in one sentence what to try and notice. The inputs depend on kind:
+empty. The task tells the learner in one sentence what to try and notice. The inputs depend on the name:
 - function_plot draws graphs. One to three expressions in x, such as a * x^2 + b. Every other letter \
 becomes a slider. Write every multiplication with *.
 - matrix_multiplication multiplies step by step. Exactly two matrices, with rows separated by ; and \

@@ -1,6 +1,9 @@
 use sqlx::{PgConnection, PgPool};
 
-use super::{lesson::Lesson, lesson_tool::LessonToolKind};
+use super::{
+    lesson::Lesson,
+    lesson_tool::{LessonToolDraft, LessonToolKind},
+};
 use crate::{accounts::user::UserId, knowledge_graph::subject::SubjectId};
 
 pub async fn insert_useful_tools(
@@ -9,7 +12,10 @@ pub async fn insert_useful_tools(
     subject_id: SubjectId,
     lesson: &Lesson,
 ) -> sqlx::Result<()> {
-    let kinds_in_lesson = lesson.tools.iter().map(|tool| tool.kind);
+    let kinds_in_lesson = lesson
+        .tools
+        .iter()
+        .filter_map(LessonToolDraft::built_in_kind);
     for kind in kinds_in_lesson.chain(lesson.tools_useful_for_subject.iter().copied()) {
         sqlx::query!(
             r#"

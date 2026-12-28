@@ -33,7 +33,7 @@ one that is new, and when in doubt.
 exercises: One to three exercises that let the learner use what this answer just taught, or none \
 when there is nothing to try. The application shows them below the explanation with fields to \
 answer in, and checks the answers. Never put a question or exercise for the learner in the \
-explanation itself. Choose the kinds that suit the subject, and leave the other lists empty.
+explanation itself. Choose the kinds that suit the subject.
 
 video_would_help: True only when seeing it move or hearing it teaches something that this text \
 cannot, such as a movement of the hands, a machine at work, a natural process that is hard to picture, an experiment or a \

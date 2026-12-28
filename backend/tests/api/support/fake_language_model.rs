@@ -99,22 +99,10 @@ pub fn entropy_lesson() -> Value {
             },
         ],
         "practice_cards": [],
-        "exercises": no_exercises(),
+        "exercises": [],
         "tools": [],
         "tools_useful_for_subject": ["formula"],
-        "reused_custom_tools": [],
         "new_custom_tools": [],
         "video_would_help": false,
-    })
-}
-
-pub fn no_exercises() -> Value {
-    json!({
-        "multiple_choice_questions": [],
-        "short_answer_questions": [],
-        "calculations": [],
-        "orderings": [],
-        "matchings": [],
-        "open_questions": [],
     })
 }

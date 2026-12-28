@@ -2,9 +2,10 @@ use super::catalog::CatalogTool;
 use crate::language_models::saved_connection::ConnectionId;
 
 const REUSE_INSTRUCTIONS: &str = "\
-reused_custom_tools: At most two of the tools listed under 'Custom tools', only when trying one out \
-makes this answer clearer and its language fits the lesson, otherwise empty. tool_name is copied exactly. input_values has one value \
-for every input of the tool, in the same order. The task tells the learner in one sentence what to \
+name of a tool in tools: Either a built-in kind such as function_plot, or the name of a tool listed \
+under 'Custom tools', copied exactly. Add at most two custom tools, only when trying one out makes \
+this answer clearer and its language fits the lesson. Its inputs have one value for every input of \
+the tool, in the same order. The task tells the learner in one sentence what to \
 try and notice. When the learner wants an existing tool to be different, say that the Change button \
 below the tool does that.";
 

@@ -4,7 +4,7 @@ use super::{
 };
 use crate::{
     accounts::user::UserId,
-    exercises::exercise_draft::{EXERCISE_INSTRUCTIONS, ExerciseDrafts},
+    exercises::exercise_draft::{EXERCISE_INSTRUCTIONS, ExerciseDrafts, create_exercises},
     knowledge_graph::subject::{SubjectId, find_subject_by_id},
     language_models::{language_model::LanguageModel, providers::LanguageModelPrompt},
     learning::{inquiry::find_inquiries_of_subject, plan::chapter::ChapterId},
@@ -20,7 +20,7 @@ only about what the study material teaches. Test understanding instead of memory
 apply an idea to a new situation, predict what happens, explain a reason or find a mistake. Ask for \
 a bare fact only when knowing it by heart is the skill itself, such as the words and characters of \
 a language. Write four to six questions in total of at least two kinds, with at most two open \
-questions. Choose the kinds that suit the subject, and leave the lists of the other kinds empty. \
+questions. Choose the kinds that suit the subject. \
 Use new numbers instead of those in the material.
 
 Published example questions show the style and level of real tests on this subject. Write new \
@@ -69,7 +69,7 @@ pub async fn find_or_create_quiz(
     };
     let language_model = LanguageModel::of_user(state, user_id).await?;
     let drafts: ExerciseDrafts = language_model.request_answer(prompt).await?;
-    let questions = drafts.into_exercises();
+    let questions = create_exercises(drafts.exercises);
     if questions.is_empty() {
         return Err(ApplicationError::LanguageModelFailed(
             "The language model did not write any usable questions".to_owned(),

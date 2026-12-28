@@ -130,8 +130,8 @@ impl LearningTools {
     #[tool(
         description = "Save an explanation you gave the learner into their knowledge graph. Set \
         parent_inquiry_id when the question continues an earlier one. Citations refer to positions \
-        in passage_ids, starting at 1, and their quotes must be copied word for word. Leave reused_custom_tools \
-        and new_custom_tools empty, and video_would_help false. Set \
+        in passage_ids, starting at 1, and their quotes must be copied word for word. Leave \
+        new_custom_tools empty, and video_would_help false. Set \
         taught_at_places of a related subject to [0] when this explanation itself teaches it, and \
         leave it empty otherwise."
     )]

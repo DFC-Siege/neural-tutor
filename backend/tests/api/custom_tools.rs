@@ -95,10 +95,10 @@ impl Learner {
 #[sqlx::test]
 async fn a_new_tool_is_built_and_offered_to_later_lessons(database: PgPool) {
     let mut later_lesson = entropy_lesson();
-    later_lesson["reused_custom_tools"] = json!([
-        { "tool_name": "Particle box", "input_values": [], "task": "Too few inputs." },
-        { "tool_name": "Unknown", "input_values": ["5"], "task": "No such tool." },
-        { "tool_name": "Particle box", "input_values": ["5"], "task": "Try five." },
+    later_lesson["tools"] = json!([
+        { "name": "Particle box", "inputs": [], "task": "Too few inputs." },
+        { "name": "Unknown", "inputs": ["5"], "task": "No such tool." },
+        { "name": "Particle box", "inputs": ["5"], "task": "Try five." },
     ]);
     let answers = vec![lesson_with_new_tool(), built_tool("draw()"), later_lesson];
     let mut learner = learn_with_builder(&database, answers).await;
@@ -151,8 +151,8 @@ async fn a_new_tool_is_built_and_offered_to_later_lessons(database: PgPool) {
 #[sqlx::test]
 async fn a_repaired_tool_that_fails_only_stops_in_that_lesson(database: PgPool) {
     let mut later_lesson = entropy_lesson();
-    later_lesson["reused_custom_tools"] =
-        json!([{ "tool_name": "Particle box", "input_values": ["5"], "task": "Try five." }]);
+    later_lesson["tools"] =
+        json!([{ "name": "Particle box", "inputs": ["5"], "task": "Try five." }]);
     let answers = vec![
         lesson_with_new_tool(),
         built_tool("wrong()"),

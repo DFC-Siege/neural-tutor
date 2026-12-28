@@ -185,12 +185,12 @@ async fn a_known_subject_with_a_long_title_keeps_its_lessons(database: PgPool) {
 async fn interactive_tools_are_kept_with_their_answer(database: PgPool) {
     let mut lesson = entropy_lesson();
     let plot = json!({
-        "kind": "function_plot",
+        "name": "function_plot",
         "inputs": ["a * log(x)"],
         "task": "Change a and see how the curve stretches.",
     });
     let single_matrix = json!({
-        "kind": "matrix_multiplication",
+        "name": "matrix_multiplication",
         "inputs": ["1, 2; 3, 4"],
         "task": "Multiply",
     });

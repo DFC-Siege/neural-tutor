@@ -10,10 +10,12 @@ use crate::support::{
 #[sqlx::test]
 async fn exercises_in_lessons_are_checked_and_can_be_tried_again(database: PgPool) {
     let mut lesson = entropy_lesson();
-    lesson["exercises"]["calculations"] = json!([{
+    lesson["exercises"] = json!([{
+        "kind": "calculation",
         "question": "How many arrangements do two coins have?",
-        "solution": "2 times 2",
-        "correct_value": 4,
+        "other_texts": [],
+        "explanation": "2 times 2",
+        "answers": ["4"],
         "unit": "",
     }]);
     let language_model = FakeLanguageModel::answering(lesson.to_string()).await;

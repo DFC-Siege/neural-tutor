@@ -9,7 +9,7 @@ use crate::{
     exercises::{
         answer_checking::ExerciseAnswer,
         exercise::{Exercise, ExerciseForLearner},
-        exercise_draft::ExerciseDrafts,
+        exercise_draft::{ExerciseDraft, create_exercises},
         grading::{Grade, grade_answers},
     },
     knowledge_graph::subject::SubjectId,
@@ -44,9 +44,9 @@ pub async fn insert_exercises(
     database: &mut PgConnection,
     user_id: UserId,
     inquiry_id: InquiryId,
-    drafts: ExerciseDrafts,
+    drafts: Vec<ExerciseDraft>,
 ) -> sqlx::Result<()> {
-    for exercise in drafts.into_exercises().into_iter().take(MAXIMUM_EXERCISES) {
+    for exercise in create_exercises(drafts).into_iter().take(MAXIMUM_EXERCISES) {
         sqlx::query!(
             r#"
             INSERT INTO lesson_exercises (id, user_id, inquiry_id, exercise)

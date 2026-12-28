@@ -165,8 +165,7 @@ async fn an_accepted_tool_is_copied_when_another_learner_uses_it(database: PgPoo
     assert_eq!(status, StatusCode::NO_CONTENT);
 
     let mut lesson = entropy_lesson();
-    lesson["reused_custom_tools"] =
-        json!([{ "tool_name": "Particle box", "input_values": ["5"], "task": "Try five." }]);
+    lesson["tools"] = json!([{ "name": "Particle box", "inputs": ["5"], "task": "Try five." }]);
     let language_model = FakeLanguageModel::answering(lesson.to_string()).await;
     let mut reader = TestClient::registered(database.clone(), "reader@example.com").await;
     reader

@@ -27,14 +27,6 @@ const MAXIMUM_NEW_TOOLS: usize = 1;
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct ReusedToolDraft {
-    pub tool_name: String,
-    pub input_values: Vec<String>,
-    pub task: String,
-}
-
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
 pub struct NewToolDraft {
     pub purpose: String,
     pub inputs: Vec<NewToolInput>,
@@ -83,10 +75,10 @@ pub async fn insert_custom_tools(
     lesson: &Lesson,
 ) -> sqlx::Result<()> {
     let catalog = find_catalog(&mut *database, user_id).await?;
-    let reused_tools = lesson.reused_custom_tools.iter().filter_map(|draft| {
-        let tool = catalog.iter().find(|tool| {
-            tool.name == draft.tool_name && tool.inputs.len() == draft.input_values.len()
-        })?;
+    let reused_tools = lesson.tools.iter().filter_map(|draft| {
+        let tool = catalog
+            .iter()
+            .find(|tool| tool.name == draft.name && tool.inputs.len() == draft.inputs.len())?;
         Some((tool.source, draft))
     });
     for (source, draft) in reused_tools.take(MAXIMUM_REUSED_TOOLS) {
@@ -100,7 +92,7 @@ pub async fn insert_custom_tools(
             let tool_use = NewToolUse {
                 tool_id,
                 task: &draft.task,
-                input_values: draft.input_values.iter().map(String::as_str).collect(),
+                input_values: draft.inputs.iter().map(String::as_str).collect(),
             };
             insert_use(database, user_id, inquiry_id, tool_use).await?;
         }
