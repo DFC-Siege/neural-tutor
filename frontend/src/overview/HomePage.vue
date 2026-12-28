@@ -3,24 +3,22 @@ import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { translate } from '../localization/translate'
 import { favoriteSubjectIds, reloadFavorites } from '../annotations/favorite'
-import KnowledgeGraphCanvas from '../knowledge_graph/KnowledgeGraphCanvas.vue'
 import { knowledgeOverview, reloadKnowledgeOverview } from '../knowledge_graph/knowledge_overview'
 import NewSubjectForm from '../learning/NewSubjectForm.vue'
 import { dueCards, reloadPracticeCards } from '../practice/practice_card'
 import { useServerAction } from '../server/server_action'
+import SubjectCloud from '../subject_cloud/SubjectCloud.vue'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
-import {
-  collapsedCategoryIds,
-  setCollapsedCategories,
-  toggleCategory,
-} from './collapsed_categories'
+import { collapsedCategoryIds, setCollapsedCategories } from './collapsed_categories'
+import SubjectSorting from './SubjectSorting.vue'
+import { needsSorting } from './subject_sorting'
 import SubjectTreeBranch from './SubjectTreeBranch.vue'
 import { buildSubjectTree, findDueSubjects } from './subject_tree'
 
 const router = useRouter()
 const { state, runAction } = useServerAction()
 const searchText = ref('')
-const graphCanvas = useTemplateRef('graphCanvas')
+const subjectCloud = useTemplateRef('subjectCloud')
 
 const tree = computed(() =>
   knowledgeOverview.value
@@ -36,10 +34,6 @@ const dueSubjects = computed(() => {
 const hasCollapsedCategory = computed(() =>
   knowledgeOverview.value?.categories.some(({ id }) => collapsedCategoryIds.value.has(id)),
 )
-const graphMarks = computed(() => ({
-  collapsedCategoryIds: collapsedCategoryIds.value,
-  favoriteSubjectIds: favoriteSubjectIds.value,
-}))
 
 onMounted(() =>
   runAction(async () => {
@@ -57,9 +51,11 @@ function collapseAllCategories() {
 </script>
 
 <template>
-  <main class="flex flex-col md:flex-row md:overflow-hidden!">
+  <main
+    class="flex flex-col gap-5 bg-surface p-content md:flex-row md:gap-0 md:overflow-hidden! md:bg-transparent md:p-0"
+  >
     <div
-      class="flex flex-col gap-5 border-border bg-surface p-content md:w-sidebar md:shrink-0 md:overflow-y-auto md:border-r"
+      class="contents flex-col gap-5 border-border bg-surface p-content md:flex md:w-sidebar md:shrink-0 md:overflow-y-auto md:border-r"
     >
       <NewSubjectForm @introduced="openSubject" />
       <ActionFeedback :state="state" :running-message="translate('Loading your subjects…')" />
@@ -76,7 +72,12 @@ function collapseAllCategories() {
         </RouterLink>
       </section>
 
-      <section v-if="knowledgeOverview && knowledgeOverview.subjects.length > 0" class="grid gap-3">
+      <SubjectSorting v-if="knowledgeOverview && needsSorting(knowledgeOverview)" />
+
+      <section
+        v-if="knowledgeOverview && knowledgeOverview.subjects.length > 0"
+        class="order-1 grid gap-3 md:order-none"
+      >
         <div class="flex items-center justify-between">
           <h2 class="section-title">{{ translate('Your subjects') }}</h2>
           <button
@@ -101,21 +102,23 @@ function collapseAllCategories() {
         <SubjectTreeBranch
           :tree="tree"
           :is-searching="searchText.trim() !== ''"
-          @focus-subject="graphCanvas?.focusSubject($event)"
+          @hover-subject="subjectCloud?.hoverSubject($event)"
         />
       </section>
     </div>
-    <div class="min-h-(--size-graph) min-w-0 flex-1 md:min-h-0">
-      <KnowledgeGraphCanvas
+    <div
+      class="-mx-content h-(--size-cloud) min-w-0 shrink-0 border-y border-border bg-background md:mx-0 md:h-auto md:flex-1 md:border-y-0"
+    >
+      <SubjectCloud
         v-if="knowledgeOverview && knowledgeOverview.subjects.length > 0"
-        ref="graphCanvas"
+        ref="subjectCloud"
         :overview="knowledgeOverview"
-        :marks="graphMarks"
-        @select-subject="openSubject"
-        @toggle-category="toggleCategory"
+        :favorite-subject-ids="favoriteSubjectIds"
+        :search-text="searchText"
+        @open-subject="openSubject"
       />
       <p v-else-if="knowledgeOverview" class="p-content pt-form-top text-center text-muted">
-        {{ translate('Your graph grows here. Name anything you are curious about to begin.') }}
+        {{ translate('Your subjects grow here. Name anything you are curious about to begin.') }}
       </p>
     </div>
   </main>

@@ -5,7 +5,7 @@ import { collapsedCategoryIds, toggleCategory } from './collapsed_categories'
 import type { SubjectTree } from './subject_tree'
 
 const props = defineProps<{ tree: SubjectTree; isSearching: boolean }>()
-defineEmits<{ focusSubject: [subjectId: string] }>()
+defineEmits<{ hoverSubject: [subjectId: string | null] }>()
 
 function isExpanded(categoryId: string) {
   return props.isSearching || !collapsedCategoryIds.value.has(categoryId)
@@ -31,7 +31,7 @@ function isExpanded(categoryId: string) {
         class="ml-3 border-l border-border pl-2"
         :tree="branch"
         :is-searching="isSearching"
-        @focus-subject="$emit('focusSubject', $event)"
+        @hover-subject="$emit('hoverSubject', $event)"
       />
     </li>
     <li v-for="subject in tree.subjects" :key="subject.id">
@@ -40,8 +40,10 @@ function isExpanded(categoryId: string) {
         :class="{ 'text-muted': subject.progress.status !== 'explored' }"
         :to="{ name: 'subject', params: { subjectId: subject.id } }"
         :title="subject.summary"
-        @mouseenter="$emit('focusSubject', subject.id)"
-        @focus="$emit('focusSubject', subject.id)"
+        @mouseenter="$emit('hoverSubject', subject.id)"
+        @mouseleave="$emit('hoverSubject', null)"
+        @focus="$emit('hoverSubject', subject.id)"
+        @blur="$emit('hoverSubject', null)"
       >
         <span
           class="size-2.5 shrink-0 rounded-full border border-accent"

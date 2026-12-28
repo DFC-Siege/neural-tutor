@@ -8,10 +8,10 @@ import { buildSubjectTree, findDueSubjects } from './subject_tree'
 
 function createSubject(
   title: string,
-  categoryId: string | null,
+  categoryIds: string[],
   progress: SubjectProgress = { status: 'discovered' },
 ): SubjectOverview {
-  return { id: title, title, summary: '', category_id: categoryId, progress }
+  return { id: title, title, summary: '', category_ids: categoryIds, scope: null, progress }
 }
 
 function createReviewedProgress(nextReviewAt: string): SubjectProgress {
@@ -24,24 +24,26 @@ function createReviewedProgress(nextReviewAt: string): SubjectProgress {
 
 const overview: KnowledgeOverview = {
   subjects: [
-    createSubject('Heat', 'physics', createReviewedProgress('2026-01-01T00:00:00Z')),
-    createSubject('Entropy', 'physics', createReviewedProgress('2026-03-01T00:00:00Z')),
-    createSubject('Painting', null),
+    createSubject('Heat', ['physics', 'cooking'], createReviewedProgress('2026-01-01T00:00:00Z')),
+    createSubject('Entropy', ['physics'], createReviewedProgress('2026-03-01T00:00:00Z')),
+    createSubject('Painting', []),
   ],
   connections: [],
   categories: [
     { id: 'science', parent_category_id: null, name: 'Science' },
     { id: 'physics', parent_category_id: 'science', name: 'Physics' },
+    { id: 'cooking', parent_category_id: null, name: 'Cooking' },
     { id: 'empty', parent_category_id: null, name: 'Empty' },
   ],
 }
 
-test('subjects are sorted into nested categories without empty ones', () => {
+test('subjects are listed under each of their categories without empty ones', () => {
   const tree = buildSubjectTree(overview, '')
   expect(tree.subjects.map(({ title }) => title)).toEqual(['Painting'])
-  expect(tree.branches.map(({ category }) => category.name)).toEqual(['Science'])
+  expect(tree.branches.map(({ category }) => category.name)).toEqual(['Science', 'Cooking'])
   const physics = tree.branches[0]?.branches[0]
   expect(physics?.subjects.map(({ title }) => title)).toEqual(['Entropy', 'Heat'])
+  expect(tree.branches[1]?.subjects.map(({ title }) => title)).toEqual(['Heat'])
 })
 
 test('searching keeps only matching subjects and their categories', () => {

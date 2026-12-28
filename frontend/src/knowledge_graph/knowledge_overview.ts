@@ -6,6 +6,8 @@ import type { Mastery } from './mastery'
 
 export type SubjectConnectionKind = 'prerequisite' | 'explained_by' | 'part_of' | 'related_to'
 
+export type SubjectScope = 'broad' | 'medium' | 'narrow'
+
 export type SubjectProgress =
   | { status: 'discovered' }
   | { status: 'taught_elsewhere'; place: TeachingPlace }
@@ -15,7 +17,8 @@ export type SubjectOverview = {
   id: string
   title: string
   summary: string
-  category_id: string | null
+  category_ids: string[]
+  scope: SubjectScope | null
   progress: SubjectProgress
 }
 

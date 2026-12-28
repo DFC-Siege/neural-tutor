@@ -4,12 +4,17 @@ import { showAccountAppearance } from '../appearance/account_appearance'
 import { applyLanguage } from '../localization/language'
 import type { LanguageCode } from '../localization/translate'
 import { sendRequest, ServerError } from '../server/request'
+import {
+  showAccountCloudSettings,
+  type CloudSettings,
+} from '../subject_cloud/settings/cloud_settings'
 
 export type User = {
   id: string
   email: string
   language: LanguageCode | null
   appearance: Appearance | null
+  cloud_settings: CloudSettings | null
   has_saved_recovery_code: boolean
 }
 
@@ -49,6 +54,7 @@ export async function showAccount({ new_recovery_code: recoveryCode, ...user }: 
 async function showUser(user: User) {
   await applyLanguage(user.language).catch(() => undefined)
   showAccountAppearance(user.appearance)
+  showAccountCloudSettings(user.cloud_settings)
   accountState.value = { status: 'logged_in', user }
 }
 

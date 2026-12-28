@@ -49,10 +49,11 @@ const selectedView = ref<SubjectView>(route.query.view === 'practice' ? 'practic
 const overviewOfSubject = computed(() =>
   knowledgeOverview.value?.subjects.find(({ id }) => id === props.subjectId),
 )
-const categoryPath = computed(() => {
-  const categoryId = overviewOfSubject.value?.category_id
-  return knowledgeOverview.value && categoryId
-    ? findCategoryPath(knowledgeOverview.value, categoryId)
+const categoryPaths = computed(() => {
+  const overview = knowledgeOverview.value
+  const categoryIds = overviewOfSubject.value?.category_ids ?? []
+  return overview
+    ? categoryIds.map((id) => describeCategoryPath(findCategoryPath(overview, id)))
     : []
 })
 const mastery = computed(() => {
@@ -173,9 +174,7 @@ function confirmDeletion(title: string) {
       :taught-subject-id="route.query.taught"
     />
     <div class="mx-auto w-full max-w-reading px-content pt-8">
-      <p v-if="categoryPath.length > 0" class="text-sm text-muted">
-        {{ describeCategoryPath(categoryPath) }}
-      </p>
+      <p v-for="path in categoryPaths" :key="path" class="text-sm text-muted">{{ path }}</p>
       <ActionFeedback :state="state" :running-message="translate('Opening…')" />
       <template v-if="subject">
         <div class="flex items-start justify-between gap-2">

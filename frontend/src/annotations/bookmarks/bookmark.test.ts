@@ -2,8 +2,15 @@ import { expect, test } from 'vitest'
 import type { KnowledgeOverview, SubjectOverview } from '../../knowledge_graph/knowledge_overview'
 import { groupBookmarksByCategory, type Bookmark } from './bookmark'
 
-function createSubject(id: string, categoryId: string | null): SubjectOverview {
-  return { id, title: id, summary: '', category_id: categoryId, progress: { status: 'discovered' } }
+function createSubject(id: string, categoryIds: string[]): SubjectOverview {
+  return {
+    id,
+    title: id,
+    summary: '',
+    category_ids: categoryIds,
+    scope: null,
+    progress: { status: 'discovered' },
+  }
 }
 
 function createBookmark(id: string, subjectId: string): Bookmark {
@@ -20,9 +27,9 @@ function createBookmark(id: string, subjectId: string): Bookmark {
 test('bookmarks are grouped by category and subject', () => {
   const overview: KnowledgeOverview = {
     subjects: [
-      createSubject('entropy', 'physics'),
-      createSubject('heat', 'physics'),
-      createSubject('art', null),
+      createSubject('entropy', ['physics', 'science']),
+      createSubject('heat', ['physics']),
+      createSubject('art', []),
     ],
     connections: [],
     categories: [

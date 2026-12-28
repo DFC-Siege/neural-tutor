@@ -4,9 +4,10 @@ import { useRoute } from 'vue-router'
 import { translate } from '../localization/translate'
 import { accountState } from '../accounts/account'
 import RecoveryCodeReminder from '../accounts/RecoveryCodeReminder.vue'
-import { saveAppearanceBeforeLeaving } from '../appearance/account_appearance'
+import { appearanceSaving } from '../appearance/account_appearance'
 import { saveBeforeLeaving } from '../custom_tools/progress/saved_progress'
 import CorrectionNotification from '../lesson_review/CorrectionNotification.vue'
+import { cloudSettingsSaving } from '../subject_cloud/settings/cloud_settings'
 import SearchBar from '../search/SearchBar.vue'
 import GearIcon from '../user_interface/GearIcon.vue'
 import ScrollableRow from '../user_interface/ScrollableRow.vue'
@@ -27,7 +28,8 @@ const destinations = [
 
 onMounted(() => {
   window.addEventListener('pagehide', saveBeforeLeaving)
-  window.addEventListener('pagehide', saveAppearanceBeforeLeaving)
+  window.addEventListener('pagehide', appearanceSaving.saveBeforeLeaving)
+  window.addEventListener('pagehide', cloudSettingsSaving.saveBeforeLeaving)
 })
 </script>
 

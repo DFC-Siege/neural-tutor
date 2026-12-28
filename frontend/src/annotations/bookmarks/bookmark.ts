@@ -46,10 +46,11 @@ export function groupBookmarksByCategory(
     if (subjectBookmarks.length === 0) {
       continue
     }
+    const [mainCategoryId] = subject.category_ids
     const categoryPath =
-      subject.category_id === null
+      mainCategoryId === undefined
         ? translate('Uncategorized')
-        : describeCategoryPath(findCategoryPath(overview, subject.category_id))
+        : describeCategoryPath(findCategoryPath(overview, mainCategoryId))
     const subjects = subjectsByCategory.get(categoryPath) ?? []
     subjectsByCategory.set(categoryPath, [...subjects, { subject, bookmarks: subjectBookmarks }])
   }

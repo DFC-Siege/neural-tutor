@@ -8,7 +8,7 @@ import {
   readCurrentColors,
   type ColorChoice,
 } from './appearance'
-import { savingProblem, scheduleSaving } from './account_appearance'
+import { appearanceSaving } from './account_appearance'
 import { colorNames, themePresets, type ColorName } from './theme_presets'
 
 const colorLabels: Record<ColorName, TranslationKey> = {
@@ -23,7 +23,8 @@ const colorLabels: Record<ColorName, TranslationKey> = {
   highlight: 'Bookmarks',
 }
 
-watch(appearance, scheduleSaving, { deep: true })
+const { problem: savingProblem, schedule } = appearanceSaving
+watch(appearance, schedule, { deep: true })
 
 const currentColors = computed(() => {
   const choice = appearance.value.colorChoice

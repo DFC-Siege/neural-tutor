@@ -1,6 +1,6 @@
 # Architecture
 
-A Rust backend with PostgreSQL, and a Vue frontend that shows the graph.
+A Rust backend with PostgreSQL, and a Vue frontend that shows the subjects as a cloud.
 
 ## Domains
 
@@ -12,7 +12,7 @@ A Rust backend with PostgreSQL, and a Vue frontend that shows the graph.
 | `assessment` | Quizzes, mastery and when to review |
 | `custom_tools` | Interactive tools that a language model programs, and the background task that makes them |
 | `exercises` | The kinds of questions, and checking their answers |
-| `knowledge_graph` | Subjects, their connections and nested categories |
+| `knowledge_graph` | Subjects, their connections, and the nested categories and scope that place them |
 | `language_models` | The connections each user added, the shared models, and the providers |
 | `learning` | Inquiries, the why chain, learning plans and saving lessons into the graph |
 | `lesson_review` | Checking lessons for mistakes in the background, and correcting them |
@@ -46,13 +46,17 @@ The English text is the key of every translation, in `frontend/src/localization/
 
 The frontend uses Tailwind. The default theme and the presets users can pick are in `frontend/src/appearance`, and the administration always uses the default. The colors of "Follow my system" are in `frontend/src/application/theme.css`. `--spacing` scales the remaining distances. The graph uses the same colors.
 
+## Subject cloud
+
+`frontend/src/subject_cloud` draws the homepage. `map` turns the overview into groups, topics and subjects, `layout` places them by relatedness, `interaction` moves and highlights them, and `drawing` paints them. A WebGL shader colors the cloud, with a plain version for browsers without WebGL 2. The places are kept in the browser, so a new subject leaves the others where they are. The sliders are saved to the account.
+
 ## Learning
 
 1. The learner names a subject or asks a question.
 2. A whole sentence is first turned into the name of its subject.
 3. The subject is looked up on Wikipedia, and on the web when the learner chose a model that searches. The best passages are selected.
 4. The tutor receives the passages, the why chain so far, the known subjects and the known categories.
-5. It answers with a lesson: an explanation, how deep it goes, a summary, a category path, related subjects, cards to practice, exercises and tools to try out. The request decides how it teaches, so languages work like any other subject.
+5. It answers with a lesson: an explanation, how deep it goes, a summary, one to three category paths, how broad the subject is, related subjects, cards to practice, exercises and tools to try out. The request decides how it teaches, so languages work like any other subject.
 6. Citations are kept only when their quote is literally in the source.
 7. The lesson is saved in one transaction. A related concept the learner learns already points to the chapter or lesson that teaches it. A new one stays a suggestion below the lesson, and becomes a subject in the graph when the learner opens it.
 

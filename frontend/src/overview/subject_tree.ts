@@ -22,7 +22,11 @@ export function buildSubjectTree(
     .map((category) => ({ category, ...buildSubjectTree(overview, searchText, category.id) }))
     .filter(({ branches, subjects }) => branches.length + subjects.length > 0)
   const subjects = overview.subjects
-    .filter(({ category_id }) => category_id === parentCategoryId)
+    .filter(({ category_ids }) =>
+      parentCategoryId === null
+        ? category_ids.length === 0
+        : category_ids.includes(parentCategoryId),
+    )
     .filter(({ title }) => title.toLowerCase().includes(searchText.trim().toLowerCase()))
     .sort((first, second) => first.title.localeCompare(second.title))
   return { branches, subjects }
