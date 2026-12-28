@@ -1,10 +1,10 @@
 use serde::{Deserialize, Serialize};
-use sqlx::{PgConnection, PgPool};
+use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{
     accounts::user::UserId,
-    exercises::{exercise::Exercise, grading::Grade},
+    exercises::{answer_checking::ExerciseAnswer, exercise::Exercise},
     knowledge_graph::subject::SubjectId,
     learning::plan::chapter::ChapterId,
     privacy::private::Private,
@@ -14,16 +14,14 @@ use crate::{
 #[sqlx(transparent)]
 pub struct QuizId(pub Uuid);
 
+pub type QuizAnswers = Vec<Option<ExerciseAnswer>>;
+
 pub struct Quiz {
     pub id: QuizId,
     pub subject_id: SubjectId,
     pub chapter_id: Option<ChapterId>,
     pub questions: Private<Vec<Exercise>>,
-}
-
-pub enum QuizCompletion {
-    Completed,
-    AlreadyCompleted,
+    pub answers: Option<Private<QuizAnswers>>,
 }
 
 pub async fn find_unfinished_quiz(
@@ -39,7 +37,8 @@ pub async fn find_unfinished_quiz(
             id AS "id: QuizId",
             subject_id AS "subject_id: SubjectId",
             chapter_id AS "chapter_id: ChapterId",
-            questions AS "questions: Private<Vec<Exercise>>"
+            questions AS "questions: Private<Vec<Exercise>>",
+            answers AS "answers: Private<QuizAnswers>"
         FROM quizzes
         WHERE user_id = $1 AND subject_id = $2 AND chapter_id IS NOT DISTINCT FROM $3
             AND grades IS NULL
@@ -64,7 +63,8 @@ pub async fn find_quiz(
             id AS "id: QuizId",
             subject_id AS "subject_id: SubjectId",
             chapter_id AS "chapter_id: ChapterId",
-            questions AS "questions: Private<Vec<Exercise>>"
+            questions AS "questions: Private<Vec<Exercise>>",
+            answers AS "answers: Private<QuizAnswers>"
         FROM quizzes
         WHERE user_id = $1 AND id = $2
         "#,
@@ -87,6 +87,7 @@ pub async fn insert_quiz_or_find_unfinished(
         subject_id,
         chapter_id,
         questions: Private(questions),
+        answers: None,
     };
     sqlx::query!(
         r#"
@@ -106,26 +107,19 @@ pub async fn insert_quiz_or_find_unfinished(
     Ok(unfinished_quiz.unwrap_or(quiz))
 }
 
-pub async fn complete_quiz(
-    database: &mut PgConnection,
+pub async fn save_unfinished_answers(
+    database: &PgPool,
     user_id: UserId,
     quiz_id: QuizId,
-    grades: &[Grade],
-) -> sqlx::Result<QuizCompletion> {
-    let result = sqlx::query!(
-        r#"
-        UPDATE quizzes
-        SET grades = $3
-        WHERE user_id = $1 AND id = $2 AND grades IS NULL
-        "#,
+    answers: &QuizAnswers,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "UPDATE quizzes SET answers = $3 WHERE user_id = $1 AND id = $2 AND grades IS NULL",
         user_id.0,
         quiz_id.0,
-        Private(grades) as _,
+        Private(answers) as _,
     )
     .execute(database)
     .await?;
-    Ok(match result.rows_affected() {
-        0 => QuizCompletion::AlreadyCompleted,
-        _ => QuizCompletion::Completed,
-    })
+    Ok(())
 }

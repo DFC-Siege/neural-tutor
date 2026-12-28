@@ -30,9 +30,17 @@ export function restoreAnswerDraft(answer: ExerciseAnswer): AnswerDraft {
       return { kind: 'multiple_choice', selectedOption: answer.selected_option }
     case 'calculation':
       return { kind: 'calculation', value: String(answer.value) }
+    case 'matching':
+      return { kind: 'matching', matches: answer.matches.map((match) => match || undefined) }
     default:
       return JSON.parse(JSON.stringify(answer))
   }
+}
+
+export function saveUnfinishedAnswer(draft: AnswerDraft): ExerciseAnswer | null {
+  return draft.kind === 'matching'
+    ? { kind: 'matching', matches: draft.matches.map((match) => match ?? '') }
+    : (completeAnswer(draft) ?? null)
 }
 
 export function completeAnswer(draft: AnswerDraft): ExerciseAnswer | undefined {

@@ -1,8 +1,9 @@
 use serde::Serialize;
 
 use super::{
+    completed_quiz::{QuizCompletion, complete_quiz},
     mastery::{Mastery, is_passed, update_mastery},
-    quiz::{QuizCompletion, QuizId, complete_quiz, find_quiz},
+    quiz::{QuizId, find_quiz},
 };
 use crate::{
     accounts::user::UserId,
@@ -36,7 +37,7 @@ pub async fn grade_quiz(
 
     let mut transaction = state.database.begin().await?;
     if let QuizCompletion::AlreadyCompleted =
-        complete_quiz(&mut transaction, user_id, quiz_id, &grades).await?
+        complete_quiz(&mut transaction, user_id, quiz_id, answers, &grades).await?
     {
         return Err(ApplicationError::InvalidInput(
             "This quiz was already completed",

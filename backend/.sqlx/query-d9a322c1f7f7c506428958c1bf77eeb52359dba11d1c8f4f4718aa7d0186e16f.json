@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT\n            id AS \"id: QuizId\",\n            subject_id AS \"subject_id: SubjectId\",\n            chapter_id AS \"chapter_id: ChapterId\",\n            questions AS \"questions: Private<Vec<Exercise>>\"\n        FROM quizzes\n        WHERE user_id = $1 AND subject_id = $2 AND chapter_id IS NOT DISTINCT FROM $3\n            AND grades IS NULL\n        ",
+  "query": "\n        SELECT\n            id AS \"id: QuizId\",\n            subject_id AS \"subject_id: SubjectId\",\n            chapter_id AS \"chapter_id: ChapterId\",\n            questions AS \"questions: Private<Vec<Exercise>>\",\n            answers AS \"answers: Private<QuizAnswers>\"\n        FROM quizzes\n        WHERE user_id = $1 AND id = $2\n        ",
   "describe": {
     "columns": [
       {
@@ -46,11 +46,21 @@
             "name": "questions"
           }
         }
+      },
+      {
+        "ordinal": 4,
+        "name": "answers: Private<QuizAnswers>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "quizzes",
+            "name": "answers"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
-        "Uuid",
         "Uuid",
         "Uuid"
       ]
@@ -59,8 +69,9 @@
       false,
       false,
       true,
-      false
+      false,
+      true
     ]
   },
-  "hash": "3588c420e96523ab4e83a0d364c5054e90e4f15c337b8ec43296e2faff450895"
+  "hash": "d9a322c1f7f7c506428958c1bf77eeb52359dba11d1c8f4f4718aa7d0186e16f"
 }

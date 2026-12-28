@@ -26,6 +26,27 @@ export function isDue({ next_review_at }: PracticeCard): boolean {
   return new Date(next_review_at) <= new Date()
 }
 
+const levelsFromWeakToStrong: MasteryLevel[] = [
+  'unfamiliar',
+  'learning',
+  'familiar',
+  'proficient',
+  'mastered',
+]
+
+export function chooseExtraRound(cards: PracticeCard[]): string[] {
+  return levelsFromWeakToStrong
+    .flatMap((level) => shuffle(cards.filter((card) => card.level === level)))
+    .map(({ id }) => id)
+}
+
+function shuffle(cards: PracticeCard[]): PracticeCard[] {
+  return cards
+    .map((card) => ({ card, position: Math.random() }))
+    .sort((first, second) => first.position - second.position)
+    .map(({ card }) => card)
+}
+
 export function groupCards(cards: PracticeCard[]): Map<string, PracticeCard[]> {
   const categories = [...new Set(cards.map(({ category }) => category))]
   return new Map(

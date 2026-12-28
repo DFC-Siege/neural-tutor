@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE quizzes\n        SET answers = $3, grades = $4, completed_at = now()\n        WHERE user_id = $1 AND id = $2 AND grades IS NULL\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bytea",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f1503eaaf45097c2bd7585b7a2e55a0244d8a29bb63d0a2bd46ef7d9823bf394"
+}

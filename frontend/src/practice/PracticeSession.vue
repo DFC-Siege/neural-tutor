@@ -6,14 +6,25 @@ import SpeakButton from '../speech/SpeakButton.vue'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import InlineMarkdown from '../user_interface/InlineMarkdown.vue'
 import { useKeyboardShortcuts } from '../user_interface/keyboard_shortcuts'
-import { findSpokenFront, isDue, reviewCard, type PracticeCard, type Recall } from './practice_card'
+import {
+  chooseExtraRound,
+  findSpokenFront,
+  isDue,
+  reviewCard,
+  type PracticeCard,
+  type Recall,
+} from './practice_card'
 
 const props = defineProps<{ cards: PracticeCard[] }>()
 
 const { state, runAction } = useServerAction()
 const isAnswerVisible = ref(false)
 const dueCards = computed(() => props.cards.filter(isDue))
-const currentCard = computed(() => dueCards.value[0])
+const extraRound = ref<string[]>([])
+const extraCards = computed(() =>
+  extraRound.value.flatMap((id) => props.cards.find((card) => card.id === id) ?? []),
+)
+const currentCard = computed(() => dueCards.value[0] ?? extraCards.value[0])
 
 watch(
   () => currentCard.value?.id,
@@ -28,8 +39,16 @@ useKeyboardShortcuts({
 function answer(recall: Recall) {
   const card = currentCard.value
   if (card !== undefined && isAnswerVisible.value && state.value.status !== 'running') {
-    return runAction(() => reviewCard(card.id, recall))
+    return dueCards.value.includes(card)
+      ? runAction(() => reviewCard(card.id, recall))
+      : answerExtraCard(card, recall)
   }
+}
+
+function answerExtraCard(card: PracticeCard, recall: Recall) {
+  const otherCards = extraRound.value.filter((id) => id !== card.id)
+  extraRound.value = recall === 'forgotten' ? [...otherCards, card.id] : otherCards
+  isAnswerVisible.value = false
 }
 </script>
 
@@ -40,7 +59,9 @@ function answer(recall: Recall) {
       v-if="currentCard"
       class="grid justify-items-center gap-4 rounded-control border border-border bg-surface p-8 text-center"
     >
-      <small class="text-muted">{{ translate('{count} to go', { count: dueCards.length }) }}</small>
+      <small class="text-muted">{{
+        translate('{count} to go', { count: dueCards.length || extraCards.length })
+      }}</small>
       <div class="flex items-center gap-2">
         <span
           class="text-3xl font-bold wrap-anywhere"
@@ -97,6 +118,19 @@ function answer(recall: Recall) {
         {{ translate('Show the answer') }}
       </button>
     </article>
-    <p v-else>{{ translate('You are done for now. Cards come back when it is time.') }}</p>
+    <div v-else class="grid justify-items-start gap-3">
+      <p>{{ translate('You are done for now. Cards come back when it is time.') }}</p>
+      <button
+        v-if="cards.length > 0"
+        type="button"
+        class="button"
+        @click="extraRound = chooseExtraRound(cards)"
+      >
+        {{ translate('Keep practising') }}
+      </button>
+      <p class="text-sm text-muted">
+        {{ translate('Extra practice does not change when a card comes back.') }}
+      </p>
+    </div>
   </div>
 </template>

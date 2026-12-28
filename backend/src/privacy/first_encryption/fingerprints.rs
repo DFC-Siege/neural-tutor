@@ -63,6 +63,7 @@ pub async fn insert_fingerprints(
         SELECT
             id,
             language_code AS "language_code: Private<Option<String>>",
+            category AS "category: Private<String>",
             front AS "front: Private<String>"
         FROM practice_cards
         WHERE user_id = $1
@@ -72,7 +73,8 @@ pub async fn insert_fingerprints(
     .fetch_all(&mut *database)
     .await?;
     for row in cards {
-        let fingerprint = fingerprint_card(row.language_code.0.as_deref(), &row.front.0)?;
+        let language_code = row.language_code.0.as_deref();
+        let fingerprint = fingerprint_card(language_code, &row.category.0, &row.front.0)?;
         insert_unless_taken(database, "practice_cards", row.id, fingerprint).await?;
     }
     Ok(())

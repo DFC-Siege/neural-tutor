@@ -143,3 +143,47 @@ async fn incomplete_answers_and_strangers_are_rejected(database: PgPool) {
     let response = stranger.send(Method::POST, &answers_path, answers).await;
     assert_eq!(response.status, StatusCode::NOT_FOUND);
 }
+
+#[sqlx::test]
+async fn answers_and_results_of_a_quiz_are_kept(database: PgPool) {
+    let (mut client, answers_path, quiz) = start_quiz(database.clone()).await;
+    let subjects = client.get("/api/knowledge-overview").await.body;
+    let subject_id = subjects["subjects"][0]["id"].as_str().unwrap();
+    let quizzes_path = format!("/api/subjects/{subject_id}/quizzes");
+    let overview = client.get(&quizzes_path).await.body;
+    assert_eq!(overview["unfinished"]["id"], quiz["id"]);
+    assert_eq!(overview["unfinished"]["answers"], Value::Null);
+
+    let unfinished = json!({ "answers": [
+        null, { "kind": "short_answer", "answer": "J" }, null, null, null, null,
+    ]});
+    let mut stranger = TestClient::registered(database, "stranger@example.com").await;
+    let response = stranger
+        .send(Method::PUT, &answers_path, unfinished.clone())
+        .await;
+    assert_eq!(response.status, StatusCode::NOT_FOUND);
+    let too_few = json!({ "answers": [null] });
+    let response = client.send(Method::PUT, &answers_path, too_few).await;
+    assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
+    let response = client
+        .send(Method::PUT, &answers_path, unfinished.clone())
+        .await;
+    assert_eq!(response.status, StatusCode::NO_CONTENT);
+    let overview = client.get(&quizzes_path).await.body;
+    assert_eq!(overview["unfinished"]["answers"], unfinished["answers"]);
+    assert_eq!(overview["completed"], json!([]));
+
+    let answers = answer_correctly(&quiz);
+    let result = client
+        .send(Method::POST, &answers_path, answers.clone())
+        .await;
+    client.send(Method::PUT, &answers_path, unfinished).await;
+    let overview = client.get(&quizzes_path).await.body;
+    assert_eq!(overview["unfinished"], Value::Null);
+    assert_eq!(overview["completed"][0]["answers"], answers["answers"]);
+    assert_eq!(overview["completed"][0]["grades"], result.body["grades"]);
+    assert_eq!(
+        stranger.get(&quizzes_path).await.body,
+        json!({ "unfinished": null, "completed": [] })
+    );
+}

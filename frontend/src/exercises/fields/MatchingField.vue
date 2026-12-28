@@ -5,7 +5,7 @@ import InlineMarkdown from '../../user_interface/InlineMarkdown.vue'
 const props = defineProps<{ items: string[]; matches: string[] }>()
 const chosenMatches = defineModel<(string | undefined)[]>({ required: true })
 
-const activeIndex = ref(0)
+const activeIndex = ref(Math.max(0, chosenMatches.value.indexOf(undefined)))
 const unusedMatches = computed(() =>
   props.matches.filter((match) => !chosenMatches.value.includes(match)),
 )

@@ -16,10 +16,14 @@ pub fn fingerprint_file(name: &str, text: &str) -> sqlx::Result<Vec<u8>> {
     calculate_fingerprint("file", &format!("{name}\0{text}"))
 }
 
-pub fn fingerprint_card(language_code: Option<&str>, front: &str) -> sqlx::Result<Vec<u8>> {
+pub fn fingerprint_card(
+    language_code: Option<&str>,
+    category: &str,
+    front: &str,
+) -> sqlx::Result<Vec<u8>> {
     let language_code = language_code.unwrap_or_default();
-    let front = front.to_lowercase();
-    calculate_fingerprint("card", &format!("{language_code}\0{front}"))
+    let card = format!("{language_code}\0{category}\0{front}").to_lowercase();
+    calculate_fingerprint("card", &card)
 }
 
 fn calculate_fingerprint(kind: &str, text: &str) -> sqlx::Result<Vec<u8>> {

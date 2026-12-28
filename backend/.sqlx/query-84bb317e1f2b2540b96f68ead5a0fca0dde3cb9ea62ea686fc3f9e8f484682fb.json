@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE quizzes SET answers = $3 WHERE user_id = $1 AND id = $2 AND grades IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "84bb317e1f2b2540b96f68ead5a0fca0dde3cb9ea62ea686fc3f9e8f484682fb"
+}

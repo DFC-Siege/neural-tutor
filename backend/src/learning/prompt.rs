@@ -20,6 +20,12 @@ use crate::{
 };
 
 const ADDED_INSTRUCTIONS: &str = "\
+practice_cards of an answer that teaches words or characters of a language: One card for every one \
+of them, without skipping any, up to fifty. This replaces any lower limit above. Also add a card \
+for each one that an earlier answer taught and that has no card yet. A character and a word that \
+look the same, such as the character は (ha) and the particle は (wa), each get their own card in \
+their own category.
+
 category of a practice card: The kind of card in \
 one or two words, in the plural and in the language of the lesson, such as Characters, Words or \
 Phrases. Never mix kinds, and reuse the categories of the cards the learner already has.

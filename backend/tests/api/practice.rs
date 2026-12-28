@@ -49,3 +49,46 @@ async fn practice_cards_of_a_lesson_can_be_reviewed(database: PgPool) {
     client.send(Method::DELETE, &card_path, json!(null)).await;
     assert_eq!(client.get("/api/practice-cards").await.body, json!([]));
 }
+
+#[sqlx::test]
+async fn a_character_and_a_word_that_look_the_same_both_get_a_card(database: PgPool) {
+    let create_card = |category: &str, back: &str| {
+        json!({
+            "language_code": "ja-JP",
+            "category": category,
+            "front": "は",
+            "back": back,
+            "pronunciation": "",
+            "example": "",
+            "example_translation": "",
+        })
+    };
+    let mut first_lesson = entropy_lesson();
+    first_lesson["practice_cards"] = json!([create_card("Words", "topic marker")]);
+    let mut second_lesson = entropy_lesson();
+    second_lesson["practice_cards"] = json!([
+        create_card("Characters", "ha"),
+        create_card("words", "topic particle"),
+    ]);
+    let answers = [first_lesson, second_lesson].map(|lesson| lesson.to_string());
+    let language_model = FakeLanguageModel::answering_in_turn(answers.to_vec()).await;
+    let mut client = TestClient::registered(database, "learner@example.com").await;
+    client
+        .connect_language_model(&language_model.base_url)
+        .await;
+    let subject_id = client.introduce_entropy().await;
+    let path = format!("/api/subjects/{subject_id}/inquiries");
+    let question = json!({ "question": "Which characters are there?" });
+    let response = client.send(Method::POST, &path, question).await;
+    assert_eq!(response.status, StatusCode::CREATED, "{}", response.body);
+
+    let cards = client.get("/api/practice-cards").await.body;
+    let mut backs: Vec<&str> = cards
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|card| card["back"].as_str().unwrap())
+        .collect();
+    backs.sort();
+    assert_eq!(backs, ["ha", "topic marker"]);
+}

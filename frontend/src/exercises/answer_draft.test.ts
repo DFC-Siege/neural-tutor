@@ -1,5 +1,10 @@
 import { expect, test } from 'vitest'
-import { completeAnswer, createAnswerDraft, restoreAnswerDraft } from './answer_draft'
+import {
+  completeAnswer,
+  createAnswerDraft,
+  restoreAnswerDraft,
+  saveUnfinishedAnswer,
+} from './answer_draft'
 import type { ExerciseAnswer } from './exercise'
 
 test('an untouched question is unanswered, except for an ordering', () => {
@@ -33,4 +38,11 @@ test('an earlier answer can be shown and given again', () => {
     const copy = structuredClone(answer) as ExerciseAnswer
     expect(completeAnswer(restoreAnswerDraft(copy))).toEqual(answer)
   }
+})
+
+test('a half finished matching is kept, and an empty answer is not', () => {
+  const matching = { kind: 'matching' as const, matches: ['ka', undefined] }
+  const saved = saveUnfinishedAnswer(matching)
+  expect(saved && restoreAnswerDraft(saved)).toEqual(matching)
+  expect(saveUnfinishedAnswer({ kind: 'open', answer: ' ' })).toBeNull()
 })

@@ -48,7 +48,7 @@ the current subject, related_to otherwise. Each summary is one sentence that mak
 curious.
 
 practice_cards: Usually empty. Only add cards for what cannot be reasoned out and has to be known by \
-heart to go on, such as the words and characters of a language, at most eight. Never add a card for \
+heart to go on, such as the words and characters of a language. Never add a card for \
 something the learner can understand or look up, or one they already have. The front asks and the back answers, both short. The front never gives the answer away. \
 example is a short sentence that uses it. For a foreign language, the front is the word or character \
 in its own script, the back its meaning, or its sound for a character that only stands for a sound. \

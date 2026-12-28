@@ -1,6 +1,8 @@
+use std::collections::HashSet;
+
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use sqlx::{PgConnection, PgPool};
+use sqlx::{PgConnection, PgExecutor, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
@@ -55,9 +57,17 @@ pub async fn insert_cards(
     subject_id: SubjectId,
     cards: &[NewPracticeCard],
 ) -> sqlx::Result<()> {
-    let complete_cards = cards
+    let known_cards = describe_cards_of_subject(&mut *database, user_id, subject_id).await?;
+    let known_cards: HashSet<String> = known_cards
         .iter()
-        .filter(|card| !card.front.trim().is_empty() && !card.back.trim().is_empty());
+        .map(|description| description.to_lowercase())
+        .collect();
+    let complete_cards = cards.iter().filter(|card| {
+        let description = describe_card(card.front.trim(), card.category.trim());
+        !card.front.trim().is_empty()
+            && !card.back.trim().is_empty()
+            && !known_cards.contains(&description.to_lowercase())
+    });
     for card in complete_cards {
         let language_code = Some(card.language_code.trim()).filter(|code| !code.is_empty());
         sqlx::query!(
@@ -79,7 +89,7 @@ pub async fn insert_cards(
             Private(card.pronunciation.trim()) as _,
             Private(card.example.trim()) as _,
             Private(card.example_translation.trim()) as _,
-            fingerprint_card(language_code, card.front.trim())?,
+            fingerprint_card(language_code, card.category.trim(), card.front.trim())?,
         )
         .execute(&mut *database)
         .await?;
@@ -113,8 +123,12 @@ pub async fn find_cards(database: &PgPool, user_id: UserId) -> sqlx::Result<Vec<
     .await
 }
 
+fn describe_card(front: &str, category: &str) -> String {
+    format!("{front} ({category})")
+}
+
 pub async fn describe_cards_of_subject(
-    database: &PgPool,
+    database: impl PgExecutor<'_>,
     user_id: UserId,
     subject_id: SubjectId,
 ) -> sqlx::Result<Vec<String>> {
@@ -132,7 +146,7 @@ pub async fn describe_cards_of_subject(
     .await?;
     Ok(cards
         .into_iter()
-        .map(|card| format!("{} ({})", card.front.0, card.category.0))
+        .map(|card| describe_card(&card.front.0, &card.category.0))
         .collect())
 }
 
