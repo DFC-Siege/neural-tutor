@@ -12,7 +12,7 @@ defineEmits<{
 
 <template>
   <section
-    class="absolute inset-x-3 bottom-16 grid max-h-[45%] gap-3 overflow-y-auto rounded-control border border-border bg-surface p-4 md:inset-x-auto md:top-4 md:right-4 md:bottom-auto md:max-h-[calc(100%-6rem)] md:w-popup md:max-w-[45%]"
+    class="absolute inset-x-3 bottom-16 grid max-h-[45%] gap-3 overflow-y-auto rounded-control border border-border bg-surface p-4 md:inset-x-auto md:top-16 md:right-3 md:bottom-auto md:max-h-[calc(100%-8rem)] md:w-popup md:max-w-[45%]"
   >
     <div class="flex items-start justify-between gap-2">
       <h2 class="text-xl font-semibold wrap-anywhere">{{ subject.overview.title }}</h2>

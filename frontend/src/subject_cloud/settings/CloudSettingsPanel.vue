@@ -34,7 +34,7 @@ function change(name: CloudSettingName, event: Event) {
 
 <template>
   <div
-    class="absolute right-3 bottom-16 grid max-h-[calc(100%-6rem)] w-72 max-w-[calc(100%-1.5rem)] gap-4 overflow-y-auto rounded-control border border-border bg-surface p-4"
+    class="absolute top-16 right-3 grid max-h-[calc(100%-5rem)] w-72 max-w-[calc(100%-1.5rem)] gap-4 overflow-y-auto rounded-control border border-border bg-surface p-4"
   >
     <label v-for="name in mainSettings" :key="name" class="grid gap-1 text-sm">
       {{ translate(labels[name]) }}
