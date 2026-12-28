@@ -50,7 +50,7 @@ pub async fn find_category_paths(database: &PgPool, user_id: UserId) -> sqlx::Re
     Ok(paths)
 }
 
-fn describe_path(category: &Category, categories: &[Category]) -> String {
+pub fn describe_path(category: &Category, categories: &[Category]) -> String {
     let parent = categories
         .iter()
         .find(|parent| Some(parent.id) == category.parent_category_id);

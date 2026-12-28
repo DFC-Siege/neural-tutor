@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgExecutor, PgPool};
 use uuid::Uuid;
 
-use super::category::CategoryId;
+use super::{category::CategoryId, classification::SubjectScope};
 use crate::{
     accounts::user::UserId,
     privacy::{fingerprint::fingerprint_title, private::Private},
@@ -33,7 +33,8 @@ pub struct Subject {
     pub id: SubjectId,
     pub title: SubjectTitle,
     pub summary: String,
-    pub category_id: Option<CategoryId>,
+    pub category_ids: Vec<CategoryId>,
+    pub scope: Option<SubjectScope>,
 }
 
 impl SubjectTitle {
@@ -64,7 +65,12 @@ pub async fn find_subjects(database: &PgPool, user_id: UserId) -> sqlx::Result<V
             id AS "id: SubjectId",
             title AS "title: Private<SubjectTitle>",
             summary AS "summary: Private<String>",
-            category_id AS "category_id: CategoryId"
+            scope AS "scope: SubjectScope",
+            ARRAY(
+                SELECT category_id FROM subject_categories
+                WHERE subject_id = subjects.id
+                ORDER BY position
+            ) AS "category_ids!: Vec<CategoryId>"
         FROM subjects
         WHERE user_id = $1
         ORDER BY created_at
@@ -87,7 +93,12 @@ pub async fn find_subject_by_id(
             id AS "id: SubjectId",
             title AS "title: Private<SubjectTitle>",
             summary AS "summary: Private<String>",
-            category_id AS "category_id: CategoryId"
+            scope AS "scope: SubjectScope",
+            ARRAY(
+                SELECT category_id FROM subject_categories
+                WHERE subject_id = subjects.id
+                ORDER BY position
+            ) AS "category_ids!: Vec<CategoryId>"
         FROM subjects
         WHERE user_id = $1 AND id = $2
         "#,
@@ -110,7 +121,12 @@ pub async fn find_subject_by_title(
             id AS "id: SubjectId",
             title AS "title: Private<SubjectTitle>",
             summary AS "summary: Private<String>",
-            category_id AS "category_id: CategoryId"
+            scope AS "scope: SubjectScope",
+            ARRAY(
+                SELECT category_id FROM subject_categories
+                WHERE subject_id = subjects.id
+                ORDER BY position
+            ) AS "category_ids!: Vec<CategoryId>"
         FROM subjects
         WHERE user_id = $1 AND fingerprint = $2
         "#,
@@ -165,7 +181,12 @@ pub async fn find_or_insert_subject(
             id AS "id: SubjectId",
             title AS "title: Private<SubjectTitle>",
             summary AS "summary: Private<String>",
-            category_id AS "category_id: CategoryId"
+            scope AS "scope: SubjectScope",
+            ARRAY(
+                SELECT category_id FROM subject_categories
+                WHERE subject_id = subjects.id
+                ORDER BY position
+            ) AS "category_ids!: Vec<CategoryId>"
         "#,
         Uuid::now_v7(),
         user_id.0,
@@ -193,7 +214,12 @@ pub async fn insert_or_update_subject(
             id AS "id: SubjectId",
             title AS "title: Private<SubjectTitle>",
             summary AS "summary: Private<String>",
-            category_id AS "category_id: CategoryId"
+            scope AS "scope: SubjectScope",
+            ARRAY(
+                SELECT category_id FROM subject_categories
+                WHERE subject_id = subjects.id
+                ORDER BY position
+            ) AS "category_ids!: Vec<CategoryId>"
         "#,
         Uuid::now_v7(),
         user_id.0,
@@ -203,23 +229,6 @@ pub async fn insert_or_update_subject(
     )
     .fetch_one(database)
     .await
-}
-
-pub async fn assign_category(
-    database: &mut PgConnection,
-    user_id: UserId,
-    subject_id: SubjectId,
-    category_id: CategoryId,
-) -> sqlx::Result<()> {
-    sqlx::query!(
-        "UPDATE subjects SET category_id = $3 WHERE user_id = $1 AND id = $2",
-        user_id.0,
-        subject_id.0,
-        category_id.0,
-    )
-    .execute(database)
-    .await?;
-    Ok(())
 }
 
 #[cfg(test)]

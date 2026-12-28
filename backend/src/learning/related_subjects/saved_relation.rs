@@ -7,12 +7,13 @@ use super::{
 use crate::{
     accounts::user::UserId,
     knowledge_graph::{
+        classification::classify_subject,
         connection::{
             SubjectConnection, SubjectConnectionKind, are_connected, insert_subject_connection,
         },
         subject::{SubjectId, SubjectTitle, find_or_insert_subject, find_subject_by_title},
     },
-    learning::lessons::{lesson::RelatedSubject, saved_lesson::save_category},
+    learning::lessons::lesson::RelatedSubject,
 };
 
 pub struct TeachingPlaces<'a> {
@@ -57,9 +58,9 @@ pub async fn save_related_subject(
     let summary = &related_subject.summary;
     let related = find_or_insert_subject(&mut *database, user_id, &title, summary).await?;
     connect_suggesting_subjects(&mut *database, user_id, &related).await?;
-    if related.category_id.is_none() {
-        let category_path = &related_subject.category_path;
-        save_category(&mut *database, user_id, related.id, category_path).await?;
+    if related.scope.is_none() {
+        let classification = &related_subject.classification;
+        classify_subject(&mut *database, user_id, related.id, classification).await?;
     }
     let connection = SubjectConnection {
         from_subject_id: subject_id,

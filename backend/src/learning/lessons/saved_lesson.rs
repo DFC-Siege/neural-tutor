@@ -13,8 +13,8 @@ use super::{
 use crate::{
     accounts::user::UserId,
     knowledge_graph::{
-        category::find_or_insert_category_path,
-        subject::{SubjectId, SubjectTitle, assign_category, insert_or_update_subject},
+        classification::classify_subject,
+        subject::{SubjectId, SubjectTitle, insert_or_update_subject},
     },
     learning::{
         inquiry::{InquiryId, InquiryPlacement, NewInquiry, find_chapter_lesson, insert_inquiry},
@@ -94,8 +94,14 @@ pub async fn save_lesson(
             video_would_help: false,
         });
     }
-    if subject.category_id.is_none() || placement == InquiryPlacement::Introduction {
-        save_category(&mut transaction, user_id, subject_id, &lesson.category_path).await?;
+    if subject.scope.is_none() || placement == InquiryPlacement::Introduction {
+        classify_subject(
+            &mut transaction,
+            user_id,
+            subject_id,
+            &lesson.classification,
+        )
+        .await?;
     }
     insert_cards(
         &mut transaction,
@@ -187,16 +193,4 @@ pub async fn lock_knowledge_graph(
     .fetch_optional(database)
     .await?;
     Ok(())
-}
-
-pub async fn save_category(
-    database: &mut PgConnection,
-    user_id: UserId,
-    subject_id: SubjectId,
-    category_path: &[String],
-) -> sqlx::Result<()> {
-    match find_or_insert_category_path(database, user_id, category_path).await? {
-        Some(category_id) => assign_category(database, user_id, subject_id, category_id).await,
-        None => Ok(()),
-    }
 }

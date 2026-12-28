@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use super::{
     appearance::{Appearance, save_appearance},
     authenticated_user::{AuthenticatedUser, SESSION_COOKIE_NAME},
+    cloud_settings::{CloudSettings, save_cloud_settings},
     content_access::{OpenedContent, open_content},
     credentials::{Credentials, CredentialsRequest},
     language::{Language, save_language},
@@ -34,6 +35,7 @@ pub fn account_routes() -> Router<ApplicationState> {
         .route("/account", get(show_account).post(register))
         .route("/account/language", put(choose_language))
         .route("/account/appearance", put(choose_appearance))
+        .route("/account/cloud-settings", put(choose_cloud_settings))
         .route("/session", post(log_in).delete(log_out))
 }
 
@@ -86,6 +88,15 @@ async fn choose_appearance(
     Json(appearance): Json<Appearance>,
 ) -> ApplicationResult<StatusCode> {
     save_appearance(&state.database, authenticated_user.user_id, appearance).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn choose_cloud_settings(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+    Json(settings): Json<CloudSettings>,
+) -> ApplicationResult<StatusCode> {
+    save_cloud_settings(&state.database, authenticated_user.user_id, settings).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

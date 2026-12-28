@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        INSERT INTO users (id, email, password_hash, password_is_temporary)\n        VALUES ($1, $2, $3, $4)\n        ON CONFLICT DO NOTHING\n        RETURNING id AS \"id: UserId\", email, language AS \"language: Language\",\n            appearance AS \"appearance: Json<Appearance>\", recovery_code_is_saved\n        ",
+  "query": "\n        SELECT id AS \"id: UserId\", email, language AS \"language: Language\",\n            appearance AS \"appearance: Json<Appearance>\",\n            cloud_settings AS \"cloud_settings: Json<CloudSettings>\", recovery_code_is_saved\n        FROM users\n        WHERE id = $1\n        ",
   "describe": {
     "columns": [
       {
@@ -62,6 +62,17 @@
       },
       {
         "ordinal": 4,
+        "name": "cloud_settings: Json<CloudSettings>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "cloud_settings"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
         "name": "recovery_code_is_saved",
         "type_info": "Bool",
         "origin": {
@@ -74,10 +85,7 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid",
-        "Text",
-        "Text",
-        "Bool"
+        "Uuid"
       ]
     },
     "nullable": [
@@ -85,8 +93,9 @@
       false,
       true,
       true,
+      true,
       false
     ]
   },
-  "hash": "ef4753955c65ba4c2003fcf3d9aa447f691e67f4984874f49e835dbdaef89457"
+  "hash": "8212d82a3640352bfd6e523e644756ad8619630a688d95fd793b6c56d3478713"
 }

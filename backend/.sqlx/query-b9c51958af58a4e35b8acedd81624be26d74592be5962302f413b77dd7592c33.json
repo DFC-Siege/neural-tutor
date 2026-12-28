@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH scopes AS (\n            UPDATE subjects\n            SET scope = subject_suggestions.scope\n            FROM subject_suggestions\n            WHERE subjects.user_id = $1 AND subjects.id = $3\n                AND subject_suggestions.user_id = $1 AND subject_suggestions.id = $2\n        )\n        INSERT INTO subject_categories (user_id, subject_id, category_id, position)\n        SELECT user_id, $3, category_id, position\n        FROM suggestion_categories\n        WHERE user_id = $1 AND suggestion_id = $2\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b9c51958af58a4e35b8acedd81624be26d74592be5962302f413b77dd7592c33"
+}

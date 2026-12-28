@@ -6,7 +6,11 @@ use super::{
     learning_plan::LearningPlan,
 };
 use crate::{
-    knowledge_graph::subject::SubjectTitle, language_models::providers::LanguageModelPrompt,
+    knowledge_graph::{
+        classification::{CLASSIFICATION_INSTRUCTIONS, Classification},
+        subject::SubjectTitle,
+    },
+    language_models::providers::LanguageModelPrompt,
     sources::passage::Passage,
 };
 
@@ -35,10 +39,6 @@ repeating them. Unopened chapters are replaced by your answer: include those tha
 
 subject_summary: One or two sentences that introduce the subject.
 
-category_path: The categories of the subject from broad to specific, two to four levels. Each item \
-is one name such as Biology, never a path such as Science > Biology. Reuse known categories when \
-they fit. Never use the subject itself as a category.
-
 Write in the language of the learner's request, never in the language they are learning.";
 
 const MAXIMUM_DRAFTED_CHAPTERS: usize = 12;
@@ -49,7 +49,7 @@ pub struct PlanDraft {
     pub approach: String,
     pub chapters: Vec<ChapterDraft>,
     pub subject_summary: String,
-    pub category_path: Vec<String>,
+    pub classification: Classification,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -90,7 +90,10 @@ pub fn build_plan_prompt(context: PlanContext) -> LanguageModelPrompt {
             .collect()
     };
     LanguageModelPrompt {
-        instructions: format!("{PLAN_INSTRUCTIONS}{}", context.writing_instructions),
+        instructions: format!(
+            "{PLAN_INSTRUCTIONS}\n\n{CLASSIFICATION_INSTRUCTIONS}{}",
+            context.writing_instructions
+        ),
         message: format!(
             "Known categories:\n{}\n\nPublished curricula:\n{curricula}\n\
              Opened chapters:\n{}\nUnopened chapters:\n{}\n\

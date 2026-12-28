@@ -11,11 +11,12 @@ use crate::{
     accounts::{language::find_writing_instructions, user::UserId},
     knowledge_graph::{
         category::find_category_paths,
+        classification::classify_subject,
         subject::{SubjectId, SubjectTitle, find_or_insert_subject, find_subject_by_id},
     },
     language_models::language_model::LanguageModel,
     learning::{
-        lessons::saved_lesson::{lock_knowledge_graph, save_category},
+        lessons::saved_lesson::lock_knowledge_graph,
         question_attachments::QuestionAttachments,
         related_subjects::subject_suggestion::connect_suggesting_subjects,
         requested_subject::{RequestedSubject, find_requested_subject},
@@ -134,8 +135,8 @@ async fn save_plan(
     let subject =
         find_or_insert_subject(&mut transaction, user_id, title, &draft.subject_summary).await?;
     connect_suggesting_subjects(&mut transaction, user_id, &subject).await?;
-    if subject.category_id.is_none() {
-        save_category(&mut transaction, user_id, subject.id, &draft.category_path).await?;
+    if subject.scope.is_none() {
+        classify_subject(&mut transaction, user_id, subject.id, &draft.classification).await?;
     }
     insert_or_update_learning_plan(&mut transaction, user_id, subject.id, wish, &draft.approach)
         .await?;

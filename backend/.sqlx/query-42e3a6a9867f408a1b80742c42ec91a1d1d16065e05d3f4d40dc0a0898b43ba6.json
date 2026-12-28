@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO subject_categories (user_id, subject_id, category_id, position)\n        SELECT $1, $2, category_id, position\n        FROM unnest($3::uuid[]) WITH ORDINALITY AS chosen (category_id, position)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "42e3a6a9867f408a1b80742c42ec91a1d1d16065e05d3f4d40dc0a0898b43ba6"
+}

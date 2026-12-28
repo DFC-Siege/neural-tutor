@@ -17,4 +17,5 @@ pub mod requested_subject;
 pub mod routes;
 pub mod stored_media;
 pub mod subject_details;
+pub mod subject_sorting;
 pub mod tutor_instructions;

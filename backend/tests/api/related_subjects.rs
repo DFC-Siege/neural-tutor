@@ -7,9 +7,6 @@ use crate::support::{
     test_client::TestClient,
 };
 
-const SUGGEST_UNOPENED_SUBJECTS: &str =
-    include_str!("../../migrations/0038_suggest_unopened_subjects.sql");
-
 fn lesson_teaching(taught_at_places: &[usize]) -> Value {
     let mut lesson = entropy_lesson();
     lesson["related_subjects"][0]["taught_at_places"] = json!(taught_at_places);
@@ -21,7 +18,7 @@ fn plan() -> Value {
         "approach": "From everyday mixing to counting.",
         "chapters": [{ "title": "Chance", "goal": "Explain chance." }],
         "subject_summary": "Entropy is about arrangements.",
-        "category_path": ["Science", "Physics"],
+        "classification": { "category_paths": [["Science", "Physics"]], "scope": "medium" },
     })
 }
 
@@ -146,25 +143,14 @@ async fn an_unknown_place_leaves_a_suggestion(database: PgPool) {
 }
 
 #[sqlx::test]
-async fn unopened_subjects_become_suggestions_that_can_be_matched(database: PgPool) {
+async fn suggestions_can_be_matched_with_lessons(database: PgPool) {
     let matches = json!({ "matches": [
         { "suggestion_number": 1, "place_number": 1 },
         { "suggestion_number": 1, "place_number": 7 },
         { "suggestion_number": 0, "place_number": 1 },
     ] });
-    let (mut client, _language_model) =
-        learn_with(database.clone(), &[entropy_lesson(), matches]).await;
+    let (mut client, _language_model) = learn_with(database, &[entropy_lesson(), matches]).await;
     let entropy_id = client.introduce_entropy().await;
-    client.open_suggestion(&entropy_id).await;
-
-    let mut transaction = database.begin().await.unwrap();
-    sqlx::raw_sql(SUGGEST_UNOPENED_SUBJECTS)
-        .execute(&mut *transaction)
-        .await
-        .unwrap();
-    transaction.commit().await.unwrap();
-    assert!(find_subject(&mut client, "Probability").await.is_none());
-    assert!(find_subject(&mut client, "Entropy").await.is_some());
     let suggestions = load_suggestions(&mut client, &entropy_id).await;
     assert_eq!(suggestions[0]["title"], "Probability");
     assert_eq!(suggestions[0]["summary"], "How likely things are.");
@@ -174,25 +160,8 @@ async fn unopened_subjects_become_suggestions_that_can_be_matched(database: PgPo
     assert_eq!(response.body, json!({ "matched_count": 1 }));
     let probability = find_subject(&mut client, "Probability").await.unwrap();
     assert_eq!(probability["progress"]["status"], "taught_elsewhere");
-    assert_ne!(probability["category_id"], Value::Null);
-}
-
-#[sqlx::test]
-async fn favorite_subjects_without_lessons_are_kept(database: PgPool) {
-    let (mut client, _language_model) = learn_with(database.clone(), &[entropy_lesson()]).await;
-    let entropy_id = client.introduce_entropy().await;
-    let probability_id = client.open_suggestion(&entropy_id).await;
-    let path = format!("/api/subjects/{probability_id}/favorite");
-    let response = client.send(Method::PUT, &path, Value::Null).await;
-    assert!(response.status.is_success(), "{}", response.status);
-
-    let mut transaction = database.begin().await.unwrap();
-    sqlx::raw_sql(SUGGEST_UNOPENED_SUBJECTS)
-        .execute(&mut *transaction)
-        .await
-        .unwrap();
-    transaction.commit().await.unwrap();
-    assert!(find_subject(&mut client, "Probability").await.is_some());
+    assert_eq!(probability["category_ids"].as_array().unwrap().len(), 1);
+    assert_eq!(probability["scope"], "medium");
 }
 
 #[sqlx::test]

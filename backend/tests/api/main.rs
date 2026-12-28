@@ -20,4 +20,5 @@ mod search;
 mod shared_language_model;
 mod sources;
 mod speech;
+mod subject_sorting;
 mod support;

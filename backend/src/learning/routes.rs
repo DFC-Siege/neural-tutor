@@ -16,6 +16,7 @@ use super::{
     question::Question,
     removal::{delete_subject, remove_source_from_subject},
     subject_details::{SubjectDetails, load_subject_details},
+    subject_sorting::sort_subjects,
 };
 use crate::{
     accounts::authenticated_user::AuthenticatedUser,
@@ -73,6 +74,11 @@ struct AttemptRequest {
     answer: ExerciseAnswer,
 }
 
+#[derive(Serialize)]
+struct SortedSubjects {
+    sorted_count: usize,
+}
+
 pub fn learning_routes() -> Router<ApplicationState> {
     Router::new()
         .route("/custom-tools/{tool_id}/uses", get(show_uses_of_tool))
@@ -80,6 +86,7 @@ pub fn learning_routes() -> Router<ApplicationState> {
             "/subjects",
             post(introduce_new_subject).layer(DefaultBodyLimit::max(MAXIMUM_QUESTION_BYTES)),
         )
+        .route("/subjects/classifications", post(classify_subjects))
         .route(
             "/subjects/{subject_id}",
             get(show_subject).delete(remove_subject),
@@ -100,6 +107,14 @@ pub fn learning_routes() -> Router<ApplicationState> {
             "/lesson-exercises/{exercise_id}/attempts",
             post(answer_exercise),
         )
+}
+
+async fn classify_subjects(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+) -> ApplicationResult<Json<SortedSubjects>> {
+    let sorted_count = sort_subjects(&state, authenticated_user.user_id).await?;
+    Ok(Json(SortedSubjects { sorted_count }))
 }
 
 async fn show_subject(

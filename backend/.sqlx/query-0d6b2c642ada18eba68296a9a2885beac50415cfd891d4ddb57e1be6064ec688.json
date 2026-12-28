@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE subjects SET scope = $3 WHERE user_id = $1 AND id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        {
+          "Custom": {
+            "name": "subject_scope",
+            "kind": {
+              "Enum": [
+                "broad",
+                "medium",
+                "narrow"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0d6b2c642ada18eba68296a9a2885beac50415cfd891d4ddb57e1be6064ec688"
+}

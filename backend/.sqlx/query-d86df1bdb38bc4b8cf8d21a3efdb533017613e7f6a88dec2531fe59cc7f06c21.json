@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM subject_categories WHERE user_id = $1 AND subject_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d86df1bdb38bc4b8cf8d21a3efdb533017613e7f6a88dec2531fe59cc7f06c21"
+}

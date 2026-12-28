@@ -140,3 +140,24 @@ async fn a_chosen_appearance_is_kept(database: PgPool) {
         .await;
     assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
 }
+
+#[sqlx::test]
+async fn chosen_cloud_settings_are_kept(database: PgPool) {
+    let mut client = TestClient::registered(database, "learner@example.com").await;
+    let account = client.get("/api/account").await;
+    assert_eq!(account.body["cloud_settings"], Value::Null);
+
+    let mut settings = json!({
+        "space": 0, "pushBetweenGroups": 100, "pushBetweenUnrelated": 50,
+        "pullBetweenRelated": 50, "holdGroupsTogether": 50, "movement": 20,
+    });
+    let path = "/api/account/cloud-settings";
+    let response = client.send(Method::PUT, path, settings.clone()).await;
+    assert_eq!(response.status, StatusCode::NO_CONTENT);
+    let account = client.get("/api/account").await;
+    assert_eq!(account.body["cloud_settings"], settings);
+
+    settings["space"] = json!(101);
+    let response = client.send(Method::PUT, path, settings).await;
+    assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
+}

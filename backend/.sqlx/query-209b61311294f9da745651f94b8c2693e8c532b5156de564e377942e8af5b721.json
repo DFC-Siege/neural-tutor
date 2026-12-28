@@ -1,0 +1,86 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO subjects (id, user_id, title, summary, fingerprint)\n        VALUES ($1, $2, $3, $4, $5)\n        ON CONFLICT (user_id, fingerprint) DO UPDATE SET summary = excluded.summary\n        RETURNING\n            id AS \"id: SubjectId\",\n            title AS \"title: Private<SubjectTitle>\",\n            summary AS \"summary: Private<String>\",\n            scope AS \"scope: SubjectScope\",\n            ARRAY(\n                SELECT category_id FROM subject_categories\n                WHERE subject_id = subjects.id\n                ORDER BY position\n            ) AS \"category_ids!: Vec<CategoryId>\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: SubjectId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "subjects",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title: Private<SubjectTitle>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "subjects",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "summary: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "subjects",
+            "name": "summary"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "scope: SubjectScope",
+        "type_info": {
+          "Custom": {
+            "name": "subject_scope",
+            "kind": {
+              "Enum": [
+                "broad",
+                "medium",
+                "narrow"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "subjects",
+            "name": "scope"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "category_ids!: Vec<CategoryId>",
+        "type_info": "UuidArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bytea",
+        "Bytea",
+        "Bytea"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "209b61311294f9da745651f94b8c2693e8c532b5156de564e377942e8af5b721"
+}

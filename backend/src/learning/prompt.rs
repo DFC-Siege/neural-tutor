@@ -5,7 +5,7 @@ use crate::{
         lesson_instructions::{describe_catalog, describe_custom_tool_instructions},
     },
     exercises::exercise_draft::EXERCISE_INSTRUCTIONS,
-    knowledge_graph::subject::SubjectTitle,
+    knowledge_graph::{classification::CLASSIFICATION_INSTRUCTIONS, subject::SubjectTitle},
     language_models::{
         providers::{LanguageModelPrompt, PromptImage},
         saved_connection::ConnectionId,
@@ -113,7 +113,8 @@ pub fn build_lesson_prompt(context: LessonContext) -> LanguageModelPrompt {
 
     LanguageModelPrompt {
         instructions: format!(
-            "{}\n\n{ADDED_INSTRUCTIONS}\n\n{EXERCISE_INSTRUCTIONS}\n\n{}{}",
+            "{}\n\n{CLASSIFICATION_INSTRUCTIONS} It applies to the subject and to each related \
+             subject.\n\n{ADDED_INSTRUCTIONS}\n\n{EXERCISE_INSTRUCTIONS}\n\n{}{}",
             context.instructions,
             describe_custom_tool_instructions(context.tool_builder),
             context.writing_instructions,

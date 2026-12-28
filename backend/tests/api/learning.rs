@@ -136,7 +136,7 @@ async fn opened_suggestions_are_categorized(database: PgPool) {
         .find(|category| category["name"] == "Mathematics")
         .unwrap();
     let probability = find_subject(&overview, "Probability");
-    assert_eq!(probability["category_id"], mathematics["id"]);
+    assert_eq!(probability["category_ids"], json!([mathematics["id"]]));
 }
 
 #[sqlx::test]

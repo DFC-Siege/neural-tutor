@@ -39,17 +39,13 @@ invent a deeper reason to avoid reaching a foundation.
 subject_summary: Two or three sentences that summarize what the learner has seen about the subject \
 so far, including this answer.
 
-category_path: The categories of the subject from broad to specific, two to four \
-levels. Each item is one name such as Biology, never a path such as Science > Biology. Reuse \
-known categories when they fit. Never use the subject itself as a category.
-
 related_subjects: Up to four distinct, reusable concepts that this answer touches and that deserve \
 their own place in the graph. Use short canonical titles, and reuse a known title when it means the \
 same concept. Do not list the subject itself or turn questions into subjects. The connection kind \
 describes how the current subject relates to the other one: prerequisite when the other subject \
 should be understood first, explained_by when it holds the deeper reason, part_of when it contains \
 the current subject, related_to otherwise. Each summary is one sentence that makes the learner \
-curious. Each category_path follows the same rules as that of the subject.
+curious.
 
 practice_cards: Usually empty. Only add cards for what cannot be reasoned out and has to be known by \
 heart to go on, such as the words and characters of a language, at most eight. Never add a card for \

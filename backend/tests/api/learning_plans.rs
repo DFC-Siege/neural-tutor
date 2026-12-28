@@ -16,7 +16,7 @@ fn plan(chapter_titles: &[&str]) -> Value {
         "approach": "From everyday mixing to counting.",
         "chapters": chapters,
         "subject_summary": "Entropy is about arrangements.",
-        "category_path": ["Science", "Physics"],
+        "classification": { "category_paths": [["Science", "Physics"]], "scope": "medium" },
     })
 }
 

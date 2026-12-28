@@ -81,19 +81,19 @@ pub fn entropy_lesson() -> Value {
         "citations": [],
         "depth": "goes_deeper",
         "subject_summary": "Entropy measures how many arrangements look the same.",
-        "category_path": ["Science", "Physics", "Thermodynamics"],
+        "classification": { "category_paths": [["Science", "Physics", "Thermodynamics"]], "scope": "medium" },
         "related_subjects": [
             {
                 "title": "Probability",
                 "summary": "How likely things are.",
-                "category_path": ["Mathematics"],
+                "classification": { "category_paths": [["Mathematics"]], "scope": "medium" },
                 "connection_kind": "explained_by",
                 "taught_at_places": [],
             },
             {
                 "title": "ENTROPY",
                 "summary": "The subject itself.",
-                "category_path": ["Science"],
+                "classification": { "category_paths": [["Science"]], "scope": "medium" },
                 "connection_kind": "related_to",
                 "taught_at_places": [],
             },

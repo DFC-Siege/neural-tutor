@@ -1,6 +1,7 @@
 pub mod access_token;
 pub mod appearance;
 pub mod authenticated_user;
+pub mod cloud_settings;
 pub mod content_access;
 pub mod credentials;
 pub mod fresh_start;
