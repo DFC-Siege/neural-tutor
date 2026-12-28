@@ -210,6 +210,10 @@ mod tests {
                 "Schema is too complex for compilation.",
                 "the answer format is too complex",
             ),
+            (
+                "The compiled grammar is too large, which would cause performance issues.",
+                "the answer format is too complex",
+            ),
             ("A private question", "no known reason"),
         ] {
             let api = MockHttpClient::new();

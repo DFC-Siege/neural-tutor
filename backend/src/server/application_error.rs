@@ -9,7 +9,7 @@ use tracing::error;
 
 pub type ApplicationResult<T> = Result<T, ApplicationError>;
 
-const SCHEMA_TOO_COMPLEX: &str = "too complex";
+const SCHEMA_TOO_COMPLEX: [&str; 2] = ["Schema is too complex", "grammar is too large"];
 
 #[derive(Debug, Error)]
 pub enum ApplicationError {
@@ -60,7 +60,7 @@ impl ApplicationError {
                 message.split(": ").next().unwrap_or_default().to_owned()
             }
             Self::LanguageModelRejected { status, message } => {
-                let reason = match message.contains(SCHEMA_TOO_COMPLEX) {
+                let reason = match SCHEMA_TOO_COMPLEX.iter().any(|text| message.contains(text)) {
                     true => "the answer format is too complex",
                     false => "no known reason",
                 };
