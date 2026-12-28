@@ -4,6 +4,7 @@ mod annotations;
 mod assessment;
 mod custom_tools;
 mod encryption;
+mod frontend_files;
 mod language_models;
 mod learning;
 mod learning_plans;

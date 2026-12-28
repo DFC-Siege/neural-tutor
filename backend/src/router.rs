@@ -1,16 +1,14 @@
-use std::path::Path;
-
 use axum::{Router, middleware::from_fn_with_state};
-use tower_http::{
-    services::{ServeDir, ServeFile},
-    trace::TraceLayer,
-};
+use tower_http::trace::TraceLayer;
 
 use crate::{
     accounts::{self, authenticated_user::open_session},
     administration, annotations, assessment, custom_tools, language_models, learning,
     lesson_review, mcp, media, overview, practice, search,
-    server::{application_error::ApplicationError, application_state::ApplicationState},
+    server::{
+        application_error::ApplicationError, application_state::ApplicationState,
+        frontend_files::serve_frontend,
+    },
     sources, speech,
 };
 
@@ -60,8 +58,4 @@ pub fn build_administration_router(state: ApplicationState) -> Router {
         .fallback_service(frontend)
         .layer(TraceLayer::new_for_http())
         .with_state(state)
-}
-
-fn serve_frontend(directory: &Path) -> ServeDir<ServeFile> {
-    ServeDir::new(directory).fallback(ServeFile::new(directory.join("index.html")))
 }
