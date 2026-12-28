@@ -29,8 +29,8 @@ const highlightSize = 0.86
 const longestArm = 440
 const smallestDeviation = 10
 
-export function createCloudDrawing() {
-  const shader = createCloudShader()
+export function createCloudDrawing(repaint: () => void) {
+  const shader = createCloudShader(repaint)
   let litHighlight: Highlight | null = null
   let litBridges: Bridge[] = []
 

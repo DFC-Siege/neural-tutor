@@ -65,31 +65,41 @@ function pairSubjects(
   )
   return destinations.flatMap((first, index) =>
     destinations.slice(index + 1).map((second) => {
-      const a = first.subject
-      const b = second.subject
-      const areConnected = a.neighbors.has(b)
-      const areApart = findGroup(a) !== findGroup(b)
-      const haveSameTopic = a.mainTopic === b.mainTopic
+      const firstSubject = first.subject
+      const secondSubject = second.subject
+      const areConnected = firstSubject.neighbors.has(secondSubject)
+      const areApart = findGroup(firstSubject) !== findGroup(secondSubject)
+      const haveSameTopic = firstSubject.mainTopic === secondSubject.mainTopic
       const isBridge = areApart && areConnected
-      const tie = areApart ? (ties.get(findGroup(a).id + findGroup(b).id) ?? 0) : 0
-      const bridgeCount = Math.max(1, farBridges.get(a) ?? 1, farBridges.get(b) ?? 1)
+      const tie = areApart
+        ? (ties.get(findGroup(firstSubject).id + findGroup(secondSubject).id) ?? 0)
+        : 0
+      const bridgeCount = Math.max(
+        1,
+        farBridges.get(firstSubject) ?? 1,
+        farBridges.get(secondSubject) ?? 1,
+      )
 
       let affinity = haveSameTopic ? 1 : 0.4
       let distance = haveSameTopic ? 1 : 1.15
       if (isBridge) {
-        affinity = (2.6 * Math.sqrt(Math.min(a.breadth, b.breadth))) / bridgeCount
+        affinity =
+          (2.6 * Math.sqrt(Math.min(firstSubject.breadth, secondSubject.breadth))) / bridgeCount
       } else if (areApart) {
         affinity = 0
         distance = 1.25 + (2.7 * forces.groupPush - 1.25) * (1 - tie)
       }
-      if (!areConnected && !shareTopic(a, b)) {
+      if (!areConnected && !shareTopic(firstSubject, secondSubject)) {
         distance *= 1 + (forces.unrelatedPush - 1) * (1 - tie)
       }
-      const basicGap = map.isSmall ? 78 : a.breadth + b.breadth < 4 ? 72 : 56
+      const basicGap = map.isSmall ? 78 : firstSubject.breadth + secondSubject.breadth < 4 ? 72 : 56
       return {
         first,
         second,
-        attraction: affinity === 0 ? 0 : rateLikeness(a, b) * forces.relatedPull * affinity,
+        attraction:
+          affinity === 0
+            ? 0
+            : rateLikeness(firstSubject, secondSubject) * forces.relatedPull * affinity,
         gap: basicGap * forces.spacing * distance,
       }
     }),

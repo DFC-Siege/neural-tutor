@@ -58,7 +58,7 @@ pub async fn save_related_subject(
     let summary = &related_subject.summary;
     let related = find_or_insert_subject(&mut *database, user_id, &title, summary).await?;
     connect_suggesting_subjects(&mut *database, user_id, &related).await?;
-    if related.scope.is_none() {
+    if related.category_ids.is_empty() {
         let classification = &related_subject.classification;
         classify_subject(&mut *database, user_id, related.id, classification).await?;
     }

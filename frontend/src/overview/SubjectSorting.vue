@@ -12,8 +12,11 @@ onBeforeUnmount(cancelAction)
 
 function sort() {
   return runAction(async (cancellation) => {
-    await sortSubjects(cancellation)
-    await reloadKnowledgeOverview()
+    try {
+      await sortSubjects(cancellation)
+    } finally {
+      await reloadKnowledgeOverview()
+    }
   })
 }
 </script>

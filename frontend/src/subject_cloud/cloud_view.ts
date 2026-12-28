@@ -4,10 +4,23 @@ import { createScenePainter } from './drawing/scene_painter'
 import { advanceTransitions, createTransitions } from './drawing/transitions'
 import { createCamera } from './interaction/camera'
 import { moveSubjects, returnHome } from './interaction/cloud_motion'
-import { describeHighlight, type CloudSelection } from './interaction/highlight'
+import { describeHighlight } from './interaction/highlight'
+import {
+  chooseVisibleSelection,
+  findInMap,
+  isSameSelection,
+  nothing,
+  selectSubject,
+  type CloudSelection,
+} from './interaction/cloud_selection'
+import {
+  findSubjectAt,
+  largestPressDistance,
+  showBesideCard,
+} from './interaction/subject_on_screen'
 import { controlWithPointer } from './interaction/pointer_control'
 import { layOutCloud } from './layout/cloud_layout'
-import { loadHomes, saveHomes } from './layout/saved_homes'
+import { describeLayoutSettings, loadHomes, saveHomes } from './layout/saved_homes'
 import {
   measureDistance,
   type CloudSubject,
@@ -25,10 +38,9 @@ export type CloudHandlers = {
 
 export type CloudView = ReturnType<typeof createCloudView>
 
-const nothing: CloudSelection = { kind: 'nothing' }
-const largestPressDistance = 20
 const openingScale = 0.95
 const largestFrameGap = 24
+const doublePressInMilliseconds = 350
 
 export function createCloudView(
   canvas: HTMLCanvasElement,
@@ -37,7 +49,7 @@ export function createCloudView(
   handlers: CloudHandlers,
 ) {
   const camera = createCamera()
-  const painter = createScenePainter(canvas)
+  const painter = createScenePainter(canvas, requestFrame)
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   let map = firstMap
   let settings = firstSettings
@@ -55,6 +67,7 @@ export function createCloudView(
   let motionState: 'moving' | 'resting' = 'resting'
   let requestedFrame: number | null = null
   let lastFrameAt = 0
+  let lastPress: { subject: CloudSubject; point: Point; time: number } | null = null
 
   layOutCloud(map, forces, screenShape, loadHomes(map, settings))
   saveHomes(map, settings)
@@ -122,39 +135,17 @@ export function createCloudView(
   }
 
   function updateHighlight() {
-    highlight = describeHighlight(map, chooseVisibleSelection(), searchText)
+    highlight = describeHighlight(map, chooseVisibleSelection(hovered, selected), searchText)
     requestFrame()
   }
 
-  function chooseVisibleSelection(): CloudSelection {
-    const isSubjectHovered = hovered.kind === 'subject'
-    const hasNarrowSelection =
-      selected.kind === 'subject' || (selected.kind === 'topic' && selected.topic.parent !== null)
-    return isSubjectHovered || (hovered.kind !== 'nothing' && !hasNarrowSelection)
-      ? hovered
-      : selected
-  }
-
   function findSelectionAt(point: Point): CloudSelection {
-    const subject = findSubject(point)
+    const subject = findSubjectAt(map, camera, point)
     if (subject !== null) {
       return { kind: 'subject', subject }
     }
     const topic = painter.findGroupAt(point)
     return topic === null ? nothing : { kind: 'topic', topic }
-  }
-
-  function findSubject(point: Point): CloudSubject | null {
-    let nearest: CloudSubject | null = null
-    let nearestDistance = largestPressDistance
-    for (const subject of map.subjects) {
-      const distance = measureDistance(camera.toScreen(subject.position), point)
-      if (distance < nearestDistance) {
-        nearest = subject
-        nearestDistance = distance
-      }
-    }
-    return nearest
   }
 
   function hover(selection: CloudSelection) {
@@ -167,36 +158,35 @@ export function createCloudView(
   function select(selection: CloudSelection) {
     selected = isSameSelection(selection, selected) ? nothing : selection
     if (selected.kind === 'subject') {
-      showOnScreen(selected.subject)
+      showBesideCard(camera, selected.subject, !reducedMotion.matches)
     }
     handlers.select(selected)
     updateHighlight()
   }
 
-  function showOnScreen(subject: CloudSubject) {
-    const { x, y } = camera.toScreen(subject.home)
-    const { width, height } = camera.size
-    const cardWidth = width > 700 ? 340 : 0
-    const cardHeight = width > 700 ? 0 : height * 0.45
-    if (x < 60 || y < 60 || x > width - 60 - cardWidth || y > height - 60 - cardHeight) {
-      camera.centerOn(subject.home, { x: cardWidth / 2, y: cardHeight / 2 })
+  function press(point: Point) {
+    const time = performance.now()
+    if (
+      lastPress !== null &&
+      time - lastPress.time < doublePressInMilliseconds &&
+      measureDistance(lastPress.point, point) < largestPressDistance
+    ) {
+      handlers.openSubject(lastPress.subject)
+      return
     }
+    const selection = findSelectionAt(point)
+    lastPress = selection.kind === 'subject' ? { subject: selection.subject, point, time } : null
+    select(selection)
   }
 
-  controlWithPointer(canvas, {
-    findSubject,
+  const pointerControl = controlWithPointer(canvas, {
+    findSubject: (point) => findSubjectAt(map, camera, point),
     hover(point) {
       const selection = point === null ? nothing : findSelectionAt(point)
       canvas.style.cursor = selection.kind === 'subject' ? 'pointer' : 'grab'
       hover(selection)
     },
-    press: (point) => select(findSelectionAt(point)),
-    open(point) {
-      const subject = findSubject(point)
-      if (subject !== null) {
-        handlers.openSubject(subject)
-      }
-    },
+    press,
     drag(subject, point) {
       heldSubject = subject
       subject.position = camera.toWorld(point)
@@ -229,18 +219,27 @@ export function createCloudView(
       select(nothing)
     },
     hoverSubject(subjectId: string | null) {
-      const subject = map.subjects.find(({ id }) => id === subjectId)
-      hover(subject === undefined ? nothing : { kind: 'subject', subject })
+      hover(selectSubject(map, subjectId))
     },
     showMap(changedMap: SubjectMap) {
+      pointerControl.cancel()
+      const previousHomes = new Map(map.subjects.map(({ id, home }) => [id, home]))
       map = changedMap
       transitions = createTransitions()
       colors = readCloudColors(map)
-      heldSubject = null
       layOutCloud(map, forces, screenShape, loadHomes(map, settings))
       saveHomes(map, settings)
-      fit(true)
-      this.clearSelection()
+      const isInPlace = map.subjects.some(({ id, home }) => {
+        const previousHome = previousHomes.get(id)
+        return previousHome !== undefined && measureDistance(previousHome, home) === 0
+      })
+      if (!isInPlace || camera.framing === 'fitted') {
+        fit(true)
+      }
+      hovered = nothing
+      selected = findInMap(map, selected)
+      handlers.select(selected)
+      updateHighlight()
     },
     showFavorites(subjectIds: ReadonlySet<string>) {
       favoriteSubjectIds = subjectIds
@@ -248,12 +247,15 @@ export function createCloudView(
     },
     search(text: string) {
       searchText = text.trim().toLowerCase()
+      hovered = nothing
       updateHighlight()
     },
     changeSettings(changedSettings: CloudSettings) {
+      if (describeLayoutSettings(settings) !== describeLayoutSettings(changedSettings)) {
+        layoutState = 'outdated'
+      }
       settings = changedSettings
       forces = describeForces(settings)
-      layoutState = 'outdated'
       requestFrame()
     },
     describeTopicColor: (topic: CloudTopic) => colors.topics.get(topic)?.hex ?? colors.content,
@@ -274,7 +276,9 @@ export function createCloudView(
       const isFirstSize = camera.size.width === 0
       painter.resize(width, height)
       Object.assign(camera.size, { width, height })
-      fit(false)
+      if (camera.framing === 'fitted') {
+        fit(false)
+      }
       if (isFirstSize) {
         for (const { position } of map.subjects) {
           position.x *= openingScale
@@ -290,16 +294,5 @@ export function createCloudView(
       }
       painter.release()
     },
-  }
-}
-
-function isSameSelection(first: CloudSelection, second: CloudSelection): boolean {
-  switch (first.kind) {
-    case 'nothing':
-      return second.kind === 'nothing'
-    case 'subject':
-      return second.kind === 'subject' && first.subject === second.subject
-    case 'topic':
-      return second.kind === 'topic' && first.topic === second.topic
   }
 }

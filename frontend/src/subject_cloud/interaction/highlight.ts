@@ -6,11 +6,7 @@ import {
   type CloudTopic,
   type SubjectMap,
 } from '../map/subject_map'
-
-export type CloudSelection =
-  | { kind: 'nothing' }
-  | { kind: 'subject'; subject: CloudSubject }
-  | { kind: 'topic'; topic: CloudTopic }
+import type { CloudSelection } from './cloud_selection'
 
 export type Highlight = {
   subject: CloudSubject | null

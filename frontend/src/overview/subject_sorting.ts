@@ -8,10 +8,5 @@ export function needsSorting(overview: KnowledgeOverview): boolean {
 }
 
 export async function sortSubjects(cancellation: AbortSignal) {
-  await sendRequest<{ sorted_count: number }>(
-    'POST',
-    '/subjects/classifications',
-    undefined,
-    cancellation,
-  )
+  await sendRequest<void>('POST', '/subjects/classifications', undefined, cancellation)
 }

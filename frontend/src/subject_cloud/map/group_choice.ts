@@ -1,8 +1,8 @@
 import type { Category, KnowledgeOverview } from '../../knowledge_graph/knowledge_overview'
 
-const mostGroupsAfterSplitting = 8
-const smallestSplitGroup = 12
-const largestShareOfGroup = 0.4
+const mostGroupsAfterSplitting = 11
+const smallestSplitGroup = 8
+const largestShareOfGroup = 0.25
 
 type CategoryBranch = { category: Category; branches: CategoryBranch[]; subjectCount: number }
 

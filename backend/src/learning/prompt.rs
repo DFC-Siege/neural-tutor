@@ -114,7 +114,7 @@ pub fn build_lesson_prompt(context: LessonContext) -> LanguageModelPrompt {
     LanguageModelPrompt {
         instructions: format!(
             "{}\n\n{CLASSIFICATION_INSTRUCTIONS} It applies to the subject and to each related \
-             subject.\n\n{ADDED_INSTRUCTIONS}\n\n{EXERCISE_INSTRUCTIONS}\n\n{}{}",
+             subject, and replaces any category_path asked for above.\n\n{ADDED_INSTRUCTIONS}\n\n{EXERCISE_INSTRUCTIONS}\n\n{}{}",
             context.instructions,
             describe_custom_tool_instructions(context.tool_builder),
             context.writing_instructions,

@@ -135,7 +135,7 @@ async fn save_plan(
     let subject =
         find_or_insert_subject(&mut transaction, user_id, title, &draft.subject_summary).await?;
     connect_suggesting_subjects(&mut transaction, user_id, &subject).await?;
-    if subject.scope.is_none() {
+    if subject.category_ids.is_empty() {
         classify_subject(&mut transaction, user_id, subject.id, &draft.classification).await?;
     }
     insert_or_update_learning_plan(&mut transaction, user_id, subject.id, wish, &draft.approach)

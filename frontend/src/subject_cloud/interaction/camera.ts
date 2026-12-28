@@ -12,6 +12,7 @@ export function createCamera() {
   let view: View = { x: 0, y: 0, zoom: 1 }
   let journey: { from: View; to: View; startedAt: number } | null = null
   let fittingZoom = 1
+  let framing: 'fitted' | 'moved' = 'fitted'
   const size = { width: 0, height: 0 }
 
   function goTo(destination: View, isAnimated: boolean) {
@@ -50,10 +51,6 @@ export function createCamera() {
   }
 
   function fit(subjects: CloudSubject[], largestFittingZoom: number, isAnimated: boolean) {
-    fittingZoom = showSubjects(subjects, largestFittingZoom, isAnimated)
-  }
-
-  function showSubjects(subjects: CloudSubject[], zoomLimit: number, isAnimated: boolean): number {
     const horizontal = subjects.map(({ home }) => home.x)
     const vertical = subjects.map(({ home }) => home.y)
     const left = Math.min(...horizontal)
@@ -67,11 +64,12 @@ export function createCamera() {
       Math.min(
         (size.width - 2 * sideMargin) / Math.max(1, right - left),
         (size.height - 2 * heightMargin) / Math.max(1, bottom - top),
-        zoomLimit,
+        largestFittingZoom,
       ),
     )
     goTo({ x: (left + right) / 2, y: (top + bottom) / 2, zoom }, isAnimated)
-    return zoom
+    fittingZoom = zoom
+    framing = 'fitted'
   }
 
   function zoomAt(point: Point, factor: number, isAnimated: boolean) {
@@ -83,15 +81,18 @@ export function createCamera() {
       zoom,
     }
     goTo(destination, isAnimated)
+    framing = 'moved'
   }
 
   function moveBy(x: number, y: number) {
     goTo({ ...view, x: view.x - x / view.zoom, y: view.y - y / view.zoom }, false)
+    framing = 'moved'
   }
 
-  function centerOn({ x, y }: Point, offset: Point) {
+  function centerOn({ x, y }: Point, offset: Point, isAnimated: boolean) {
     const destination = { x: x + offset.x / view.zoom, y: y + offset.y / view.zoom }
-    goTo({ ...view, ...destination }, true)
+    goTo({ ...view, ...destination }, isAnimated)
+    framing = 'moved'
   }
 
   return {
@@ -100,10 +101,12 @@ export function createCamera() {
     toScreen,
     toWorld,
     fit,
-    showSubjects,
     zoomAt,
     moveBy,
     centerOn,
+    get framing() {
+      return framing
+    },
     get zoom() {
       return view.zoom
     },

@@ -94,7 +94,7 @@ pub async fn save_lesson(
             video_would_help: false,
         });
     }
-    if subject.scope.is_none() || placement == InquiryPlacement::Introduction {
+    if subject.category_ids.is_empty() || placement == InquiryPlacement::Introduction {
         classify_subject(
             &mut transaction,
             user_id,

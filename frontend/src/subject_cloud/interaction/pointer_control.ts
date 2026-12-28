@@ -4,7 +4,6 @@ export type PointerHandlers = {
   findSubject: (point: Point) => CloudSubject | null
   hover: (point: Point | null) => void
   press: (point: Point) => void
-  open: (point: Point) => void
   drag: (subject: CloudSubject, point: Point) => void
   release: () => void
   pan: (x: number, y: number) => void
@@ -25,6 +24,9 @@ export function controlWithPointer(canvas: HTMLCanvasElement, handlers: PointerH
   }
 
   function start(event: PointerEvent) {
+    if (event.button !== 0) {
+      return
+    }
     canvas.setPointerCapture(event.pointerId)
     pointers.set(event.pointerId, locate(event))
     if (pointers.size === 1) {
@@ -96,6 +98,12 @@ export function controlWithPointer(canvas: HTMLCanvasElement, handlers: PointerH
   canvas.addEventListener('pointerup', end)
   canvas.addEventListener('pointercancel', end)
   canvas.addEventListener('pointerleave', () => handlers.hover(null))
-  canvas.addEventListener('dblclick', (event) => handlers.open(locate(event)))
   canvas.addEventListener('wheel', turnWheel, { passive: false })
+
+  function cancel() {
+    pointers.clear()
+    stopDragging()
+  }
+
+  return { cancel }
 }

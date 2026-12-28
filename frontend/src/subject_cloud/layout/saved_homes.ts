@@ -9,7 +9,7 @@ type SavedHomes = { settings: string; homes: Record<string, SavedHome> }
 
 export function loadHomes(map: SubjectMap, settings: CloudSettings): KnownHomes {
   const saved = readSavedHomes()
-  if (saved === undefined || saved.settings !== describeSettings(settings)) {
+  if (saved === undefined || saved.settings !== describeLayoutSettings(settings)) {
     return new Map()
   }
   return new Map(
@@ -26,7 +26,7 @@ export function saveHomes(map: SubjectMap, settings: CloudSettings) {
   const homes = Object.fromEntries(
     map.subjects.map(({ id, topics, home }) => [id, { topics: describeTopics(topics), ...home }]),
   )
-  const saved: SavedHomes = { settings: describeSettings(settings), homes }
+  const saved: SavedHomes = { settings: describeLayoutSettings(settings), homes }
   localStorage.setItem(storageKey, JSON.stringify(saved))
 }
 
@@ -42,7 +42,7 @@ function describeTopics(topics: { id: string }[]): string {
   return topics.map(({ id }) => id).join()
 }
 
-function describeSettings(settings: CloudSettings): string {
+export function describeLayoutSettings(settings: CloudSettings): string {
   return cloudSettingNames
     .filter((name) => name !== 'movement')
     .map((name) => settings[name])

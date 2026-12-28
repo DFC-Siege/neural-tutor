@@ -8,9 +8,9 @@ import { createGlowDrawing, drawSubjects } from './subject_drawing'
 
 const largestPixelRatio = 2
 
-export function createScenePainter(canvas: HTMLCanvasElement) {
+export function createScenePainter(canvas: HTMLCanvasElement, repaint: () => void) {
   const context = canvas.getContext('2d')
-  const cloudDrawing = createCloudDrawing()
+  const cloudDrawing = createCloudDrawing(repaint)
   const drawGlow = createGlowDrawing()
   let grid: DensityGrid | null = null
   let pixelRatio = 1

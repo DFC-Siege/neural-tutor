@@ -4,7 +4,7 @@ import type { DensityGrid } from './density_grid'
 
 export type CloudShader = NonNullable<ReturnType<typeof createCloudShader>>
 
-export function createCloudShader() {
+export function createCloudShader(repaint: () => void) {
   const canvas = document.createElement('canvas')
   const context = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: false })
   if (context === null) {
@@ -18,6 +18,7 @@ export function createCloudShader() {
   canvas.addEventListener('webglcontextlost', (event) => event.preventDefault())
   canvas.addEventListener('webglcontextrestored', () => {
     program = prepareProgram(gl)
+    repaint()
   })
 
   function render(grid: DensityGrid, camera: Camera, pixelRatio: number): HTMLCanvasElement {
