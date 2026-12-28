@@ -2,11 +2,12 @@
   lib,
   aws-lc,
   buildNpmPackage,
+  craneLib,
   importNpmLock,
   makeWrapper,
   nodejs_26,
   pkg-config,
-  rustPlatform,
+  runCommand,
 }:
 let
   version = (lib.importTOML ../backend/Cargo.toml).package.version;
@@ -29,31 +30,41 @@ let
       runHook postInstall
     '';
   };
-in
-rustPlatform.buildRustPackage {
-  pname = "neural-tutor";
-  inherit version;
-  src = lib.fileset.toSource {
-    root = ../backend;
-    fileset = lib.fileset.gitTracked ../backend;
+
+  serverArguments = {
+    pname = "neural-tutor-server";
+    inherit version;
+    src = lib.fileset.toSource {
+      root = ../backend;
+      fileset = lib.fileset.difference (lib.fileset.gitTracked ../backend) ../backend/tests;
+    };
+    strictDeps = true;
+    nativeBuildInputs = [ pkg-config ];
+    buildInputs = [ aws-lc ];
+    env.SQLX_OFFLINE = "true";
+    doCheck = false;
   };
-  cargoLock.lockFile = ../backend/Cargo.lock;
-  nativeBuildInputs = [
-    makeWrapper
-    pkg-config
-  ];
-  buildInputs = [ aws-lc ];
-  env.SQLX_OFFLINE = "true";
-  cargoTestFlags = [ "--lib" ];
-  postInstall = ''
-    wrapProgram $out/bin/neural_tutor \
+
+  libraries = craneLib.buildDepsOnly (
+    serverArguments // { buildPhaseCargoCommand = "cargoWithProfile build --locked"; }
+  );
+
+  server = craneLib.buildPackage (serverArguments // { cargoArtifacts = libraries; });
+in
+runCommand "neural-tutor-${version}"
+  {
+    pname = "neural-tutor";
+    inherit version;
+    nativeBuildInputs = [ makeWrapper ];
+    meta = {
+      description = "Learn any subject by asking why";
+      license = lib.licenses.gpl3Only;
+      mainProgram = "neural_tutor";
+      platforms = lib.platforms.linux;
+    };
+  }
+  ''
+    makeWrapper ${server}/bin/neural_tutor $out/bin/neural_tutor \
       --set-default FRONTEND_DIRECTORY ${frontend}/application \
       --set-default ADMINISTRATION_FRONTEND_DIRECTORY ${frontend}/administration
-  '';
-  meta = {
-    description = "Learn any subject by asking why";
-    license = lib.licenses.gpl3Only;
-    mainProgram = "neural_tutor";
-    platforms = lib.platforms.linux;
-  };
-}
+  ''

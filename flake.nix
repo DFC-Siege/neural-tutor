@@ -1,10 +1,17 @@
 {
   description = "Learn any subject by asking why";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+    crane.url = "github:ipetkov/crane/v0.24.0";
+  };
 
   outputs =
-    { self, nixpkgs }:
+    {
+      self,
+      nixpkgs,
+      crane,
+    }:
     let
       forEachSystem =
         build:
@@ -14,7 +21,7 @@
     in
     {
       packages = forEachSystem (pkgs: {
-        default = pkgs.callPackage ./nix/package.nix { };
+        default = pkgs.callPackage ./nix/package.nix { craneLib = crane.mkLib pkgs; };
       });
 
       nixosModules.default =
