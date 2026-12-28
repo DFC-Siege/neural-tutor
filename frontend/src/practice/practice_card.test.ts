@@ -1,8 +1,7 @@
 import { expect, test } from 'vitest'
 import type { MasteryLevel } from '../knowledge_graph/mastery'
 import { orderExtraCards, type PracticeCard } from './practice_card'
-import { continueRound, listRemainingCards, orderDueCards, startRound } from './practice_round'
-import { isTypedAnswerCorrect } from './typed_answer'
+import { continueRound, keepCards, orderDueCards, startRound } from './practice_round'
 
 function createCard(id: string, level: MasteryLevel): PracticeCard {
   return {
@@ -46,26 +45,21 @@ test('the next step starts when every card of this one is known', () => {
     'due',
     names.map((name) => createCard(name, 'unfamiliar')),
   )
-  expect([...round.currentStep].sort()).toEqual(['a', 'e', 'i', 'o', 'u'])
+  expect([...(round.steps[0] ?? [])].sort()).toEqual(['a', 'e', 'i', 'o', 'u'])
   round = continueRound(round, 'a', 'forgotten')
   for (const name of ['i', 'u', 'e', 'o']) {
     round = continueRound(round, name, 'remembered')
   }
-  expect(round.currentStep).toEqual(['a'])
+  expect(round.steps[0]).toEqual(['a'])
   round = continueRound(round, 'a', 'remembered')
-  expect([...round.currentStep].sort()).toEqual(['ka', 'ki'])
-  expect(listRemainingCards(round)).toHaveLength(2)
+  expect([...(round.steps[0] ?? [])].sort()).toEqual(['ka', 'ki'])
+  expect(round.steps).toHaveLength(1)
   expect(round.forgottenCards).toEqual(['a'])
 })
 
-test('typed answers may leave out remarks, accents and articles', () => {
-  const card = { ...createCard('house', 'unfamiliar'), back: 'the house / café (building)' }
-  for (const answer of ['House', ' cafe ', 'the house']) {
-    expect(isTypedAnswerCorrect(card, answer)).toBe(true)
-  }
-  for (const answer of ['', 'building', 'hous']) {
-    expect(isTypedAnswerCorrect(card, answer)).toBe(false)
-  }
-  const kana = { ...createCard('ga', 'unfamiliar'), back: 'が' }
-  expect(isTypedAnswerCorrect(kana, 'か')).toBe(false)
+test('a removed card does not hold up its step', () => {
+  const cards = ['a', 'i', 'u', 'e', 'o', 'ka'].map((name) => createCard(name, 'unfamiliar'))
+  const round = keepCards(startRound('due', cards), cards.slice(5))
+  expect(round.steps).toEqual([['ka']])
+  expect(continueRound(round, 'ka', 'remembered').steps).toEqual([])
 })

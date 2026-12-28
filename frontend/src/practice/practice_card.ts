@@ -81,6 +81,9 @@ export async function deleteCard(cardId: string) {
 
 export async function makeGroups(subjectId: string, cancellation: AbortSignal) {
   const path = `/subjects/${subjectId}/practice-card-groups`
-  await sendRequest<void>('POST', path, undefined, cancellation)
-  await reloadPracticeCards()
+  try {
+    await sendRequest<void>('POST', path, undefined, cancellation)
+  } finally {
+    await reloadPracticeCards()
+  }
 }

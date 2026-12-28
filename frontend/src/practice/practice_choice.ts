@@ -1,6 +1,6 @@
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { createDelayedSaving } from '../server/delayed_saving'
-import { sendRequest } from '../server/request'
+import { describeError, sendRequest } from '../server/request'
 
 export const practiceWays = ['recognize', 'recall', 'type'] as const
 
@@ -13,14 +13,23 @@ export function usePracticeChoice(subjectId: string) {
   const choice = ref<PracticeChoice>()
   const saving = createDelayedSaving(path, () => choice.value)
 
+  const loadingProblem = ref<string>()
+  const problem = computed(() => loadingProblem.value ?? saving.problem.value)
+
   async function load() {
-    const savedChoice = await sendRequest<PracticeChoice>('GET', path).catch(() => undefined)
-    choice.value ??= savedChoice ?? { way: 'recognize', categories: [] }
+    try {
+      choice.value = await sendRequest<PracticeChoice>('GET', path)
+    } catch (error) {
+      loadingProblem.value = describeError(error)
+      choice.value = { way: 'recognize', categories: [] }
+    }
   }
 
   function change(newChoice: PracticeChoice) {
     choice.value = newChoice
-    saving.schedule()
+    if (loadingProblem.value === undefined) {
+      saving.schedule()
+    }
   }
 
   onMounted(() => {
@@ -32,5 +41,5 @@ export function usePracticeChoice(subjectId: string) {
     saving.saveBeforeLeaving()
   })
 
-  return { choice, change }
+  return { choice, problem, change }
 }

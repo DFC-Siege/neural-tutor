@@ -5,8 +5,7 @@ export const cardsPerStep = 5
 
 export type PracticeRound = {
   kind: 'due' | 'extra'
-  currentStep: string[]
-  laterSteps: string[][]
+  steps: string[][]
   forgottenCards: string[]
 }
 
@@ -16,27 +15,25 @@ export function startRound(kind: PracticeRound['kind'], cards: PracticeCard[]): 
   for (let start = 0; start < cardIds.length; start += cardsPerStep) {
     steps.push(shuffle(cardIds.slice(start, start + cardsPerStep)))
   }
-  const [currentStep = [], ...laterSteps] = steps
-  return { kind, currentStep, laterSteps, forgottenCards: [] }
+  return { kind, steps, forgottenCards: [] }
 }
 
-export function listRemainingCards({ currentStep, laterSteps }: PracticeRound): string[] {
-  return [...currentStep, ...laterSteps.flat()]
+export function keepCards(round: PracticeRound, cards: PracticeCard[]): PracticeRound {
+  const cardIds = new Set(cards.map(({ id }) => id))
+  const steps = round.steps
+    .map((step) => step.filter((id) => cardIds.has(id)))
+    .filter((step) => step.length > 0)
+  return { ...round, steps }
 }
 
 export function continueRound(round: PracticeRound, cardId: string, recall: Recall): PracticeRound {
-  const withoutCard = (step: string[]) => step.filter((id) => id !== cardId)
-  const currentStep = withoutCard(round.currentStep)
-  const laterSteps = round.laterSteps.map(withoutCard)
+  const [currentStep = [], ...laterSteps] = round.steps
+  const otherCards = currentStep.filter((id) => id !== cardId)
   if (recall === 'forgotten') {
     const forgottenCards = [...round.forgottenCards, cardId]
-    return { ...round, currentStep: [...currentStep, cardId], laterSteps, forgottenCards }
+    return { ...round, steps: [[...otherCards, cardId], ...laterSteps], forgottenCards }
   }
-  if (currentStep.length > 0) {
-    return { ...round, currentStep, laterSteps }
-  }
-  const [nextStep = [], ...stepsAfterNext] = laterSteps
-  return { ...round, currentStep: nextStep, laterSteps: stepsAfterNext }
+  return { ...round, steps: otherCards.length > 0 ? [otherCards, ...laterSteps] : laterSteps }
 }
 
 export function orderDueCards(cards: PracticeCard[]): PracticeCard[] {

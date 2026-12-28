@@ -1,10 +1,17 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { translate, type TranslationKey } from '../localization/translate'
 import { useServerAction } from '../server/server_action'
 import ActionFeedback from '../user_interface/ActionFeedback.vue'
 import GroupChoice from './GroupChoice.vue'
-import { groupCards, makeGroups, splitCategory, type PracticeCard } from './practice_card'
+import {
+  groupCards,
+  isDue,
+  makeGroups,
+  practiceCards,
+  splitCategory,
+  type PracticeCard,
+} from './practice_card'
 import { practiceWays, usePracticeChoice, type PracticeWay } from './practice_choice'
 import PracticeCardList from './PracticeCardList.vue'
 import PracticeSession from './PracticeSession.vue'
@@ -19,8 +26,9 @@ const wayNames: Record<PracticeWay, TranslationKey> = {
   type: 'Type',
 }
 
-const { choice, change } = usePracticeChoice(props.subjectId)
+const { choice, problem, change } = usePracticeChoice(props.subjectId)
 const { state, runAction, cancelAction } = useServerAction()
+const sessionNumber = ref(0)
 const cardsByCategory = computed(() => groupCards(props.cards))
 const selectedCategories = computed(() =>
   (choice.value?.categories ?? []).filter((category) => cardsByCategory.value.has(category)),
@@ -30,15 +38,39 @@ const selectedCards = computed(() =>
     ? props.cards
     : props.cards.filter(({ category }) => selectedCategories.value.includes(category)),
 )
+const dueCardsElsewhere = computed(
+  () => props.cards.filter(isDue).length - selectedCards.value.filter(isDue).length,
+)
 const canMakeGroups = computed(
   () =>
     props.cards.filter(({ category }) => splitCategory(category).group === undefined).length >=
     fewestCardsToGroup,
 )
+
+function chooseCategories(categories: string[]) {
+  if (choice.value !== undefined) {
+    change({ ...choice.value, categories })
+    sessionNumber.value += 1
+  }
+}
+
+async function makeSmallerGroups(cancellation: AbortSignal) {
+  const hasSelection = selectedCategories.value.length > 0
+  const selectedIds = new Set(selectedCards.value.map(({ id }) => id))
+  try {
+    await makeGroups(props.subjectId, cancellation)
+  } finally {
+    if (hasSelection && choice.value !== undefined) {
+      const cards = practiceCards.value.filter(({ id }) => selectedIds.has(id))
+      change({ ...choice.value, categories: [...groupCards(cards).keys()] })
+    }
+  }
+}
 </script>
 
 <template>
   <div class="grid gap-4">
+    <p v-if="problem" class="text-error" role="alert">{{ problem }}</p>
     <template v-if="choice">
       <div
         class="flex flex-wrap gap-2"
@@ -60,13 +92,13 @@ const canMakeGroups = computed(
         v-if="cardsByCategory.size > 1"
         :cards="cards"
         :model-value="selectedCategories"
-        @update:model-value="change({ ...choice, categories: $event })"
+        @update:model-value="chooseCategories"
       />
       <button
         v-if="canMakeGroups && state.status !== 'running'"
         type="button"
         class="button justify-self-start"
-        @click="runAction((cancellation) => makeGroups(subjectId, cancellation))"
+        @click="runAction(makeSmallerGroups)"
       >
         {{ translate('Make smaller groups') }}
       </button>
@@ -76,9 +108,11 @@ const canMakeGroups = computed(
         :cancel="cancelAction"
       />
       <PracticeSession
-        :key="selectedCategories.join('\n')"
+        :key="sessionNumber"
         :cards="selectedCards"
         :way="choice.way"
+        :due-cards-elsewhere="dueCardsElsewhere"
+        @everything-chosen="chooseCategories([])"
       />
     </template>
     <details>

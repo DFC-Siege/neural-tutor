@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT category AS \"category: Private<String>\"\n        FROM practice_cards\n        WHERE user_id = $1 AND id = $2\n        FOR UPDATE\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "category: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "practice_cards",
+            "name": "category"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "cea95002cf0d61c05aecdb1a3a8eda36e0b8cb0e333573aa38c383ca2b5f0ef3"
+}

@@ -19,7 +19,7 @@ A Rust backend with PostgreSQL, and a Vue frontend that shows the subjects as a 
 | `mcp` | Tools that let another assistant use the graph |
 | `media` | Diagrams, videos, images and files with a lesson, and the search for videos |
 | `overview` | Everything the homepage shows at once |
-| `practice` | Cards from lessons and when to review them |
+| `practice` | Cards from lessons, their groups, when to review them, and how each learner practises |
 | `privacy` | The key of each learner, and encrypting what they write |
 | `search` | Finding subjects and lessons despite typing mistakes |
 | `server` | Configuration, errors and shared state |

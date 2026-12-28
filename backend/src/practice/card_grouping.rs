@@ -2,15 +2,18 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::{
-    card_category::{has_group, normalize_category},
-    practice_card::{PracticeCard, find_cards, update_card_category},
+    card_category::{add_group, has_group},
+    practice_card::{PracticeCard, find_cards, save_card_group},
 };
 use crate::{
     accounts::user::UserId,
     knowledge_graph::subject::SubjectId,
     language_models::{language_model::LanguageModel, providers::LanguageModelPrompt},
     practice::card_category::CATEGORY_INSTRUCTIONS,
-    server::{application_error::ApplicationResult, application_state::ApplicationState},
+    server::{
+        application_error::{ApplicationError, ApplicationResult},
+        application_state::ApplicationState,
+    },
 };
 
 const CARDS_AT_ONCE: usize = 100;
@@ -52,6 +55,7 @@ pub async fn group_cards(
         return Ok(());
     }
     let language_model = LanguageModel::of_user(state, user_id).await?;
+    let mut grouped_count = 0;
     for some_cards in ungrouped_cards.chunks(CARDS_AT_ONCE) {
         known_categories.sort();
         known_categories.dedup();
@@ -63,14 +67,19 @@ pub async fn group_cards(
                 .number
                 .checked_sub(1)
                 .and_then(|index| some_cards.get(index));
-            let category = normalize_category(&numbered.category);
-            if let Some(card) = card
-                && has_group(&category)
-            {
-                update_card_category(database, user_id, card.id, &category).await?;
+            let grouping =
+                card.and_then(|card| Some((card, add_group(&card.category, &numbered.category)?)));
+            if let Some((card, category)) = grouping {
+                save_card_group(database, user_id, card.id, &category).await?;
                 known_categories.push(category);
+                grouped_count += 1;
             }
         }
+    }
+    if grouped_count == 0 {
+        return Err(ApplicationError::LanguageModelFailed(
+            "it did not make any groups".to_owned(),
+        ));
     }
     Ok(())
 }

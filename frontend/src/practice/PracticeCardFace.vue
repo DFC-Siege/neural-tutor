@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
-import { translate } from '../localization/translate'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { shownLanguage, translate } from '../localization/translate'
 import SpeakButton from '../speech/SpeakButton.vue'
 import InlineMarkdown from '../user_interface/InlineMarkdown.vue'
-import { useKeyboardShortcuts } from '../user_interface/keyboard_shortcuts'
 import { findSpokenFront, type PracticeCard, type Recall } from './practice_card'
 import type { PracticeWay } from './practice_choice'
 import { isTypedAnswerCorrect } from './typed_answer'
@@ -17,17 +16,16 @@ const answerField = useTemplateRef<HTMLInputElement>('answerField')
 const answerButtons = useTemplateRef<HTMLElement>('answerButtons')
 const isFrontVisible = computed(() => props.way !== 'recall' || isAnswerVisible.value)
 const suggestion = computed<Recall>(() =>
-  props.way === 'type' && !isTypedAnswerCorrect(props.card, typedAnswer.value)
+  props.way === 'type' && !isTypedAnswerCorrect(props.card, typedAnswer.value, shownLanguage.value)
     ? 'forgotten'
     : 'remembered',
 )
 
-onMounted(() => answerField.value?.focus({ preventScroll: true }))
-useKeyboardShortcuts({
-  ' ': showAnswer,
-  '1': () => answer('forgotten'),
-  '2': () => answer('remembered'),
-})
+defineExpose({ showAnswer, answer, focusAnswerField })
+
+function focusAnswerField() {
+  answerField.value?.focus({ preventScroll: true })
+}
 
 async function showAnswer() {
   isAnswerVisible.value = true

@@ -6,7 +6,7 @@ use sqlx::{PgConnection, PgExecutor, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use super::card_category::normalize_category;
+use super::card_category::{has_group, normalize_category};
 use crate::{
     accounts::user::UserId,
     knowledge_graph::{mastery_level::MasteryLevel, subject::SubjectId},
@@ -205,21 +205,36 @@ pub async fn update_card_level(
     Ok(())
 }
 
-pub async fn update_card_category(
+pub async fn save_card_group(
     database: &PgPool,
     user_id: UserId,
     card_id: PracticeCardId,
     category: &str,
 ) -> sqlx::Result<()> {
-    sqlx::query!(
-        "UPDATE practice_cards SET category = $3 WHERE user_id = $1 AND id = $2",
+    let mut transaction = database.begin().await?;
+    let current_category = sqlx::query_scalar!(
+        r#"
+        SELECT category AS "category: Private<String>"
+        FROM practice_cards
+        WHERE user_id = $1 AND id = $2
+        FOR UPDATE
+        "#,
         user_id.0,
         card_id.0,
-        Private(category) as _,
     )
-    .execute(database)
+    .fetch_optional(&mut *transaction)
     .await?;
-    Ok(())
+    if current_category.is_some_and(|current| !has_group(&current.0)) {
+        sqlx::query!(
+            "UPDATE practice_cards SET category = $3 WHERE user_id = $1 AND id = $2",
+            user_id.0,
+            card_id.0,
+            Private(category) as _,
+        )
+        .execute(&mut *transaction)
+        .await?;
+    }
+    transaction.commit().await
 }
 
 pub async fn delete_card(
