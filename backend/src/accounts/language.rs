@@ -3,6 +3,17 @@ use sqlx::PgPool;
 
 use super::user::UserId;
 
+const WORDING_INSTRUCTIONS: &str = "\n\n\
+Think in the language you write in, and never translate word for word from English. For every \
+term, use the word that people who practise or teach this subject in that language really use in \
+this context. The literal translation is often a different word: the body of a guitar is \
+'klankkast' in Dutch, not 'lichaam'. When you do not know an established word, describe the thing \
+in ordinary words instead of inventing a term. Keep a foreign term only when people in the field \
+use it themselves, and explain it once. Words and examples of a language the learner is learning \
+stay in that language. This also holds for terms from sources in another language, and for new \
+titles, cards and exercises. Before you answer, check that every sentence makes sense to a native \
+speaker who does not know the English term behind it.";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[sqlx(type_name = "language")]
 pub enum Language {
@@ -57,7 +68,8 @@ pub async fn find_writing_instructions(database: &PgPool, user_id: UserId) -> sq
     )
     .fetch_one(database)
     .await?;
-    Ok(language.map_or(String::new(), describe_language))
+    let chosen_language = language.map_or(String::new(), describe_language);
+    Ok(format!("{chosen_language}{WORDING_INSTRUCTIONS}"))
 }
 
 fn describe_language(language: Language) -> String {
