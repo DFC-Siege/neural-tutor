@@ -53,13 +53,13 @@ defineExpose({ focus: () => input.value?.focus() })
 
 <template>
   <form class="grid gap-2" @submit.prevent="submit">
-    <div class="flex items-center justify-between gap-2">
+    <div class="flex min-w-0 items-center justify-between gap-2">
       <p class="truncate text-sm text-muted">
         {{ translate('Asking about:') }} <InlineMarkdown :text="answeredQuestion" />
       </p>
       <button
         type="button"
-        class="icon-button -my-1 mr-1.5"
+        class="icon-button -my-1 mr-1.5 shrink-0"
         :aria-label="translate('Your question')"
         aria-expanded="true"
         aria-controls="question-drawer"

@@ -29,7 +29,7 @@ watch(isOpen, async () => {
     <button
       ref="tab"
       type="button"
-      class="group pointer-events-auto relative -mr-content flex h-5 cursor-pointer text-muted outline-none after:absolute after:-inset-x-1 after:-top-3 after:-bottom-3 hover:text-accent"
+      class="group pointer-events-auto relative -mr-content flex h-5 cursor-pointer text-muted outline-none after:absolute after:right-0 after:-left-1 after:-top-3 after:-bottom-3 hover:text-accent"
       :aria-label="translate('Your question')"
       :aria-expanded="isOpen"
       aria-controls="question-drawer"
