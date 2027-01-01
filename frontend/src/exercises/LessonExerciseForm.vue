@@ -23,6 +23,14 @@ const grade = ref<Grade | undefined>(latestAttempt?.grade)
 
 onBeforeUnmount(cancelAction)
 watch(draft, forgetGrade, { deep: true, flush: 'sync' })
+watch(
+  () => props.lessonExercise,
+  (reloadedExercise) => {
+    if (findLatestAttempt(reloadedExercise) === null) {
+      forgetGrade()
+    }
+  },
+)
 
 function forgetGrade() {
   cancelAction()

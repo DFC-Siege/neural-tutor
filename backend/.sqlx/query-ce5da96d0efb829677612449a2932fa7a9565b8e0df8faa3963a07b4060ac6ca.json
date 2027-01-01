@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT explanation AS \"explanation: Private<String>\"\n        FROM inquiries\n        WHERE user_id = $1 AND id = $2\n        FOR UPDATE\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "explanation: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "inquiries",
+            "name": "explanation"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "ce5da96d0efb829677612449a2932fa7a9565b8e0df8faa3963a07b4060ac6ca"
+}

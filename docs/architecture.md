@@ -15,7 +15,7 @@ A Rust backend with PostgreSQL, and a Vue frontend that shows the subjects as a 
 | `knowledge_graph` | Subjects, their connections, and the nested categories and scope that place them |
 | `language_models` | The connections each user added, the shared models, and the providers |
 | `learning` | Inquiries, the why chain, learning plans and saving lessons into the graph |
-| `lesson_review` | Checking lessons for mistakes in the background, and correcting them |
+| `lesson_review` | Checking lessons with their cards and exercises for mistakes, and correcting them |
 | `mcp` | Tools that let another assistant use the graph |
 | `media` | Diagrams, videos, images and files with a lesson, and the search for videos |
 | `overview` | Everything the homepage shows at once |
@@ -76,7 +76,7 @@ The first lesson of a subject or chapter also says whether a video would teach s
 
 Exercises appear below the explanation. The server checks most answers itself, and the language model grades the open ones. Quizzes work the same way.
 
-When the learner chose a model for it, a background task checks each lesson once. The model lists exact quotes with their replacement, and the corrections are only applied when every quote appears exactly once in the lesson. The old text is kept, so a correction can be undone. A failed check is tried again later, at most five times or when a model is chosen again, and pauses the checks for a while.
+When the learner chose a model for it, a background task checks each lesson once, with its cards and exercises. The learner can also have a lesson checked with a button, which uses the model that teaches when none was chosen. Every paragraph and every text of a card or exercise has a number. The model lists the number and an exact quote with its replacement, and a correction is only applied when the quote appears exactly once in that text and the model confirms it in a second comparison. The old texts are kept, so a correction can be undone. Correcting an exercise clears the answer of the learner. A failed check is tried again later, at most five times or when a model is chosen again, and pauses the checks for a while.
 
 An inquiry either goes deeper or reaches a foundation: a definition, axiom, empirical fact or open question.
 

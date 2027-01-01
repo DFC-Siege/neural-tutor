@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO lesson_corrections\n            (inquiry_id, user_id, previous_explanation, previous_materials, corrections)\n        SELECT id, user_id, $2, $3, $4 FROM inquiries WHERE id = $1\n        ON CONFLICT (inquiry_id) DO UPDATE\n        SET previous_materials = excluded.previous_materials,\n            corrections = excluded.corrections,\n            is_seen = false,\n            created_at = now()\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bytea",
+        "Bytea",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "499dfa536b61b674dc427af975b0111bad7ae608217e82b9643668724fba6658"
+}

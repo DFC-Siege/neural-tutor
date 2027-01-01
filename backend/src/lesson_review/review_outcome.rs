@@ -1,8 +1,10 @@
+use serde::Serialize;
 use sqlx::{PgExecutor, PgPool};
 
-use super::unreviewed_lesson::UnreviewedLesson;
+use super::lesson_to_review::LessonToReview;
 
-#[derive(Debug, Clone, Copy, sqlx::Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, sqlx::Type)]
+#[serde(rename_all = "snake_case")]
 #[sqlx(type_name = "lesson_review_outcome", rename_all = "snake_case")]
 pub enum ReviewOutcome {
     Failed,
@@ -10,10 +12,7 @@ pub enum ReviewOutcome {
     Corrected,
 }
 
-pub async fn record_failed_attempt(
-    database: &PgPool,
-    lesson: &UnreviewedLesson,
-) -> sqlx::Result<()> {
+pub async fn record_failed_attempt(database: &PgPool, lesson: &LessonToReview) -> sqlx::Result<()> {
     sqlx::query!(
         r#"
         INSERT INTO lesson_reviews (inquiry_id, user_id, outcome)
@@ -28,9 +27,26 @@ pub async fn record_failed_attempt(
     Ok(())
 }
 
+pub async fn record_requested_check(
+    database: &PgPool,
+    lesson: &LessonToReview,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        r#"
+        INSERT INTO lesson_reviews (inquiry_id, user_id, outcome)
+        SELECT id, user_id, 'failed' FROM inquiries WHERE id = $1
+        ON CONFLICT DO NOTHING
+        "#,
+        lesson.inquiry_id.0,
+    )
+    .execute(database)
+    .await?;
+    Ok(())
+}
+
 pub async fn save_outcome(
     database: impl PgExecutor<'_>,
-    lesson: &UnreviewedLesson,
+    lesson: &LessonToReview,
     outcome: ReviewOutcome,
 ) -> sqlx::Result<()> {
     sqlx::query!(

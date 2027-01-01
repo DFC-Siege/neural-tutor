@@ -4,6 +4,8 @@ import { sendRequest } from '../server/request'
 
 export type CorrectedMistake = { quote: string; replacement: string; reason: string }
 
+export type ReviewOutcome = 'no_mistakes' | 'corrected' | 'failed'
+
 export type LessonCorrection = LessonLocation & {
   subject_title: string
   question: string
@@ -30,6 +32,15 @@ export async function markCorrectionsSeen(corrections: LessonCorrection[]) {
     ),
   )
   await reloadLessonCorrections()
+}
+
+export async function checkLesson(inquiryId: string) {
+  const outcome = await sendRequest<ReviewOutcome>('POST', `/lesson-reviews/${inquiryId}`)
+  if (outcome === 'corrected') {
+    await sendRequest<void>('PUT', `/lesson-corrections/${inquiryId}/seen`)
+    await reloadLessonCorrections()
+  }
+  return outcome
 }
 
 export async function undoCorrection(inquiryId: string) {

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO lesson_reviews (inquiry_id, user_id, outcome)\n        SELECT id, user_id, 'failed' FROM inquiries WHERE id = $1\n        ON CONFLICT DO NOTHING\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4c3f2ba2cc2fdba46170124b31e4539b66184fd435bdbabaa099f9eea5823389"
+}

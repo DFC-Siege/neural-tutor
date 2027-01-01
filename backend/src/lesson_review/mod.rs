@@ -1,7 +1,11 @@
 mod comparison;
 pub mod correction;
+mod lesson_check;
+mod lesson_part;
+pub mod lesson_to_review;
 pub mod mistake;
+mod part_correction;
 pub mod review_outcome;
 pub mod reviewer;
 pub mod routes;
-pub mod unreviewed_lesson;
+mod saved_correction;

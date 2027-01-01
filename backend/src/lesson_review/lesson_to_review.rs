@@ -4,7 +4,7 @@ use crate::{accounts::user::UserId, learning::inquiry::InquiryId, privacy::priva
 
 const MAXIMUM_ATTEMPTS: i32 = 5;
 
-pub struct UnreviewedLesson {
+pub struct LessonToReview {
     pub inquiry_id: InquiryId,
     pub user_id: UserId,
     pub subject_title: String,
@@ -15,9 +15,9 @@ pub struct UnreviewedLesson {
 pub async fn find_unreviewed_lesson(
     database: &PgPool,
     user_id: UserId,
-) -> sqlx::Result<Option<UnreviewedLesson>> {
+) -> sqlx::Result<Option<LessonToReview>> {
     sqlx::query_as!(
-        UnreviewedLesson,
+        LessonToReview,
         r#"
         SELECT
             inquiries.id AS "inquiry_id: InquiryId",
@@ -52,6 +52,31 @@ pub async fn find_unreviewed_lesson(
         "#,
         MAXIMUM_ATTEMPTS,
         user_id.0,
+    )
+    .fetch_optional(database)
+    .await
+}
+
+pub async fn find_lesson_to_review(
+    database: &PgPool,
+    user_id: UserId,
+    inquiry_id: InquiryId,
+) -> sqlx::Result<Option<LessonToReview>> {
+    sqlx::query_as!(
+        LessonToReview,
+        r#"
+        SELECT
+            inquiries.id AS "inquiry_id: InquiryId",
+            inquiries.user_id AS "user_id: UserId",
+            subjects.title AS "subject_title: Private<String>",
+            inquiries.question AS "question: Private<String>",
+            inquiries.explanation AS "explanation: Private<String>"
+        FROM inquiries
+        JOIN subjects ON subjects.id = inquiries.subject_id
+        WHERE inquiries.user_id = $1 AND inquiries.id = $2
+        "#,
+        user_id.0,
+        inquiry_id.0,
     )
     .fetch_optional(database)
     .await

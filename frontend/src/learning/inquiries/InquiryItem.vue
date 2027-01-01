@@ -4,6 +4,7 @@ import { translate, type TranslationKey } from '../../localization/translate'
 import AnnotatedText from '../../annotations/lesson_text/AnnotatedText.vue'
 import LessonExerciseList from '../../exercises/LessonExerciseList.vue'
 import CorrectionDetails from '../../lesson_review/CorrectionDetails.vue'
+import LessonCheck from '../../lesson_review/LessonCheck.vue'
 import type { MediaItem } from '../../media/media'
 import QuestionMediaList from '../../media/QuestionMediaList.vue'
 import CitationList from '../../sources/CitationList.vue'
@@ -83,6 +84,7 @@ const explanation = computed(() => renderMarkdown(props.inquiry.explanation))
           translate('· from the model, without sources')
         }}</template>
       </small>
+      <LessonCheck :inquiry-id="inquiry.id" />
       <slot></slot>
     </div>
   </article>

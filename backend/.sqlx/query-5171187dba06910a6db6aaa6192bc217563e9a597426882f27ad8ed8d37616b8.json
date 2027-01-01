@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE practice_cards\n        SET front = $2, back = $3, pronunciation = $4, example = $5, example_translation = $6,\n            fingerprint = $7\n        WHERE id = $1 AND NOT EXISTS (\n            SELECT FROM practice_cards AS other_cards\n            WHERE other_cards.subject_id = practice_cards.subject_id\n                AND other_cards.fingerprint = $7\n                AND other_cards.id <> $1\n        )\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bytea",
+        "Bytea",
+        "Bytea",
+        "Bytea",
+        "Bytea",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5171187dba06910a6db6aaa6192bc217563e9a597426882f27ad8ed8d37616b8"
+}

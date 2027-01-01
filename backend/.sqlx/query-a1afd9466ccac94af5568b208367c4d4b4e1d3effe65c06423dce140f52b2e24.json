@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            previous_explanation AS \"previous_explanation: Private<String>\",\n            previous_materials AS \"previous_materials: Private<Vec<LessonMaterial>>\",\n            corrections AS \"mistakes: Private<Vec<Mistake>>\"\n        FROM lesson_corrections\n        WHERE inquiry_id = $1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "previous_explanation: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "lesson_corrections",
+            "name": "previous_explanation"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "previous_materials: Private<Vec<LessonMaterial>>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "lesson_corrections",
+            "name": "previous_materials"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "mistakes: Private<Vec<Mistake>>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "lesson_corrections",
+            "name": "corrections"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "a1afd9466ccac94af5568b208367c4d4b4e1d3effe65c06423dce140f52b2e24"
+}

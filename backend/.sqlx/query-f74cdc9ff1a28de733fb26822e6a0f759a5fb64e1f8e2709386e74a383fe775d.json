@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT exercise AS \"exercise: Private<Exercise>\"\n        FROM lesson_exercises\n        WHERE user_id = $1 AND id = $2\n        ",
+  "query": "\n        SELECT exercise AS \"exercise: Private<Exercise>\"\n        FROM lesson_exercises\n        WHERE user_id = $1 AND id = $2\n        FOR UPDATE\n        ",
   "describe": {
     "columns": [
       {
@@ -25,5 +25,5 @@
       false
     ]
   },
-  "hash": "36547d33259d321245532e1617739113fa31a13a6256d5b83f2b4d1d6a0ffdf1"
+  "hash": "f74cdc9ff1a28de733fb26822e6a0f759a5fb64e1f8e2709386e74a383fe775d"
 }

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM lesson_corrections WHERE inquiry_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4cd3c187b30db82465d780192c38c9e70818e8512d60dbbe76f4b82ae07d5c56"
+}

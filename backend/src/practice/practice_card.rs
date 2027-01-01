@@ -57,7 +57,8 @@ pub async fn insert_cards(
     user_id: UserId,
     subject_id: SubjectId,
     cards: &[NewPracticeCard],
-) -> sqlx::Result<()> {
+) -> sqlx::Result<Vec<PracticeCardId>> {
+    let mut card_ids = Vec::new();
     let known_cards: HashSet<String> = find_known_cards(&mut *database, user_id, subject_id)
         .await?
         .iter()
@@ -70,6 +71,7 @@ pub async fn insert_cards(
             && !known_cards.contains(&identity)
     });
     for card in complete_cards {
+        let card_id = PracticeCardId(Uuid::now_v7());
         let language_code = Some(card.language_code.trim()).filter(|code| !code.is_empty());
         sqlx::query!(
             r#"
@@ -80,7 +82,7 @@ pub async fn insert_cards(
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
             ON CONFLICT DO NOTHING
             "#,
-            Uuid::now_v7(),
+            card_id.0,
             user_id.0,
             subject_id.0,
             Private(language_code) as _,
@@ -94,8 +96,9 @@ pub async fn insert_cards(
         )
         .execute(&mut *database)
         .await?;
+        card_ids.push(card_id);
     }
-    Ok(())
+    Ok(card_ids)
 }
 
 pub async fn find_cards(database: &PgPool, user_id: UserId) -> sqlx::Result<Vec<PracticeCard>> {

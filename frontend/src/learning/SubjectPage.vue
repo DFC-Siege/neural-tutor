@@ -8,6 +8,7 @@ import FavoriteButton from '../annotations/FavoriteButton.vue'
 import { reloadNotes } from '../annotations/notes/note'
 import NoteList from '../annotations/notes/NoteList.vue'
 import { findLinkedPassage } from '../annotations/lesson_text/linked_passage'
+import { forgetNewAttempts } from '../exercises/lesson_exercise'
 import { masteryDescriptions } from '../knowledge_graph/mastery'
 import {
   describeCategoryPath,
@@ -68,10 +69,10 @@ const hiddenViews = computed<Partial<Record<SubjectView, boolean>>>(() => ({
   tools: subject.value?.useful_tools.length === 0,
 }))
 const inquiryIds = computed(() => subject.value?.inquiries.map(({ id }) => id) ?? [])
-const correctedInquiryIds = computed(() =>
+const correctionsOfSubject = computed(() =>
   lessonCorrections.value
     .filter(({ subject_id }) => subject_id === props.subjectId)
-    .map(({ inquiry_id }) => inquiry_id)
+    .map(({ inquiry_id, corrected_mistakes }) => `${inquiry_id} ${corrected_mistakes.length}`)
     .join(),
 )
 const visibleViews = computed(() =>
@@ -97,7 +98,7 @@ watch(
   },
 )
 
-watch(correctedInquiryIds, () => (isOutdated.value = true))
+watch(correctionsOfSubject, () => (isOutdated.value = true))
 watch([isOutdated, () => state.value.status], () => {
   if (isOutdated.value && state.value.status !== 'running') {
     isOutdated.value = false
@@ -114,6 +115,7 @@ async function reload() {
     reloadFavorites(),
     reloadNotes(props.subjectId),
   ])
+  forgetNewAttempts(loadedSubject.inquiries.flatMap(({ exercises }) => exercises))
   subject.value = loadedSubject
 }
 

@@ -205,6 +205,26 @@ pub async fn insert_inquiry(
     .await
 }
 
+pub async fn lock_explanation(
+    database: &mut PgConnection,
+    user_id: UserId,
+    inquiry_id: InquiryId,
+) -> sqlx::Result<Option<String>> {
+    let explanation = sqlx::query_scalar!(
+        r#"
+        SELECT explanation AS "explanation: Private<String>"
+        FROM inquiries
+        WHERE user_id = $1 AND id = $2
+        FOR UPDATE
+        "#,
+        user_id.0,
+        inquiry_id.0,
+    )
+    .fetch_optional(database)
+    .await?;
+    Ok(explanation.map(String::from))
+}
+
 pub async fn replace_explanation(
     database: &mut PgConnection,
     inquiry_id: InquiryId,

@@ -12,7 +12,7 @@ import ModelPurposeSelect from '../language_models/ModelPurposeSelect.vue'
   >
     {{
       translate(
-        'This model looks for mistakes in the background and corrects them. It checks the text of every lesson once, including the lessons you already have. You get a message when something changed. A stronger model than the one that teaches finds the most.',
+        'This model looks for mistakes in the background and corrects them. It checks every lesson once, with its cards and exercises, including the lessons you already have. You get a message when something changed. A stronger model than the one that teaches finds the most.',
       )
     }}
   </ModelPurposeSelect>

@@ -21,7 +21,7 @@ const offersKana = computed(() =>
     <h3 class="section-title">{{ translate('Your turn') }}</h3>
     <LessonExerciseForm
       v-for="lessonExercise in exercises"
-      :key="lessonExercise.id"
+      :key="lessonExercise.id + JSON.stringify(lessonExercise.exercise)"
       :lesson-exercise="lessonExercise"
       :offers-kana="offersKana"
     />

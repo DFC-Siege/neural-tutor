@@ -39,7 +39,9 @@ async fn a_mistake_is_corrected_once_and_can_be_put_back(database: PgPool) {
         "replacement": "microscopic arrangements",
         "reason": "It is about the microscopic ones.",
     });
-    let review = json!({ "mistakes": [mistake] });
+    let mut found_mistake = mistake.clone();
+    found_mistake["text_number"] = json!(1);
+    let review = json!({ "mistakes": [found_mistake] });
     let (mut client, _language_model) = learn_with_review(&database, review).await;
     let mut stranger = TestClient::registered(database, "stranger@example.com").await;
 
@@ -108,6 +110,7 @@ async fn lessons_without_mistakes_and_failed_reviews_stay_unchanged(database: Pg
 async fn a_correction_that_is_not_confirmed_changes_nothing(database: PgPool) {
     let review = json!({ "mistakes": [{
         "reason": "This is not true.",
+        "text_number": 1,
         "quote": "possible arrangements",
         "replacement": "impossible arrangements",
     }]});
@@ -118,4 +121,104 @@ async fn a_correction_that_is_not_confirmed_changes_nothing(database: PgPool) {
         .await
         .unwrap();
     assert_eq!(outcome, "no_mistakes");
+}
+
+fn lesson_with_card_and_exercise() -> Value {
+    let mut lesson = entropy_lesson();
+    lesson["practice_cards"] = json!([{
+        "language_code": "",
+        "category": "Words",
+        "front": "Entropy",
+        "back": "Counts the possible arrangements",
+        "pronunciation": "",
+        "example": "",
+        "example_translation": "",
+    }]);
+    lesson["exercises"] = json!([{
+        "kind": "open",
+        "question": "What are the possible arrangements?",
+        "other_texts": [],
+        "explanation": "",
+        "answers": ["Ways to place particles"],
+        "unit": "",
+    }]);
+    lesson
+}
+
+fn replace_possible(text_numbers: &[usize]) -> Value {
+    let mistakes: Vec<Value> = text_numbers
+        .iter()
+        .map(|number| {
+            json!({
+                "reason": "Wrong word.",
+                "text_number": number,
+                "quote": "possible",
+                "replacement": "microscopic",
+            })
+        })
+        .collect();
+    json!({ "mistakes": mistakes })
+}
+
+async fn read_texts(client: &mut TestClient, subject_path: &str) -> [Value; 3] {
+    let inquiry = client.get(subject_path).await.body["inquiries"][0].clone();
+    let cards = client.get("/api/practice-cards").await.body;
+    [
+        inquiry["explanation"].clone(),
+        cards[0]["back"].clone(),
+        inquiry["exercises"][0]["exercise"]["question"].clone(),
+    ]
+}
+
+#[sqlx::test]
+async fn a_learner_can_have_a_lesson_with_its_card_and_exercise_checked(database: PgPool) {
+    let answers = [
+        lesson_with_card_and_exercise(),
+        replace_possible(&[3, 4]),
+        replace_possible(&[1]),
+        json!({ "mistakes": [] }),
+        replace_possible(&[99]),
+    ];
+    let answers = answers.iter().map(Value::to_string).collect();
+    let language_model = FakeLanguageModel::answering_in_turn(answers).await;
+    let mut client = TestClient::registered(database.clone(), "learner@example.com").await;
+    client
+        .connect_language_model(&language_model.base_url)
+        .await;
+    let subject_path = format!("/api/subjects/{}", client.introduce_entropy().await);
+    let inquiry = client.get(&subject_path).await.body["inquiries"][0].clone();
+    let inquiry_id = inquiry["id"].as_str().unwrap();
+    let original_texts = read_texts(&mut client, &subject_path).await;
+    let check_path = format!("/api/lesson-reviews/{inquiry_id}");
+
+    let mut stranger = TestClient::registered(database, "stranger@example.com").await;
+    let refusal = stranger.send(Method::POST, &check_path, json!(null)).await;
+    assert_eq!(refusal.status, StatusCode::NOT_FOUND);
+
+    let response = client.send(Method::POST, &check_path, json!(null)).await;
+    assert_eq!(response.body, "corrected");
+    let texts = read_texts(&mut client, &subject_path).await;
+    assert_eq!(texts[0], original_texts[0]);
+    assert_eq!(texts[1], "Counts the microscopic arrangements");
+    assert_eq!(texts[2], "What are the microscopic arrangements?");
+
+    let response = client.send(Method::POST, &check_path, json!(null)).await;
+    assert_eq!(response.body, "corrected");
+    let texts = read_texts(&mut client, &subject_path).await;
+    assert_eq!(texts[0], "Entropy counts the microscopic arrangements.");
+    let corrections = client.get("/api/lesson-corrections").await.body;
+    assert_eq!(corrections.as_array().unwrap().len(), 1);
+    let mistakes = corrections[0]["corrected_mistakes"].as_array().unwrap();
+    assert_eq!(mistakes.len(), 3);
+
+    for outcome in ["no_mistakes", "failed"] {
+        let response = client.send(Method::POST, &check_path, json!(null)).await;
+        assert_eq!(response.body, outcome);
+    }
+    assert_eq!(read_texts(&mut client, &subject_path).await, texts);
+
+    let undo_path = format!("/api/lesson-corrections/{inquiry_id}");
+    let response = client.send(Method::DELETE, &undo_path, json!(null)).await;
+    assert_eq!(response.status, StatusCode::NO_CONTENT);
+    assert_eq!(read_texts(&mut client, &subject_path).await, original_texts);
 }

@@ -16,6 +16,12 @@ export function findLatestAttempt({ id, latest_attempt }: LessonExercise): Exerc
   return newAttempts.value[id] ?? latest_attempt
 }
 
+export function forgetNewAttempts(exercises: LessonExercise[]) {
+  for (const { id } of exercises) {
+    delete newAttempts.value[id]
+  }
+}
+
 export async function checkAnswer(
   exerciseId: string,
   answer: ExerciseAnswer,

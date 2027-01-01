@@ -59,14 +59,13 @@ async fn complete_chat(
         });
         return answer_chat(&interpretation.to_string());
     }
-    if let Some((_, versions)) = request_text.split_once("First version:") {
-        let correct_version = match versions.split_once("Second version:") {
-            Some((first, _)) if first.contains(CONFIRMED_WORD) => "first",
-            Some((_, second)) if second.contains(CONFIRMED_WORD) => "second",
-            _ => "unsure",
-        };
-        let judgement = json!({ "reasoning": "", "correct_version": correct_version });
-        return answer_chat(&json!({ "judgements": [judgement] }).to_string());
+    if request_text.contains("First version:") {
+        let judgements: Vec<Value> = request_text
+            .split("First version:")
+            .skip(1)
+            .map(judge_versions)
+            .collect();
+        return answer_chat(&json!({ "judgements": judgements }).to_string());
     }
     if request_text.contains("This checks the connection") {
         return answer_chat(&json!({ "is_ready": true }).to_string());
@@ -79,6 +78,15 @@ async fn complete_chat(
         .unwrap();
     received_requests.push(request);
     answer_chat(answer)
+}
+
+fn judge_versions(versions: &str) -> Value {
+    let correct_version = match versions.split_once("Second version:") {
+        Some((first, _)) if first.contains(CONFIRMED_WORD) => "first",
+        Some((_, second)) if second.contains(CONFIRMED_WORD) => "second",
+        _ => "unsure",
+    };
+    json!({ "reasoning": "", "correct_version": correct_version })
 }
 
 fn answer_chat(answer: &str) -> Json<Value> {

@@ -25,8 +25,8 @@ const correction = computed(() =>
     </summary>
     <ul class="my-4 grid gap-4">
       <li
-        v-for="{ quote, replacement, reason } in correction.corrected_mistakes"
-        :key="quote"
+        v-for="({ quote, replacement, reason }, position) in correction.corrected_mistakes"
+        :key="position"
         class="grid gap-1 wrap-anywhere"
       >
         <del class="text-muted"><InlineMarkdown :text="quote" /></del>

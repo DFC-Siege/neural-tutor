@@ -97,26 +97,57 @@ pub async fn find_exercises_of_subject(
     Ok(exercises)
 }
 
+pub async fn find_exercises_of_lesson(
+    database: &mut PgConnection,
+    inquiry_id: InquiryId,
+) -> sqlx::Result<Vec<(LessonExerciseId, Exercise)>> {
+    let rows = sqlx::query!(
+        r#"
+        SELECT id AS "id: LessonExerciseId", exercise AS "exercise: Private<Exercise>"
+        FROM lesson_exercises
+        WHERE inquiry_id = $1
+        ORDER BY id
+        "#,
+        inquiry_id.0,
+    )
+    .fetch_all(database)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| (row.id, row.exercise.0))
+        .collect())
+}
+
+pub async fn replace_exercise(
+    database: &mut PgConnection,
+    exercise_id: LessonExerciseId,
+    exercise: &Exercise,
+) -> sqlx::Result<bool> {
+    let result = sqlx::query!(
+        "UPDATE lesson_exercises SET exercise = $2, latest_attempt = NULL WHERE id = $1",
+        exercise_id.0,
+        Private(exercise) as _,
+    )
+    .execute(database)
+    .await?;
+    Ok(result.rows_affected() > 0)
+}
+
 pub async fn attempt_exercise(
     state: &ApplicationState,
     user_id: UserId,
     exercise_id: LessonExerciseId,
     answer: ExerciseAnswer,
 ) -> ApplicationResult<Grade> {
-    let exercise = sqlx::query_scalar!(
-        r#"
-        SELECT exercise AS "exercise: Private<Exercise>"
-        FROM lesson_exercises
-        WHERE user_id = $1 AND id = $2
-        "#,
-        user_id.0,
-        exercise_id.0,
-    )
-    .fetch_optional(&state.database)
-    .await?
-    .ok_or(ApplicationError::NotFound)?;
+    let mut connection = state.database.acquire().await?;
+    let exercise = lock_exercise(&mut connection, user_id, exercise_id)
+        .await?
+        .ok_or(ApplicationError::NotFound)?;
+    drop(connection);
+    let exercises = [exercise];
     let answers = [answer];
-    let grades = grade_answers(state, user_id, &[exercise.0], &answers).await?;
+    let grades = grade_answers(state, user_id, &exercises, &answers).await?;
+    let [exercise] = exercises;
     let [answer] = answers;
     let grade = grades
         .into_iter()
@@ -126,13 +157,37 @@ pub async fn attempt_exercise(
         answer,
         grade: grade.clone(),
     };
-    sqlx::query!(
-        "UPDATE lesson_exercises SET latest_attempt = $3 WHERE user_id = $1 AND id = $2",
+    let mut transaction = state.database.begin().await?;
+    if lock_exercise(&mut transaction, user_id, exercise_id).await? == Some(exercise) {
+        sqlx::query!(
+            "UPDATE lesson_exercises SET latest_attempt = $3 WHERE user_id = $1 AND id = $2",
+            user_id.0,
+            exercise_id.0,
+            Private(attempt) as _,
+        )
+        .execute(&mut *transaction)
+        .await?;
+    }
+    transaction.commit().await?;
+    Ok(grade)
+}
+
+async fn lock_exercise(
+    database: &mut PgConnection,
+    user_id: UserId,
+    exercise_id: LessonExerciseId,
+) -> sqlx::Result<Option<Exercise>> {
+    let exercise = sqlx::query_scalar!(
+        r#"
+        SELECT exercise AS "exercise: Private<Exercise>"
+        FROM lesson_exercises
+        WHERE user_id = $1 AND id = $2
+        FOR UPDATE
+        "#,
         user_id.0,
         exercise_id.0,
-        Private(attempt) as _,
     )
-    .execute(&state.database)
+    .fetch_optional(database)
     .await?;
-    Ok(grade)
+    Ok(exercise.map(|exercise| exercise.0))
 }

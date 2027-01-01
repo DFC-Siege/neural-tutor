@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT id AS \"id: LessonExerciseId\", exercise AS \"exercise: Private<Exercise>\"\n        FROM lesson_exercises\n        WHERE inquiry_id = $1\n        ORDER BY id\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: LessonExerciseId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "lesson_exercises",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "exercise: Private<Exercise>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "lesson_exercises",
+            "name": "exercise"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "32af71f32166261cf303c4b65e52063e28068fa843ed5fe3dc28d3a3a9d674a3"
+}

@@ -6,6 +6,7 @@ use super::{
     citation::{insert_citations, remove_unverified_markers, verify_citations},
     custom_tool_use::insert_custom_tools,
     lesson::Lesson,
+    lesson_card::link_cards_to_lesson,
     lesson_exercise::insert_exercises,
     lesson_tool::insert_tools,
     useful_tool::insert_useful_tools,
@@ -103,7 +104,7 @@ pub async fn save_lesson(
         )
         .await?;
     }
-    insert_cards(
+    let card_ids = insert_cards(
         &mut transaction,
         user_id,
         subject_id,
@@ -118,6 +119,7 @@ pub async fn save_lesson(
         depth: lesson.depth,
     };
     let inquiry_id = insert_inquiry(&mut transaction, user_id, new_inquiry).await?;
+    link_cards_to_lesson(&mut transaction, inquiry_id, &card_ids).await?;
     let places = TeachingPlaces {
         this_lesson: TeachingPlace::Lesson {
             subject_id,

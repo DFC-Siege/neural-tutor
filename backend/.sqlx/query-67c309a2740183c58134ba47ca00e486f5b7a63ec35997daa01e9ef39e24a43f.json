@@ -1,0 +1,100 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            id AS \"id: PracticeCardId\",\n            language_code AS \"language_code: Private<Option<String>>\",\n            front AS \"front: Private<String>\",\n            back AS \"back: Private<String>\",\n            pronunciation AS \"pronunciation: Private<String>\",\n            example AS \"example: Private<String>\",\n            example_translation AS \"example_translation: Private<String>\"\n        FROM practice_cards\n        WHERE inquiry_id = $1\n        ORDER BY id\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: PracticeCardId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "practice_cards",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "language_code: Private<Option<String>>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "practice_cards",
+            "name": "language_code"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "front: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "practice_cards",
+            "name": "front"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "back: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "practice_cards",
+            "name": "back"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "pronunciation: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "practice_cards",
+            "name": "pronunciation"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "example: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "practice_cards",
+            "name": "example"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "example_translation: Private<String>",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "practice_cards",
+            "name": "example_translation"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "67c309a2740183c58134ba47ca00e486f5b7a63ec35997daa01e9ef39e24a43f"
+}
