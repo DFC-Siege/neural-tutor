@@ -44,6 +44,16 @@ impl Language {
             Self::Spanish => "Spanish",
         }
     }
+
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::English => "en",
+            Self::Dutch => "nl",
+            Self::German => "de",
+            Self::French => "fr",
+            Self::Spanish => "es",
+        }
+    }
 }
 
 pub async fn save_language(
@@ -61,13 +71,17 @@ pub async fn save_language(
     Ok(())
 }
 
-pub async fn find_writing_instructions(database: &PgPool, user_id: UserId) -> sqlx::Result<String> {
-    let language = sqlx::query_scalar!(
+pub async fn find_language(database: &PgPool, user_id: UserId) -> sqlx::Result<Option<Language>> {
+    sqlx::query_scalar!(
         r#"SELECT language AS "language: Language" FROM users WHERE id = $1"#,
         user_id.0,
     )
     .fetch_one(database)
-    .await?;
+    .await
+}
+
+pub async fn find_writing_instructions(database: &PgPool, user_id: UserId) -> sqlx::Result<String> {
+    let language = find_language(database, user_id).await?;
     let chosen_language = language.map_or(String::new(), describe_language);
     Ok(format!("{chosen_language}{WORDING_INSTRUCTIONS}"))
 }

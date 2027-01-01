@@ -8,7 +8,10 @@ use super::{
     wikipedia::find_wikipedia_article,
 };
 use crate::{
-    accounts::user::UserId,
+    accounts::{
+        language::{Language, find_language},
+        user::UserId,
+    },
     knowledge_graph::subject::{Subject, SubjectTitle},
     server::{
         application_error::describe_without_address, application_state::ApplicationState,
@@ -86,18 +89,45 @@ pub async fn find_wikipedia_source(
     if state.configuration.automatic_sources == AutomaticSources::Disabled {
         return Ok(None);
     }
-    let language = &state.configuration.wikipedia_language;
-    match find_wikipedia_article(language, title.as_str()).await {
-        Ok(Some(article)) => find_or_insert_source(&state.database, user_id, &article)
-            .await
-            .map(Some),
-        Ok(None) => Ok(None),
-        Err(error) => {
-            warn!(
+    let chosen_language = find_language(&state.database, user_id).await?;
+    let server_language = &state.configuration.wikipedia_language;
+    for language in order_languages(chosen_language, server_language) {
+        match find_wikipedia_article(language, title.as_str()).await {
+            Ok(Some(article)) => {
+                return find_or_insert_source(&state.database, user_id, &article)
+                    .await
+                    .map(Some);
+            }
+            Ok(None) => {}
+            Err(error) => warn!(
                 error = describe_without_address(&error),
-                "continuing without a Wikipedia article"
-            );
-            Ok(None)
+                language, "could not search Wikipedia"
+            ),
+        }
+    }
+    Ok(None)
+}
+
+fn order_languages(chosen_language: Option<Language>, server_language: &str) -> Vec<&str> {
+    let mut languages: Vec<&str> = chosen_language.map(Language::code).into_iter().collect();
+    if !languages.contains(&server_language) {
+        languages.push(server_language);
+    }
+    languages
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_language_of_the_learner_is_searched_first() {
+        for (chosen_language, server_language, languages) in [
+            (Some(Language::Dutch), "en", vec!["nl", "en"]),
+            (Some(Language::Dutch), "nl", vec!["nl"]),
+            (None, "en", vec!["en"]),
+        ] {
+            assert_eq!(order_languages(chosen_language, server_language), languages);
         }
     }
 }

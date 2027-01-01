@@ -54,7 +54,7 @@ The frontend uses Tailwind. The default theme and the presets users can pick are
 
 1. The learner names a subject or asks a question.
 2. A whole sentence is first turned into the name of its subject.
-3. The subject is looked up on Wikipedia, and on the web when the learner chose a model that searches. The best passages are selected.
+3. The subject is looked up on Wikipedia, first in the language the learner chose and then in the language of the server, and on the web when the learner chose a model that searches. The best passages are selected.
 4. The tutor receives the passages, the why chain so far, the known subjects and the known categories.
 5. It answers with a lesson: an explanation, how deep it goes, a summary, one to three category paths, how broad the subject is, related subjects, cards to practice, exercises and tools to try out. The request decides how it teaches, so languages work like any other subject.
 6. Citations are kept only when their quote is literally in the source.
