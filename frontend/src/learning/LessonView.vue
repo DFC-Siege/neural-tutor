@@ -16,6 +16,8 @@ import { useKeyboardShortcuts } from '../user_interface/keyboard_shortcuts'
 import InquiryItem from './inquiries/InquiryItem.vue'
 import { WHY_QUESTION, describeQuestion, type Inquiry, type NewLesson } from './inquiries/inquiry'
 import { listLessonParts } from './inquiries/lesson_parts'
+import { setQuestionDrawer } from './inquiries/question_drawer'
+import QuestionDrawer from './inquiries/QuestionDrawer.vue'
 import QuestionForm from './inquiries/QuestionForm.vue'
 import { askAboutSubject } from './subject'
 
@@ -69,7 +71,7 @@ watch(finishedVideoSearches, () => runMediaAction(reloadMedia))
 
 useKeyboardShortcuts({
   w: whenVisible(askWhy),
-  q: whenVisible(() => questionForm.value?.focus()),
+  q: whenVisible(openQuestionForm),
   j: whenVisible(() => selectNeighbor(1)),
   k: whenVisible(() => selectNeighbor(-1)),
 })
@@ -80,6 +82,12 @@ function whenVisible(action: () => void) {
       action()
     }
   }
+}
+
+async function openQuestionForm() {
+  setQuestionDrawer('open')
+  await nextTick()
+  questionForm.value?.focus()
 }
 
 async function scrollToLastPart() {
@@ -219,7 +227,7 @@ async function scrollTo(elementId: string, block: ScrollLogicalPosition) {
     </div>
 
     <footer class="sticky bottom-0 border-t border-border bg-surface">
-      <div class="mx-auto grid max-w-reading gap-2 px-content py-bar-y">
+      <div class="mx-auto grid max-w-reading gap-2 px-content py-2 empty:hidden">
         <ActionFeedback
           :state="state"
           :running-message="translate('Thinking…')"
@@ -231,15 +239,17 @@ async function scrollTo(elementId: string, block: ScrollLogicalPosition) {
             {{ translate('Show') }}
           </button>
         </p>
+      </div>
+      <QuestionDrawer v-if="selectedInquiry">
         <QuestionForm
-          v-if="selectedInquiry"
           ref="questionForm"
           :answered-question="describeQuestion(selectedInquiry.question)"
           :is-disabled="state.status === 'running'"
           :ask-question="askQuestion"
         />
+      </QuestionDrawer>
+      <div v-else class="mx-auto grid max-w-reading px-content py-bar-y">
         <button
-          v-else
           type="button"
           class="primary-button"
           :disabled="state.status === 'running'"

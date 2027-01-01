@@ -5,8 +5,10 @@ import LanguageModelPicker from '../../language_models/LanguageModelPicker.vue'
 import type { QuestionAttachment } from '../../media/attachments/attachment'
 import AttachmentField from '../../media/attachments/AttachmentField.vue'
 import type { ActionOutcome } from '../../server/server_action'
+import ChevronIcon from '../../user_interface/ChevronIcon.vue'
 import InlineMarkdown from '../../user_interface/InlineMarkdown.vue'
 import { WHY_QUESTION } from './inquiry'
+import { setQuestionDrawer } from './question_drawer'
 
 const props = defineProps<{
   answeredQuestion: string
@@ -51,10 +53,22 @@ defineExpose({ focus: () => input.value?.focus() })
 
 <template>
   <form class="grid gap-2" @submit.prevent="submit">
-    <p class="truncate text-sm text-muted">
-      {{ translate('Asking about:') }} <InlineMarkdown :text="answeredQuestion" />
-    </p>
-    <div class="flex min-w-0 items-end gap-2">
+    <div class="flex items-center justify-between gap-2">
+      <p class="truncate text-sm text-muted">
+        {{ translate('Asking about:') }} <InlineMarkdown :text="answeredQuestion" />
+      </p>
+      <button
+        type="button"
+        class="icon-button -my-1 mr-1.5"
+        :aria-label="translate('Your question')"
+        aria-expanded="true"
+        aria-controls="question-drawer"
+        @click="setQuestionDrawer('closed')"
+      >
+        <ChevronIcon />
+      </button>
+    </div>
+    <div class="flex min-w-0 flex-wrap items-end justify-between gap-2 sm:flex-nowrap">
       <button
         type="button"
         class="button whitespace-nowrap"
@@ -67,14 +81,14 @@ defineExpose({ focus: () => input.value?.focus() })
       <AttachmentField
         v-model="attachments"
         v-model:is-reading="isReadingFiles"
-        class="flex-1"
+        class="order-first basis-full sm:order-none sm:flex-1 sm:basis-0"
         :is-disabled="isDisabled"
         accepts-files
       >
         <textarea
           ref="input"
           v-model="question"
-          class="attachment-field-input max-h-[40dvh] resize-none"
+          class="attachment-field-input max-h-[40dvh] resize-none placeholder-shown:truncate"
           rows="1"
           :aria-label="translate('Your question')"
           :placeholder="translate('Ask your own question')"
