@@ -30,6 +30,7 @@ on what they learned.
 Write in the language of the learner's plan, never in the language they are learning.";
 
 const MAXIMUM_DIRECTIONS: usize = 5;
+const MAXIMUM_KNOWN_SUBJECTS: usize = 500;
 const MAXIMUM_TITLE_CHARACTERS: usize = 200;
 
 #[derive(Deserialize, JsonSchema)]
@@ -86,7 +87,12 @@ fn build_directions_prompt(
     subjects: &[Subject],
     writing_instructions: &str,
 ) -> LanguageModelPrompt {
-    let known_titles: Vec<&str> = subjects.iter().map(|known| known.title.as_str()).collect();
+    let known_titles: Vec<&str> = subjects
+        .iter()
+        .rev()
+        .take(MAXIMUM_KNOWN_SUBJECTS)
+        .map(|known| known.title.as_str())
+        .collect();
     LanguageModelPrompt {
         instructions: format!("{DIRECTION_INSTRUCTIONS}{writing_instructions}"),
         message: format!(

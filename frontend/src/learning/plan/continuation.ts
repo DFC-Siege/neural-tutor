@@ -35,7 +35,8 @@ export function startNextPlan(
 
 export function describeExtendedWish(wish: string, title: string): string {
   const addition = `\n\n${translate('Next I want to learn: {title}', { title })}`
-  return `${wish.slice(0, maximumWishLength - addition.length)}${addition}`.trim()
+  const earlierWish = shorten(wish, maximumWishLength - addition.length)
+  return `${earlierWish}${addition}`.trim()
 }
 
 export function describeNextWish(
@@ -45,15 +46,17 @@ export function describeNextWish(
 ): string {
   const understood = chapters.filter(({ state }) => state === 'understood')
   const onlyOpened = chapters.filter(({ state, has_lesson }) => state === 'open' && has_lesson)
-  return [
+  const parts = [
     translate('I want to learn: {title}', { title }),
     listChapters(translate('I already learned in “{title}”:', { title: earlierTitle }), understood),
     listChapters(translate('I saw this, but may not know it well yet:'), onlyOpened),
     wish === '' ? '' : translate('What I wrote for that plan: {wish}', { wish }),
   ]
-    .filter((part) => part !== '')
-    .join('\n\n')
-    .slice(0, maximumWishLength)
+  return shorten(parts.filter((part) => part !== '').join('\n\n'), maximumWishLength)
+}
+
+function shorten(text: string, maximumCharacters: number): string {
+  return Array.from(text).slice(0, maximumCharacters).join('')
 }
 
 function listChapters(heading: string, chapters: Chapter[]): string {

@@ -1,7 +1,9 @@
 use sqlx::PgPool;
 
 use super::{
-    chapter::{MAXIMUM_CHAPTERS, append_chapters, find_chapters, remove_unopened_chapters},
+    chapter::{
+        Chapter, MAXIMUM_CHAPTERS, append_chapters, find_chapters, remove_unopened_chapters,
+    },
     learning_plan::{LearningWish, find_learning_plan, insert_or_update_learning_plan},
     plan_basis::PlanBasis,
     plan_draft::{PlanContext, PlanDraft, build_plan_prompt},
@@ -11,7 +13,9 @@ use crate::{
     knowledge_graph::{
         category::find_category_paths,
         classification::classify_subject,
-        connection::{SubjectConnection, SubjectConnectionKind, insert_subject_connection},
+        connection::{
+            SubjectConnection, SubjectConnectionKind, are_connected, insert_subject_connection,
+        },
         subject::{SubjectId, SubjectTitle, find_or_insert_subject, find_subject_by_id},
     },
     language_models::language_model::LanguageModel,
@@ -42,7 +46,7 @@ struct NewPlan<'a> {
     title: &'a SubjectTitle,
     basis: &'a PlanBasis,
     wish: &'a LearningWish,
-    draft: &'a PlanDraft,
+    draft: PlanDraft,
     research: &'a CurriculumResearch,
 }
 
@@ -113,11 +117,7 @@ pub async fn extend_plan(
     let plan = find_learning_plan(database, user_id, subject_id)
         .await?
         .ok_or(ApplicationError::NotFound)?;
-    if plan.chapters.len() >= MAXIMUM_CHAPTERS {
-        return Err(ApplicationError::InvalidInput(
-            "This plan already has 50 chapters. Start a new plan instead",
-        ));
-    }
+    require_space_for_chapters(&plan.chapters)?;
     let language_model = LanguageModel::of_user(state, user_id).await?;
     let topic = PlanTopic {
         request,
@@ -192,33 +192,35 @@ async fn create_plan(
         known_category_paths: &find_category_paths(database, user_id).await?,
         curriculum_passages: &research.passages,
     });
-    let mut draft: PlanDraft = language_model.request_answer(prompt).await?;
-    draft.keep_new_chapters(&basis.kept_chapters());
-    if draft.chapters.is_empty() {
-        return Err(ApplicationError::LanguageModelFailed(
-            "The language model did not plan any new chapters".to_owned(),
-        ));
-    }
+    let draft: PlanDraft = language_model.request_answer(prompt).await?;
     let new_plan = NewPlan {
         title,
         basis: &basis,
         wish,
-        draft: &draft,
+        draft,
         research: &research,
     };
-    Ok(save_plan(database, user_id, new_plan).await?)
+    save_plan(database, user_id, new_plan).await
+}
+
+fn require_space_for_chapters(chapters: &[Chapter]) -> ApplicationResult<()> {
+    (chapters.len() < MAXIMUM_CHAPTERS)
+        .then_some(())
+        .ok_or(ApplicationError::InvalidInput(
+            "This plan already has 50 chapters. Start a new plan instead",
+        ))
 }
 
 async fn save_plan(
     database: &PgPool,
     user_id: UserId,
     new_plan: NewPlan<'_>,
-) -> sqlx::Result<SubjectId> {
+) -> ApplicationResult<SubjectId> {
     let NewPlan {
         title,
         basis,
         wish,
-        draft,
+        mut draft,
         research,
     } = new_plan;
     let mut transaction = database.begin().await?;
@@ -235,11 +237,17 @@ async fn save_plan(
         remove_unopened_chapters(&mut transaction, user_id, subject.id).await?;
     }
     let current_chapters = find_chapters(&mut *transaction, user_id, subject.id).await?;
-    let available_count = MAXIMUM_CHAPTERS.saturating_sub(current_chapters.len());
-    let added_count = available_count.min(draft.chapters.len());
-    let added_chapters = &draft.chapters[..added_count];
-    append_chapters(&mut transaction, user_id, subject.id, added_chapters).await?;
-    if let PlanBasis::ContinuationOf(earlier_subject_id) = *basis {
+    require_space_for_chapters(&current_chapters)?;
+    draft.keep_new_chapters(&current_chapters);
+    if draft.chapters.is_empty() {
+        return Err(ApplicationError::LanguageModelFailed(
+            "The language model did not plan any new chapters".to_owned(),
+        ));
+    }
+    append_chapters(&mut transaction, user_id, subject.id, &draft.chapters).await?;
+    if let PlanBasis::ContinuationOf(earlier_subject_id) = *basis
+        && !are_connected(&mut transaction, user_id, subject.id, earlier_subject_id).await?
+    {
         let connection = SubjectConnection {
             from_subject_id: subject.id,
             to_subject_id: earlier_subject_id,

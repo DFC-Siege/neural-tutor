@@ -35,8 +35,8 @@ async function reloadCurricula() {
 
 function showChangedPlan() {
   return runAction(async () => {
-    await Promise.all([props.reloadSubject(), reloadCurricula()])
     mode.value = 'reading'
+    await Promise.all([props.reloadSubject(), reloadCurricula()])
   })
 }
 

@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex};
 
 use axum::{Json, Router, extract::State, routing::post};
 use serde_json::{Value, json};
-use tokio::net::TcpListener;
+use tokio::{net::TcpListener, sync::Barrier};
 
 pub struct FakeLanguageModel {
     pub base_url: String,
@@ -12,6 +12,7 @@ pub struct FakeLanguageModel {
 #[derive(Clone)]
 struct FakeLanguageModelState {
     answers: Vec<String>,
+    overlap: Arc<Barrier>,
     received_requests: Arc<Mutex<Vec<Value>>>,
 }
 
@@ -22,6 +23,7 @@ impl FakeLanguageModel {
             .route("/v1/chat/completions", post(complete_chat))
             .with_state(FakeLanguageModelState {
                 answers,
+                overlap: Arc::new(Barrier::new(2)),
                 received_requests: received_requests.clone(),
             });
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -47,6 +49,7 @@ impl FakeLanguageModel {
 }
 
 pub const CONFIRMED_WORD: &str = "microscopic";
+pub const OVERLAPPING_WISH: &str = "Answer together with the other request";
 
 async fn complete_chat(
     State(state): State<FakeLanguageModelState>,
@@ -69,6 +72,9 @@ async fn complete_chat(
     }
     if request_text.contains("This checks the connection") {
         return answer_chat(&json!({ "is_ready": true }).to_string());
+    }
+    if request_text.contains(OVERLAPPING_WISH) {
+        state.overlap.wait().await;
     }
     let mut received_requests = state.received_requests.lock().unwrap();
     let answer = state

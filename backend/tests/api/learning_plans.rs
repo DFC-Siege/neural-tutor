@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use crate::support::{
-    fake_language_model::{FakeLanguageModel, entropy_lesson},
+    fake_language_model::{FakeLanguageModel, OVERLAPPING_WISH, entropy_lesson},
     test_client::{TestClient, TestResponse},
 };
 
@@ -326,7 +326,11 @@ async fn a_new_plan_continues_from_an_earlier_one(database: PgPool) {
 async fn next_directions_fit_the_plan(database: PgPool) {
     let directions = json!([{ "title": "Black holes", "reason": "You can use entropy." }]);
     let answer = json!({ "directions": directions });
-    let mut learner = Learner::with_plan(database.clone(), &[answer]).await;
+    let mut learner = Learner::with_plan(database.clone(), &[entropy_lesson(), answer]).await;
+    let chapters = learner.load_chapters().await;
+    learner.open_chapter(&chapters[0]).await;
+    let entropy_id = learner.subject_path.rsplit('/').next().unwrap();
+    learner.client.open_suggestion(entropy_id).await;
     let path = format!("{}/learning-plan/next-directions", learner.subject_path);
     let mut stranger = TestClient::registered(database, "stranger@example.com").await;
     let response = stranger.send(Method::POST, &path, json!(null)).await;
@@ -335,8 +339,8 @@ async fn next_directions_fit_the_plan(database: PgPool) {
     let response = learner.client.send(Method::POST, &path, json!(null)).await;
     assert_eq!(response.status, StatusCode::OK, "{}", response.body);
     assert_eq!(response.body, directions);
-    let request = learner.language_model.received_requests()[1].to_string();
-    for expected in ["Mixing", "Understand why ice melts"] {
+    let request = learner.language_model.received_requests()[2].to_string();
+    for expected in ["Mixing", "Understand why ice melts", "Probability"] {
         assert!(request.contains(expected));
     }
 }
@@ -364,15 +368,55 @@ async fn overlapping_requests_do_not_mix_their_plans(database: PgPool) {
     let mut first = TestClient::registered(database, "learner@example.com").await;
     first.connect_language_model(&language_model.base_url).await;
     let mut second = first.clone();
-    let request = json!({ "title": "Entropy", "wish": "" });
+    let request = json!({ "title": "Entropy", "wish": OVERLAPPING_WISH });
     let path = "/api/learning-plans";
-    let (response, _) = tokio::join!(
+    let (response, other_response) = tokio::join!(
         first.send(Method::POST, path, request.clone()),
         second.send(Method::POST, path, request),
     );
     assert_eq!(language_model.received_requests().len(), 2);
+    assert_eq!(response.status, StatusCode::OK);
+    assert_eq!(other_response.status, StatusCode::OK);
+    assert_eq!(response.body, other_response.body);
     let subject_id = response.body["subject_id"].as_str().unwrap();
     let subject = first.get(&format!("/api/subjects/{subject_id}")).await.body;
     let chapters = subject["plan"]["chapters"].as_array().unwrap();
     assert_eq!(list_titles(chapters), ["Mixing", "Counting"]);
+}
+
+#[sqlx::test]
+async fn continuing_with_a_suggestion_connects_the_subjects_once(database: PgPool) {
+    let answers = [entropy_lesson(), plan(&["Dice"])];
+    let mut learner = Learner::with_plan(database, &answers).await;
+    let chapters = learner.load_chapters().await;
+    learner.open_chapter(&chapters[0]).await;
+    let path = format!("{}/learning-plan/continuations", learner.subject_path);
+    let request = json!({ "title": "Probability", "wish": "" });
+    let response = learner.client.send(Method::POST, &path, request).await;
+    assert_eq!(response.status, StatusCode::OK, "{}", response.body);
+    let overview = learner.client.get("/api/knowledge-overview").await.body;
+    assert_eq!(overview["connections"].as_array().unwrap().len(), 1);
+}
+
+#[sqlx::test]
+async fn overlapping_extensions_never_overfill_a_plan(database: PgPool) {
+    let answers = [plan(&["Stars", "Planets"]), plan(&["Moons", "Comets"])];
+    let mut learner = Learner::with_plan(database, &answers).await;
+    let chapter = json!({ "id": null, "title": "Idea", "goal": "", "state": "open" });
+    learner.save_chapters(json!(vec![chapter; 48])).await;
+    let path = format!("{}/learning-plan/chapters", learner.subject_path);
+    let request = json!({ "title": "Space", "wish": OVERLAPPING_WISH });
+    let mut other_client = learner.client.clone();
+    let (first, second) = tokio::join!(
+        learner.client.send(Method::POST, &path, request.clone()),
+        other_client.send(Method::POST, &path, request),
+    );
+    assert_eq!(learner.language_model.received_requests().len(), 3);
+    let mut statuses = [first.status, second.status];
+    statuses.sort();
+    assert_eq!(
+        statuses,
+        [StatusCode::NO_CONTENT, StatusCode::UNPROCESSABLE_ENTITY]
+    );
+    assert_eq!(learner.load_chapters().await.len(), 50);
 }

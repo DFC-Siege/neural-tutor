@@ -20,6 +20,17 @@ test('an extended plan keeps the earlier wish', () => {
   expect(longWish.endsWith('Next I want to learn: Kanji')).toBe(true)
 })
 
+test('a shortened wish never ends in half an emoji', () => {
+  const plan = createPlan('🌸'.repeat(4000), [])
+  for (const wish of [
+    describeExtendedWish(plan.wish, 'Kanji'),
+    describeNextWish('Manga', 'Kanji', plan),
+  ]) {
+    expect(Array.from(wish)).toHaveLength(4000)
+    expect(wish).not.toMatch(/\p{Surrogate}/u)
+  }
+})
+
 test('a next plan knows what was learned and leaves out unopened chapters', () => {
   const chapters = [
     createChapter('Hiragana', 'understood', true),

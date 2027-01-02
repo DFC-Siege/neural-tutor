@@ -113,7 +113,7 @@ pub fn shorten(text: &str, maximum_characters: usize) -> String {
 }
 
 impl PlanDraft {
-    pub fn keep_new_chapters(&mut self, kept_chapters: &[&Chapter]) {
+    pub fn keep_new_chapters(&mut self, kept_chapters: &[Chapter]) {
         let kept_titles: Vec<String> = kept_chapters
             .iter()
             .map(|chapter| chapter.title.to_lowercase())
