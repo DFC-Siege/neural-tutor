@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { translate } from '../../localization/translate'
 import { useServerAction } from '../../server/server_action'
 import { loadSources, type Source } from '../../sources/source'
@@ -7,16 +8,19 @@ import ActionFeedback from '../../user_interface/ActionFeedback.vue'
 import InlineMarkdown from '../../user_interface/InlineMarkdown.vue'
 import ChapterEditor from './ChapterEditor.vue'
 import { findNextChapter, removePlan, type LearningPlan } from './learning_plan'
+import ContinuationForm from './ContinuationForm.vue'
 import PlanForm from './PlanForm.vue'
 
 const props = defineProps<{
   subjectId: string
+  subjectTitle: string
   plan: LearningPlan
   reloadSubject: () => Promise<void>
 }>()
 
-type PlanMode = 'reading' | 'changing_wish' | 'editing_chapters'
+type PlanMode = 'reading' | 'changing_wish' | 'editing_chapters' | 'continuing'
 
+const router = useRouter()
 const { state, runAction } = useServerAction()
 const mode = ref<PlanMode>('reading')
 const curricula = ref<Source[]>([])
@@ -34,6 +38,10 @@ function showChangedPlan() {
     await Promise.all([props.reloadSubject(), reloadCurricula()])
     mode.value = 'reading'
   })
+}
+
+function openNewPlan(subjectId: string) {
+  return router.push({ name: 'subject', params: { subjectId } })
 }
 
 function confirmRemoval() {
@@ -56,6 +64,15 @@ function confirmRemoval() {
       @planned="showChangedPlan"
       @close="mode = 'reading'"
     />
+    <ContinuationForm
+      v-else-if="mode === 'continuing'"
+      :subject-id="subjectId"
+      :subject-title="subjectTitle"
+      :plan="plan"
+      @extended="showChangedPlan"
+      @started="openNewPlan"
+      @close="mode = 'reading'"
+    />
     <ChapterEditor
       v-else-if="mode === 'editing_chapters'"
       :subject-id="subjectId"
@@ -73,6 +90,14 @@ function confirmRemoval() {
         {{ nextChapter.has_lesson ? translate('Continue with') : translate('Start with') }}
         <InlineMarkdown :text="nextChapter.title" />
       </RouterLink>
+      <div v-else class="grid justify-items-start gap-2">
+        <p v-if="plan.chapters.length > 0">
+          {{ translate('You understand every chapter of this plan.') }}
+        </p>
+        <button type="button" class="primary-button" @click="mode = 'continuing'">
+          {{ translate('Continue from here') }}
+        </button>
+      </div>
       <ol class="grid gap-4">
         <li v-for="(chapter, index) in plan.chapters" :key="chapter.id" class="flex gap-3">
           <span class="w-6 shrink-0 text-right text-muted">{{ index + 1 }}</span>
@@ -101,6 +126,9 @@ function confirmRemoval() {
         }}
       </p>
       <div class="flex flex-wrap gap-2">
+        <button v-if="nextChapter" type="button" class="button" @click="mode = 'continuing'">
+          {{ translate('Continue from here') }}
+        </button>
         <button type="button" class="button" @click="mode = 'changing_wish'">
           {{ translate('Change what I want to learn') }}
         </button>

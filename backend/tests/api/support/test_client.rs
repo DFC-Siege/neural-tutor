@@ -14,6 +14,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use tower::ServiceExt;
 
+#[derive(Clone)]
 pub struct TestClient {
     pub state: ApplicationState,
     router: Router,

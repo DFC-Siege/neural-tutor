@@ -64,7 +64,7 @@ fn describe_plan(plan: &LearningPlan, current_chapter: &Chapter) -> String {
     )
 }
 
-fn describe_progress(chapter: &Chapter) -> &'static str {
+pub fn describe_progress(chapter: &Chapter) -> &'static str {
     match (chapter.state, chapter.has_lesson) {
         (ChapterState::Understood, _) => " (understood)",
         (ChapterState::Open, true) => " (opened)",

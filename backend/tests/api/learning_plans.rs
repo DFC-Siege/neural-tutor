@@ -246,3 +246,133 @@ async fn passing_the_test_of_a_chapter_marks_it_understood(database: PgPool) {
     learner.client.send(Method::PUT, &state_path, request).await;
     assert_eq!(learner.load_chapters().await[0]["state"], "open");
 }
+
+#[sqlx::test]
+async fn an_extended_plan_keeps_every_chapter(database: PgPool) {
+    let addition = plan(&["counting", "Black holes"]);
+    let mut learner = Learner::with_plan(database.clone(), &[addition]).await;
+    let chapters = learner.load_chapters().await;
+    let path = format!("{}/learning-plan/chapters", learner.subject_path);
+    let request = json!({ "title": "Space", "wish": "Ice first, then space" });
+
+    let mut stranger = TestClient::registered(database, "stranger@example.com").await;
+    let response = stranger.send(Method::POST, &path, request.clone()).await;
+    assert_eq!(response.status, StatusCode::NOT_FOUND);
+
+    let response = learner.client.send(Method::POST, &path, request).await;
+    assert_eq!(response.status, StatusCode::NO_CONTENT, "{}", response.body);
+    let extended_chapters = learner.load_chapters().await;
+    assert_eq!(
+        list_titles(&extended_chapters),
+        ["Mixing", "Counting", "Engines", "Black holes"]
+    );
+    assert_eq!(extended_chapters[..3], chapters[..]);
+    let subject = learner.load_subject().await;
+    assert_eq!(subject["title"], "Entropy");
+    assert_eq!(subject["plan"]["wish"], "Ice first, then space");
+    let plan_request = learner.language_model.received_requests()[1].to_string();
+    assert!(plan_request.contains("The learner's request: Space"));
+}
+
+#[sqlx::test]
+async fn a_full_plan_is_not_extended(database: PgPool) {
+    let mut learner = Learner::with_plan(database, &[]).await;
+    let chapter = json!({ "id": null, "title": "Idea", "goal": "", "state": "open" });
+    learner.save_chapters(json!(vec![chapter; 50])).await;
+    let path = format!("{}/learning-plan/chapters", learner.subject_path);
+    let request = json!({ "title": "Space", "wish": "" });
+    let response = learner.client.send(Method::POST, &path, request).await;
+    assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(learner.language_model.received_requests().len(), 1);
+}
+
+#[sqlx::test]
+async fn a_new_plan_continues_from_an_earlier_one(database: PgPool) {
+    let mut learner = Learner::with_plan(database.clone(), &[plan(&["Stars"])]).await;
+    let path = format!("{}/learning-plan/continuations", learner.subject_path);
+    let request = json!({ "title": "Space", "wish": "I already learned mixing" });
+    let mut stranger = TestClient::registered(database, "stranger@example.com").await;
+    let response = stranger.send(Method::POST, &path, request.clone()).await;
+    assert_eq!(response.status, StatusCode::NOT_FOUND);
+
+    let client = &mut learner.client;
+    let response = client.send(Method::POST, &path, request.clone()).await;
+    assert_eq!(response.status, StatusCode::OK, "{}", response.body);
+    let new_subject_id = response.body["subject_id"].as_str().unwrap();
+    let new_subject = client
+        .get(&format!("/api/subjects/{new_subject_id}"))
+        .await
+        .body;
+    assert_eq!(new_subject["title"], "Space");
+    assert_eq!(new_subject["plan"]["wish"], "I already learned mixing");
+    let overview = client.get("/api/knowledge-overview").await.body;
+    let earlier_subject_id = learner.subject_path.rsplit('/').next().unwrap();
+    let connection = json!({
+        "from_subject_id": new_subject_id,
+        "to_subject_id": earlier_subject_id,
+        "kind": "prerequisite",
+    });
+    assert_eq!(overview["connections"], json!([connection]));
+
+    for title in ["Space", "Entropy"] {
+        let request = json!({ "title": title, "wish": "" });
+        let response = learner.client.send(Method::POST, &path, request).await;
+        assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
+    }
+    assert_eq!(learner.load_chapters().await.len(), 3);
+}
+
+#[sqlx::test]
+async fn next_directions_fit_the_plan(database: PgPool) {
+    let directions = json!([{ "title": "Black holes", "reason": "You can use entropy." }]);
+    let answer = json!({ "directions": directions });
+    let mut learner = Learner::with_plan(database.clone(), &[answer]).await;
+    let path = format!("{}/learning-plan/next-directions", learner.subject_path);
+    let mut stranger = TestClient::registered(database, "stranger@example.com").await;
+    let response = stranger.send(Method::POST, &path, json!(null)).await;
+    assert_eq!(response.status, StatusCode::NOT_FOUND);
+
+    let response = learner.client.send(Method::POST, &path, json!(null)).await;
+    assert_eq!(response.status, StatusCode::OK, "{}", response.body);
+    assert_eq!(response.body, directions);
+    let request = learner.language_model.received_requests()[1].to_string();
+    for expected in ["Mixing", "Understand why ice melts"] {
+        assert!(request.contains(expected));
+    }
+}
+
+#[sqlx::test]
+async fn unopened_suggestions_may_become_next_directions(database: PgPool) {
+    let no_directions = json!({ "directions": [] });
+    let mut learner = Learner::with_plan(database, &[entropy_lesson(), no_directions]).await;
+    let chapters = learner.load_chapters().await;
+    learner.open_chapter(&chapters[0]).await;
+    let subject = learner.load_subject().await;
+    assert_eq!(subject["suggestions"][0]["title"], "Probability");
+
+    let path = format!("{}/learning-plan/next-directions", learner.subject_path);
+    let response = learner.client.send(Method::POST, &path, json!(null)).await;
+    assert_eq!(response.status, StatusCode::BAD_GATEWAY);
+    let request = learner.language_model.received_requests()[2].to_string();
+    assert!(!request.contains("Probability"));
+}
+
+#[sqlx::test]
+async fn overlapping_requests_do_not_mix_their_plans(database: PgPool) {
+    let answers = vec![plan(&["Mixing", "Counting"]).to_string()];
+    let language_model = FakeLanguageModel::answering_in_turn(answers).await;
+    let mut first = TestClient::registered(database, "learner@example.com").await;
+    first.connect_language_model(&language_model.base_url).await;
+    let mut second = first.clone();
+    let request = json!({ "title": "Entropy", "wish": "" });
+    let path = "/api/learning-plans";
+    let (response, _) = tokio::join!(
+        first.send(Method::POST, path, request.clone()),
+        second.send(Method::POST, path, request),
+    );
+    assert_eq!(language_model.received_requests().len(), 2);
+    let subject_id = response.body["subject_id"].as_str().unwrap();
+    let subject = first.get(&format!("/api/subjects/{subject_id}")).await.body;
+    let chapters = subject["plan"]["chapters"].as_array().unwrap();
+    assert_eq!(list_titles(chapters), ["Mixing", "Counting"]);
+}

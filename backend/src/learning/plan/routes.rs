@@ -12,7 +12,8 @@ use super::{
         save_edited_chapters,
     },
     learning_plan::{LearningWish, delete_learning_plan},
-    planning::{plan_requested_subject, plan_subject_again},
+    next_directions::{NextDirection, suggest_next_directions},
+    planning::{continue_in_new_plan, extend_plan, plan_requested_subject, plan_subject_again},
 };
 use crate::{
     accounts::authenticated_user::AuthenticatedUser,
@@ -58,7 +59,15 @@ pub fn learning_plan_routes() -> Router<ApplicationState> {
         .route("/chapters/{chapter_id}/state", put(change_state))
         .route(
             "/subjects/{subject_id}/learning-plan/chapters",
-            put(edit_chapters),
+            put(edit_chapters).post(add_chapters),
+        )
+        .route(
+            "/subjects/{subject_id}/learning-plan/continuations",
+            post(continue_plan),
+        )
+        .route(
+            "/subjects/{subject_id}/learning-plan/next-directions",
+            post(suggest_directions),
         )
         .route(
             "/subjects/{subject_id}/chapters/{chapter_id}/lesson",
@@ -121,6 +130,50 @@ async fn edit_chapters(
     let user_id = authenticated_user.user_id;
     save_edited_chapters(&state.database, user_id, subject_id, &request.chapters).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+async fn add_chapters(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+    Path(subject_id): Path<SubjectId>,
+    Json(request): Json<PlanRequest>,
+) -> ApplicationResult<StatusCode> {
+    let title = SubjectTitle::parse(&request.title)?;
+    let wish = LearningWish::parse(&request.wish)?;
+    extend_plan(
+        &state,
+        authenticated_user.user_id,
+        subject_id,
+        &title,
+        &wish,
+    )
+    .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn continue_plan(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+    Path(earlier_subject_id): Path<SubjectId>,
+    Json(request): Json<PlanRequest>,
+) -> ApplicationResult<Json<SubjectReference>> {
+    let title = SubjectTitle::parse(&request.title)?;
+    let wish = LearningWish::parse(&request.wish)?;
+    let user_id = authenticated_user.user_id;
+    let subject_id =
+        continue_in_new_plan(&state, user_id, earlier_subject_id, &title, &wish).await?;
+    Ok(Json(SubjectReference { subject_id }))
+}
+
+async fn suggest_directions(
+    State(state): State<ApplicationState>,
+    authenticated_user: AuthenticatedUser,
+    Path(subject_id): Path<SubjectId>,
+) -> ApplicationResult<Json<Vec<NextDirection>>> {
+    let user_id = authenticated_user.user_id;
+    Ok(Json(
+        suggest_next_directions(&state, user_id, subject_id).await?,
+    ))
 }
 
 async fn teach_chapter(

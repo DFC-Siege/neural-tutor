@@ -2,8 +2,9 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::{
-    chapter::{ChapterState, MAXIMUM_CHAPTERS, MAXIMUM_GOAL_CHARACTERS, MAXIMUM_TITLE_CHARACTERS},
-    learning_plan::LearningPlan,
+    chapter::{Chapter, MAXIMUM_CHAPTERS, MAXIMUM_GOAL_CHARACTERS, MAXIMUM_TITLE_CHARACTERS},
+    plan_basis::PlanBasis,
+    plan_position::describe_progress,
 };
 use crate::{
     knowledge_graph::{
@@ -34,8 +35,8 @@ as characters or words of a language, and let the learner use them in the same c
 new script over several chapters of about ten characters, each with real words made of them.
 
 Fit the plan to what the learner wants and already knows, and leave out the rest. Never mention \
-dates or durations. Opened chapters stay as they are, so plan only what should follow them, without \
-repeating them. Unopened chapters are replaced by your answer: include those that still fit.
+dates or durations. Kept chapters stay as they are, so plan only what should follow them, without \
+repeating them. Replaced chapters disappear from the plan: include those that still fit.
 
 subject_summary: One or two sentences that introduce the subject.
 
@@ -64,7 +65,7 @@ pub struct PlanContext<'a> {
     pub request: &'a str,
     pub wish: &'a str,
     pub subject_title: &'a SubjectTitle,
-    pub current_plan: Option<&'a LearningPlan>,
+    pub basis: &'a PlanBasis,
     pub known_category_paths: &'a [String],
     pub curriculum_passages: &'a [Passage],
 }
@@ -75,20 +76,6 @@ pub fn build_plan_prompt(context: PlanContext) -> LanguageModelPrompt {
         .iter()
         .map(|passage| format!("{}: {}\n\n", passage.source_title, passage.content))
         .collect();
-    let chapters = context.current_plan.map_or(&[][..], |plan| &plan.chapters);
-    let describe_chapters = |is_opened: bool| -> String {
-        chapters
-            .iter()
-            .filter(|chapter| chapter.is_opened() == is_opened)
-            .map(|chapter| {
-                let state = match chapter.state {
-                    ChapterState::Understood => " (understood)",
-                    ChapterState::Open => "",
-                };
-                format!("- {}: {}{state}\n", chapter.title, chapter.goal)
-            })
-            .collect()
-    };
     LanguageModelPrompt {
         instructions: format!(
             "{PLAN_INSTRUCTIONS}\n\n{CLASSIFICATION_INSTRUCTIONS}{}",
@@ -96,12 +83,13 @@ pub fn build_plan_prompt(context: PlanContext) -> LanguageModelPrompt {
         ),
         message: format!(
             "Known categories:\n{}\n\nPublished curricula:\n{curricula}\n\
-             Opened chapters:\n{}\nUnopened chapters:\n{}\n\
-             Subject: {}\nThe learner's request: {}\n\
+             Kept chapters:\n{}\nReplaced chapters:\n{}\n\
+             {}Subject: {}\nThe learner's request: {}\n\
              What the learner wants and already knows: {}",
             context.known_category_paths.join("\n"),
-            describe_chapters(true),
-            describe_chapters(false),
+            describe_chapters(&context.basis.kept_chapters()),
+            describe_chapters(&context.basis.replaced_chapters()),
+            context.basis.describe_task(),
             context.subject_title.as_str(),
             context.request,
             context.wish,
@@ -110,16 +98,24 @@ pub fn build_plan_prompt(context: PlanContext) -> LanguageModelPrompt {
     }
 }
 
-fn shorten(text: &str, maximum_characters: usize) -> String {
+pub fn describe_chapters(chapters: &[&Chapter]) -> String {
+    chapters
+        .iter()
+        .map(|chapter| {
+            let progress = describe_progress(chapter);
+            format!("- {}: {}{progress}\n", chapter.title, chapter.goal)
+        })
+        .collect()
+}
+
+pub fn shorten(text: &str, maximum_characters: usize) -> String {
     text.trim().chars().take(maximum_characters).collect()
 }
 
 impl PlanDraft {
-    pub fn keep_new_chapters(&mut self, current_plan: Option<&LearningPlan>) {
-        let opened_titles: Vec<String> = current_plan
+    pub fn keep_new_chapters(&mut self, kept_chapters: &[&Chapter]) {
+        let kept_titles: Vec<String> = kept_chapters
             .iter()
-            .flat_map(|plan| &plan.chapters)
-            .filter(|chapter| chapter.is_opened())
             .map(|chapter| chapter.title.to_lowercase())
             .collect();
         for chapter in &mut self.chapters {
@@ -127,9 +123,9 @@ impl PlanDraft {
             chapter.goal = shorten(&chapter.goal, MAXIMUM_GOAL_CHARACTERS);
         }
         self.chapters.retain(|chapter| {
-            !chapter.title.is_empty() && !opened_titles.contains(&chapter.title.to_lowercase())
+            !chapter.title.is_empty() && !kept_titles.contains(&chapter.title.to_lowercase())
         });
-        let available_count = MAXIMUM_CHAPTERS.saturating_sub(opened_titles.len());
+        let available_count = MAXIMUM_CHAPTERS.saturating_sub(kept_titles.len());
         self.chapters
             .truncate(MAXIMUM_DRAFTED_CHAPTERS.min(available_count));
     }

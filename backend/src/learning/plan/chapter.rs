@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use sqlx::{PgConnection, PgPool};
+use sqlx::{PgConnection, PgExecutor, PgPool};
 use uuid::Uuid;
 
 use super::plan_draft::ChapterDraft;
@@ -50,7 +50,7 @@ pub struct ChapterEdit {
 }
 
 pub async fn find_chapters(
-    database: &PgPool,
+    database: impl PgExecutor<'_>,
     user_id: UserId,
     subject_id: SubjectId,
 ) -> sqlx::Result<Vec<Chapter>> {
@@ -74,11 +74,10 @@ pub async fn find_chapters(
     .await
 }
 
-pub async fn replace_unopened_chapters(
+pub async fn remove_unopened_chapters(
     database: &mut PgConnection,
     user_id: UserId,
     subject_id: SubjectId,
-    drafts: &[ChapterDraft],
 ) -> sqlx::Result<()> {
     sqlx::query!(
         r#"
@@ -89,8 +88,17 @@ pub async fn replace_unopened_chapters(
         user_id.0,
         subject_id.0,
     )
-    .execute(&mut *database)
+    .execute(database)
     .await?;
+    Ok(())
+}
+
+pub async fn append_chapters(
+    database: &mut PgConnection,
+    user_id: UserId,
+    subject_id: SubjectId,
+    drafts: &[ChapterDraft],
+) -> sqlx::Result<()> {
     let last_position = sqlx::query_scalar!(
         r#"SELECT coalesce(max(position), 0) AS "position!" FROM chapters WHERE subject_id = $1"#,
         subject_id.0,

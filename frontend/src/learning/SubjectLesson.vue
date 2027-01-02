@@ -56,6 +56,7 @@ async function introduce(cancellation: AbortSignal) {
       <PlanView
         v-if="subject.plan"
         :subject-id="subject.id"
+        :subject-title="subject.title"
         :plan="subject.plan"
         :reload-subject="reloadSubject"
       />
