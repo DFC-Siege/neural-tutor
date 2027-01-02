@@ -10,6 +10,8 @@ updates:
     schedule: { interval: monthly }
     groups:
       frontend: { patterns: ["*"] }
+    ignore:
+      - { dependency-name: typescript, versions: [">=7"] }
   - package-ecosystem: npm
     directory: /mobile
     schedule: { interval: monthly }
